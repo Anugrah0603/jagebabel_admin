@@ -1,0 +1,496 @@
+'use client';
+
+import React, { useState, useMemo } from 'react';
+import Link from 'next/link';
+import dynamic from 'next/dynamic';
+import { 
+  Search, 
+  MapPin, 
+  X, 
+  ChevronRight, 
+  Info,
+  RotateCcw,
+  Wrench,
+  CheckCircle2,
+  AlertCircle
+} from 'lucide-react';
+import { useAppStore } from '@/lib/store';
+import { REGIONS, CATEGORY_CONFIG, STATUS_CONFIG, CATEGORY_ICON_PATHS, matchRegion, getSafeImageUrl } from '@/lib/constants';
+import { CategoryKey, Report } from '@/types';
+import { CategoryBadge } from '@/components/CategoryBadge';
+import { StatusBadge } from '@/components/StatusBadge';
+
+const FullMap = dynamic(() => import('@/components/FullMap'), {
+  ssr: false,
+  loading: () => (
+    <div className="w-full h-full min-h-[500px] bg-slate-100 flex items-center justify-center text-xs font-semibold text-ink-muted">
+      Memuat Peta Spasial Bangka Belitung...
+    </div>
+  )
+});
+
+// Official 9 Categories aligned with Mobile App _showMapLegendModal
+const LEGEND_CATEGORIES = [
+  {
+    key: 'sampah',
+    title: 'Sampah (Orange)',
+    color: '#EA8A24',
+    bg: '#FFF7ED',
+    desc: 'Timbunan sampah liar, plastik pesisir, dan TPS tidak terkelola.',
+    iconPath: CATEGORY_ICON_PATHS.sampah
+  },
+  {
+    key: 'limbah',
+    title: 'Limbah (Amber)',
+    color: '#9A3412',
+    bg: '#FFEDD5',
+    desc: 'Pembuangan limbah B3 industri, tumpahan oli, dan zat berbahaya.',
+    iconPath: CATEGORY_ICON_PATHS.limbah
+  },
+  {
+    key: 'air',
+    title: 'Pencemaran Air (Biru)',
+    color: '#0284C7',
+    bg: '#F0F9FF',
+    desc: 'Limbah kolong tambang timah, pencemaran sungai, dan abrasi laut.',
+    iconPath: CATEGORY_ICON_PATHS.air
+  },
+  {
+    key: 'udara',
+    title: 'Pencemaran Udara (Teal)',
+    color: '#0D9488',
+    bg: '#F0FDFA',
+    desc: 'Asap pembakaran gambut liar, debu cerobong peleburan, dan polusi udara.',
+    iconPath: CATEGORY_ICON_PATHS.udara
+  },
+  {
+    key: 'hutan',
+    title: 'Kerusakan Hutan & Lahan (Hijau)',
+    color: '#16A34A',
+    bg: '#DCFCE7',
+    desc: 'Pembalakan liar, perambahan hutan lindung, dan deforestasi.',
+    iconPath: CATEGORY_ICON_PATHS.hutan
+  },
+  {
+    key: 'ekosistem',
+    title: 'Kerusakan Ekosistem (Cyan)',
+    color: '#0891B2',
+    bg: '#CFFAFE',
+    desc: 'Kerusakan terumbu karang, abrasi ekosistem mangrove, dan habitat pesisir.',
+    iconPath: CATEGORY_ICON_PATHS.ekosistem
+  },
+  {
+    key: 'tambang',
+    title: 'Tambang & Pascatambang (Bronze)',
+    color: '#C2410C',
+    bg: '#FFEDD5',
+    desc: 'Galian tambang timah ilegal (TI sebar) dan kolong eks tambang terbengkalai.',
+    iconPath: CATEGORY_ICON_PATHS.tambang
+  },
+  {
+    key: 'drainase',
+    title: 'Genangan & Drainase (Indigo)',
+    color: '#4F46E5',
+    bg: '#EEF2FF',
+    desc: 'Saluran air tersumbat, genangan banjir rob, dan luapan drainase pemukiman.',
+    iconPath: CATEGORY_ICON_PATHS.drainase
+  },
+  {
+    key: 'lainnya',
+    title: 'Lainnya (Slate)',
+    color: '#64748B',
+    bg: '#F1F5F9',
+    desc: 'Laporan kerusakan lingkungan lainnya yang memerlukan tinjauan verifikator.',
+    iconPath: CATEGORY_ICON_PATHS.lainnya
+  }
+];
+
+// Official 3 Statuses aligned with Mobile App _showMapLegendModal
+const LEGEND_STATUSES = [
+  {
+    title: 'Menunggu (Dalam Verifikasi)',
+    color: '#0369A1',
+    bg: '#E0F2FE',
+    border: '#BAE6FD',
+    desc: 'Tahap verifikasi awal citra satelit dan filter kecerdasan AI.',
+    Icon: Search
+  },
+  {
+    title: 'Diproses (Sedang Ditangani)',
+    color: '#B45309',
+    bg: '#FEF3C7',
+    border: '#FDE68A',
+    desc: 'Investigasi lapangan tim verifikator atau tindakan armada kebersihan.',
+    Icon: Wrench
+  },
+  {
+    title: 'Dipulihkan (Selesai Ditangani)',
+    color: '#15803D',
+    bg: '#DCFCE7',
+    border: '#BBF7D0',
+    desc: 'Kerusakan telah dituntaskan dengan dokumentasi After terbit.',
+    Icon: CheckCircle2
+  }
+];
+
+export default function PetaPage() {
+  const store = useAppStore();
+  const allReports = store.getReports(false);
+
+  // Filter states
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [selectedStatus, setSelectedStatus] = useState<string>('all');
+  const [selectedRegion, setSelectedRegion] = useState<string>('all');
+  
+  // Slide-in detail panel
+  const [selectedReport, setSelectedReport] = useState<Report | null>(null);
+
+  // Modal Legenda Peta state
+  const [showLegendModal, setShowLegendModal] = useState(false);
+
+  // Filter logic
+  const filteredReports = useMemo(() => {
+    return allReports.filter(rep => {
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase();
+        const matchCode = rep.report_code.toLowerCase().includes(q);
+        const matchTitle = rep.title.toLowerCase().includes(q);
+        const matchLoc = rep.location.toLowerCase().includes(q);
+        if (!matchCode && !matchTitle && !matchLoc) return false;
+      }
+      if (selectedCategory !== 'all') {
+        const catA = (rep.category === 'lahan' ? 'hutan' : rep.category);
+        const catB = (selectedCategory === 'lahan' ? 'hutan' : selectedCategory);
+        if (catA !== catB) return false;
+      }
+      if (selectedStatus !== 'all' && rep.status !== selectedStatus) return false;
+      if (selectedRegion !== 'all' && !matchRegion(rep.region, selectedRegion)) return false;
+      return true;
+    });
+  }, [allReports, searchQuery, selectedCategory, selectedStatus, selectedRegion]);
+
+  const resetFilters = () => {
+    setSearchQuery('');
+    setSelectedCategory('all');
+    setSelectedStatus('all');
+    setSelectedRegion('all');
+    setSelectedReport(null);
+  };
+
+  return (
+    <div className="relative w-full h-[calc(100vh-104px)] rounded-card overflow-hidden border border-surface-border shadow-subtle flex flex-col">
+      
+      {/* Top Floating Control Bar */}
+      <div className="absolute top-4 left-4 right-4 z-20 flex flex-wrap items-center justify-between gap-3 bg-white/95 backdrop-blur-md p-3 rounded-card border border-surface-border shadow-card">
+        
+        {/* Search */}
+        <div className="relative flex-1 min-w-[220px] max-w-sm">
+          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Cari lokasi kejadian atau tiket..."
+            className="w-full h-9 pl-9 pr-3 rounded-btn border border-surface-border bg-slate-50 text-xs text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+          />
+        </div>
+
+        {/* Filters */}
+        <div className="flex items-center gap-2 flex-wrap">
+          <select
+            value={selectedCategory}
+            onChange={(e) => setSelectedCategory(e.target.value)}
+            className="h-9 px-2.5 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent cursor-pointer"
+          >
+            <option value="all">Semua Kategori</option>
+            {Object.entries(CATEGORY_CONFIG).map(([k, cfg]) => (
+              <option key={k} value={k}>{cfg.label}</option>
+            ))}
+          </select>
+
+          <select
+            value={selectedStatus}
+            onChange={(e) => setSelectedStatus(e.target.value)}
+            className="h-9 px-2.5 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent cursor-pointer"
+          >
+            <option value="all">Semua Status</option>
+            <option value="belum_ditangani">Menunggu</option>
+            <option value="sedang_ditangani">Diproses</option>
+            <option value="sudah_ditangani">Selesai</option>
+          </select>
+
+          <select
+            value={selectedRegion}
+            onChange={(e) => setSelectedRegion(e.target.value)}
+            className="h-9 px-2.5 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent cursor-pointer"
+          >
+            <option value="all">7 Wilayah Babel</option>
+            {REGIONS.map(r => (
+              <option key={r} value={r}>{r}</option>
+            ))}
+          </select>
+
+          {(searchQuery || selectedCategory !== 'all' || selectedStatus !== 'all' || selectedRegion !== 'all') && (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="p-2 rounded-btn bg-slate-100 hover:bg-slate-200 text-ink-secondary"
+              title="Reset Filter"
+            >
+              <RotateCcw size={14} />
+            </button>
+          )}
+
+          {/* Quick Trigger Button for Legenda */}
+          <button
+            type="button"
+            onClick={() => setShowLegendModal(true)}
+            className="h-9 px-3 rounded-btn bg-primary/10 hover:bg-primary/20 text-primary text-xs font-bold flex items-center gap-1.5 transition-colors border border-primary/20"
+          >
+            <Info size={14} />
+            <span>Legenda Peta</span>
+          </button>
+        </div>
+
+        {/* Summary Count Badge */}
+        <div className="hidden xl:flex items-center gap-2 pl-3 border-l border-surface-border text-xs font-semibold text-ink-secondary">
+          <span className="font-bold text-primary tabular-nums">{filteredReports.length}</span> Titik Terpantau
+        </div>
+      </div>
+
+      {/* Main Interactive Map */}
+      <div className="flex-1 w-full h-full">
+        <FullMap 
+          reports={filteredReports} 
+          selectedReport={selectedReport} 
+          onSelectReport={(rep) => setSelectedReport(rep)} 
+        />
+      </div>
+
+      {/* Floating Bottom Button for Legenda Peta (Matches Mobile FAB) */}
+      <div className="absolute bottom-4 left-4 z-20">
+        <button
+          type="button"
+          onClick={() => setShowLegendModal(true)}
+          className="flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-white/95 backdrop-blur-md border border-surface-border shadow-card hover:bg-slate-50 hover:shadow-lg transition-all text-xs font-bold text-ink-primary group"
+        >
+          <div className="w-6 h-6 rounded-lg bg-primary/10 text-primary flex items-center justify-center group-hover:scale-110 transition-transform">
+            <Info size={15} />
+          </div>
+          <span>Informasi &amp; Legenda Peta</span>
+          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+        </button>
+      </div>
+
+      {/* Slide-in Detail Side Panel (Right) */}
+      {selectedReport && (
+        <div className="absolute top-20 right-4 bottom-4 w-80 sm:w-96 z-30 bg-white rounded-card border border-surface-border shadow-dropdown p-5 flex flex-col justify-between overflow-y-auto animate-slideInRight">
+          
+          <div>
+            {/* Panel Header */}
+            <div className="flex items-start justify-between pb-3 mb-3 border-b border-surface-border">
+              <div>
+                <span className="font-mono text-xs font-bold text-primary tabular-nums">
+                  {selectedReport.report_code}
+                </span>
+                <div className="flex items-center gap-1.5 mt-1">
+                  <StatusBadge status={selectedReport.status} size="sm" />
+                  <CategoryBadge category={selectedReport.category} size="sm" />
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedReport(null)}
+                className="p-1 rounded-md text-ink-secondary hover:text-ink-primary hover:bg-slate-100"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            {/* Photo Thumbnail */}
+            <div className="relative aspect-video w-full rounded-lg overflow-hidden border border-surface-border mb-3 bg-slate-900">
+              <img 
+                src={getSafeImageUrl(selectedReport.photo_url, '/assets/laporan_foto_1.png')} 
+                alt="" 
+                className="w-full h-full object-cover"
+                onError={(e) => { (e.target as HTMLImageElement).src = '/assets/laporan_foto_1.png'; }}
+              />
+            </div>
+
+            {/* Title & Description */}
+            <h3 className="text-sm font-bold text-ink-primary mb-1 leading-snug">
+              {selectedReport.title}
+            </h3>
+            <p className="text-xs text-ink-secondary leading-relaxed mb-3">
+              {selectedReport.description}
+            </p>
+
+            {/* Location & Reporter */}
+            <div className="space-y-2 text-xs bg-slate-50 p-3 rounded-lg border border-surface-border mb-4">
+              <div className="flex items-start gap-2">
+                <MapPin size={14} className="text-red-500 shrink-0 mt-0.5" />
+                <span className="text-ink-primary">{selectedReport.region} — {selectedReport.location}</span>
+              </div>
+              <div className="text-[11px] text-ink-muted">
+                Pelapor: <b className="text-ink-primary">{selectedReport.is_anonymous ? 'Warga Babel (Anonim)' : selectedReport.reporter_name}</b>
+              </div>
+              <div className="text-[11px] text-ink-muted">
+                Tanggal: {new Date(selectedReport.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
+              </div>
+            </div>
+          </div>
+
+          {/* Action Link to Full Detail */}
+          <div className="pt-3 border-t border-surface-border">
+            <Link
+              href={`/laporan/${selectedReport.id}`}
+              className="w-full h-10 rounded-btn btn-primary-gradient text-xs font-bold shadow-sm flex items-center justify-center gap-1.5"
+            >
+              <span>Buka Detail &amp; Tindak Lanjut</span>
+              <ChevronRight size={14} />
+            </Link>
+          </div>
+
+        </div>
+      )}
+
+      {/* MODAL: INFORMASI & LEGENDA PETA (Sesuai Aplikasi Mobile _showMapLegendModal) */}
+      {showLegendModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-xl max-h-[85vh] bg-white rounded-3xl border border-surface-border shadow-2xl flex flex-col overflow-hidden animate-scaleIn">
+            
+            {/* Header Sticky */}
+            <div className="px-6 pt-4 pb-3 border-b border-surface-border bg-white flex flex-col items-center relative">
+              {/* Drag Handle Bar ala Mobile */}
+              <div className="w-11 h-1.5 rounded-full bg-slate-300 mb-3" />
+              
+              <div className="w-full flex items-center justify-between">
+                <div>
+                  <h3 className="font-display text-base font-bold text-ink-primary">
+                    Informasi &amp; Legenda Peta
+                  </h3>
+                  <p className="text-[11px] text-ink-muted mt-0.5">
+                    Standar Resmi Simbol Marker Spasial DLH Babel
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowLegendModal(false)}
+                  className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-ink-secondary transition-colors"
+                >
+                  <X size={17} />
+                </button>
+              </div>
+            </div>
+
+            {/* Scrollable Content */}
+            <div className="flex-1 overflow-y-auto px-6 py-4 space-y-6">
+              
+              {/* Bagian 1: Kategori Marker Kerusakan */}
+              <div>
+                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3 flex items-center gap-2">
+                  <span>Kategori Marker Kerusakan (Aturan Resmi)</span>
+                  <span className="h-px flex-1 bg-slate-200" />
+                </h4>
+
+                <div className="space-y-2">
+                  {LEGEND_CATEGORIES.map(cat => (
+                    <div 
+                      key={cat.key}
+                      className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-start gap-3.5 hover:bg-white hover:shadow-subtle transition-all"
+                    >
+                      {/* Teardrop GPS Pin Preview */}
+                      <div className="w-8 h-10 shrink-0 flex items-center justify-center pt-0.5">
+                        <svg width="28" height="36" viewBox="0 0 34 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+                          <path 
+                            d="M17 43 C 17 43 32 26 32 16 C 32 7.7 25.3 1 17 1 C 8.7 1 2 7.7 2 16 C 2 26 17 43 17 43 Z" 
+                            fill={cat.color} 
+                            stroke="#FFFFFF" 
+                            strokeWidth="1.8" 
+                            strokeLinejoin="round"
+                          />
+                          <circle cx="17" cy="16" r="10.5" fill="rgba(0,0,0,0.2)"/>
+                          <g 
+                            transform="translate(9, 8) scale(0.666)" 
+                            stroke="#FFFFFF" 
+                            fill="none" 
+                            strokeWidth="2.2" 
+                            strokeLinecap="round" 
+                            strokeLinejoin="round" 
+                            dangerouslySetInnerHTML={{ __html: cat.iconPath }}
+                          />
+                        </svg>
+                      </div>
+
+                      {/* Info */}
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 mb-1">
+                          <span className="text-xs font-bold text-ink-primary">
+                            {cat.title}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-ink-secondary leading-relaxed">
+                          {cat.desc}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Bagian 2: Status Penanganan Laporan */}
+              <div>
+                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3 flex items-center gap-2">
+                  <span>Status Penanganan Laporan</span>
+                  <span className="h-px flex-1 bg-slate-200" />
+                </h4>
+
+                <div className="space-y-2">
+                  {LEGEND_STATUSES.map(st => (
+                    <div 
+                      key={st.title}
+                      className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-start gap-3.5 hover:bg-white hover:shadow-subtle transition-all"
+                    >
+                      <div 
+                        className="w-9 h-9 rounded-xl shrink-0 flex items-center justify-center border"
+                        style={{ backgroundColor: st.bg, borderColor: st.border, color: st.color }}
+                      >
+                        <st.Icon size={18} />
+                      </div>
+
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 mb-1">
+                          <span className="text-xs font-bold text-ink-primary">
+                            {st.title}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-ink-secondary leading-relaxed">
+                          {st.desc}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+            </div>
+
+            {/* Footer */}
+            <div className="px-6 py-3 border-t border-surface-border bg-slate-50 flex items-center justify-end">
+              <button
+                type="button"
+                onClick={() => setShowLegendModal(false)}
+                className="px-5 py-2 rounded-btn bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition-all shadow-sm"
+              >
+                Tutup Legenda
+              </button>
+            </div>
+
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
+}
