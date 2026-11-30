@@ -60,6 +60,46 @@ export default function PengaturanPage() {
     }
   }, [currentAdmin]);
 
+  // Helper kompresi gambar foto profil jika Supabase Storage terhambat RLS
+  const compressImageToDataUrl = (file: File): Promise<string> => {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const MAX_SIZE = 400;
+          let width = img.width;
+          let height = img.height;
+          if (width > height) {
+            if (width > MAX_SIZE) {
+              height = Math.round((height * MAX_SIZE) / width);
+              width = MAX_SIZE;
+            }
+          } else {
+            if (height > MAX_SIZE) {
+              width = Math.round((width * MAX_SIZE) / height);
+              height = MAX_SIZE;
+            }
+          }
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          if (ctx) {
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', 0.82));
+          } else {
+            resolve((e.target?.result as string) || '');
+          }
+        };
+        img.onerror = () => resolve((e.target?.result as string) || '');
+        img.src = (e.target?.result as string) || '';
+      };
+      reader.onerror = () => resolve('');
+      reader.readAsDataURL(file);
+    });
+  };
+
   // Handle Upload Foto Profil ke Supabase Storage (Bucket: report-photos/avatars)
   const handlePhotoSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -80,31 +120,38 @@ export default function PengaturanPage() {
       const cleanFileName = `admin_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.${fileExt}`;
       const filePath = `avatars/${cleanFileName}`;
 
-      // 1. Upload ke Storage Supabase bucket "report-photos" (Publik & Lolos RLS)
-      const { error: uploadError } = await supabase.storage
-        .from('report-photos')
-        .upload(filePath, file, {
-          contentType: file.type,
-          upsert: true
-        });
+      let avatarUrl = '';
 
-      if (uploadError) {
-        throw new Error('Gagal mengunggah foto ke Supabase Storage: ' + uploadError.message);
+      // 1. Coba upload ke Storage Supabase bucket "report-photos"
+      try {
+        const { error: uploadError } = await supabase.storage
+          .from('report-photos')
+          .upload(filePath, file, {
+            contentType: file.type,
+            upsert: true
+          });
+
+        if (!uploadError) {
+          const { data: urlData } = supabase.storage.from('report-photos').getPublicUrl(filePath);
+          avatarUrl = urlData.publicUrl;
+        } else {
+          console.warn('[Pengaturan] Supabase Storage RLS issue, menggunakan fallback kompresi Data URL:', uploadError.message);
+          avatarUrl = await compressImageToDataUrl(file);
+        }
+      } catch (storageErr) {
+        console.warn('[Pengaturan] Storage exception, menggunakan fallback kompresi Data URL:', storageErr);
+        avatarUrl = await compressImageToDataUrl(file);
       }
 
-      // 2. Dapatkan Public URL
-      const { data: urlData } = supabase.storage.from('report-photos').getPublicUrl(filePath);
-      const publicUrl = urlData.publicUrl;
-
-      // 3. Simpan URL foto langsung ke tabel profiles di Supabase
+      // 2. Simpan URL foto langsung ke tabel profiles di Supabase
       const targetIdOrEmail = currentAdmin?.id || adminEmail;
       await store.updateProfile(targetIdOrEmail, {
-        avatar_url: publicUrl
+        avatar_url: avatarUrl
       });
 
-      setAdminAvatar(publicUrl);
+      setAdminAvatar(avatarUrl);
       setAvatarLoadError(false);
-      setToastMsg('Foto profil berhasil diunggah dan tersimpan di Supabase!');
+      setToastMsg('Foto profil berhasil diunggah dan tersimpan!');
       setTimeout(() => setToastMsg(''), 3500);
     } catch (err: any) {
       console.error('[Pengaturan] Upload foto gagal:', err);

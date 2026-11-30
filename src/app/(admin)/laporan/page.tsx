@@ -15,7 +15,8 @@ import {
   Calendar,
   Layers,
   CheckCircle2,
-  Heart
+  Heart,
+  FileDown
 } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
 import { REGIONS, CATEGORY_CONFIG, STATUS_CONFIG, matchRegion, getSafeImageUrl } from '@/lib/constants';
@@ -23,6 +24,7 @@ import { CategoryKey, StatusKey, RegionKey, Report } from '@/types';
 import { CategoryBadge } from '@/components/CategoryBadge';
 import { StatusBadge } from '@/components/StatusBadge';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { generateReportSummaryPdf } from '@/lib/pdfReportGenerator';
 
 export default function LaporanPage() {
   const store = useAppStore();
@@ -37,6 +39,9 @@ export default function LaporanPage() {
 
   // Archive modal state
   const [archiveTarget, setArchiveTarget] = useState<Report | null>(null);
+
+  // PDF Export loading state
+  const [isExportingPDF, setIsExportingPDF] = useState(false);
 
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
@@ -107,6 +112,24 @@ export default function LaporanPage() {
     document.body.removeChild(link);
   };
 
+  const handleExportPDF = async () => {
+    if (isExportingPDF || filteredReports.length === 0) return;
+    setIsExportingPDF(true);
+    try {
+      await generateReportSummaryPdf({
+        reports: filteredReports,
+        selectedCategory,
+        selectedStatus,
+        selectedRegion
+      });
+    } catch (err) {
+      console.error('[Laporan] Gagal generate PDF:', err);
+      alert('Gagal menghasilkan dokumen PDF: ' + (err instanceof Error ? err.message : String(err)));
+    } finally {
+      setIsExportingPDF(false);
+    }
+  };
+
   const handleArchiveConfirm = () => {
     if (archiveTarget) {
       store.archiveReport(archiveTarget.id);
@@ -135,14 +158,35 @@ export default function LaporanPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={handleExportCSV}
-          className="btn-primary-gradient px-4 py-2.5 rounded-btn text-xs font-bold inline-flex items-center gap-2 shadow-sm self-start sm:self-auto"
-        >
-          <Download size={14} />
-          <span>Export Rekap CSV</span>
-        </button>
+        <div className="flex items-center gap-2.5 self-start sm:self-auto">
+          {/* Tombol Cetak & Unduh Rekap PDF */}
+          <button
+            type="button"
+            onClick={handleExportPDF}
+            disabled={isExportingPDF || filteredReports.length === 0}
+            className="btn-primary-gradient px-4 py-2.5 rounded-btn text-xs font-bold inline-flex items-center gap-2 shadow-sm disabled:opacity-50 transition-all cursor-pointer"
+            title="Download dan buka dokumen PDF rekapitulasi laporan secara otomatis"
+          >
+            {isExportingPDF ? (
+              <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+            ) : (
+              <FileDown size={14} />
+            )}
+            <span>{isExportingPDF ? 'Membuat Dokumen PDF...' : 'Cetak & Unduh Rekap PDF'}</span>
+          </button>
+
+          {/* Tombol CSV */}
+          <button
+            type="button"
+            onClick={handleExportCSV}
+            disabled={filteredReports.length === 0}
+            className="px-3 py-2.5 rounded-btn border border-surface-border bg-white text-ink-primary hover:bg-slate-50 text-xs font-bold inline-flex items-center gap-1.5 shadow-sm transition-colors disabled:opacity-50 cursor-pointer"
+            title="Export data ke format CSV / Spreadsheet"
+          >
+            <Download size={14} className="text-slate-500" />
+            <span>CSV</span>
+          </button>
+        </div>
       </div>
 
       {/* Filter & Search Toolbar */}
