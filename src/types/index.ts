@@ -109,6 +109,19 @@ export interface DonationCampaign {
   created_at: string;
 }
 
+export interface DonationRecord {
+  id: string;
+  campaign_id: string;
+  user_id?: string | null;
+  donor_name: string;
+  donor_phone?: string;
+  amount: number;
+  payment_method: string;
+  payment_status: string;
+  is_anonymous: boolean;
+  created_at: string;
+}
+
 export interface NewsArticle {
   id: string;
   title: string;

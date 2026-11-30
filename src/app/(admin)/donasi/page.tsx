@@ -18,7 +18,9 @@ import {
   FileText,
   Search,
   RotateCcw,
-  Loader2
+  Loader2,
+  Building2,
+  Users
 } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
 import { createClient } from '@/lib/supabase/client';
@@ -57,6 +59,46 @@ export default function DonasiPage() {
   const [isUploadingProof, setIsUploadingProof] = useState(false);
   const proofFileRef = useRef<HTMLInputElement | null>(null);
   const supabase = createClient();
+
+  // Donors Modal State
+  const [activeCampaignForDonors, setActiveCampaignForDonors] = useState<DonationCampaign | null>(null);
+  const [donorsList, setDonorsList] = useState<any[]>([]);
+  const [loadingDonors, setLoadingDonors] = useState(false);
+
+  useEffect(() => {
+    if (!activeCampaignForDonors) {
+      setDonorsList([]);
+      return;
+    }
+    let isMounted = true;
+    setLoadingDonors(true);
+
+    const loadDonors = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('donations')
+          .select('*')
+          .eq('campaign_id', activeCampaignForDonors.id)
+          .order('created_at', { ascending: false });
+
+        if (!error && data && isMounted) {
+          // Rule: Jika anonim ON, nama donatur adalah 'Warga Babel'
+          const normalized = data.map((d: any) => ({
+            ...d,
+            donor_name: d.is_anonymous ? 'Warga Babel' : (d.donor_name || 'Warga Babel')
+          }));
+          setDonorsList(normalized);
+        }
+      } catch (err) {
+        console.error('Error fetching donors from Supabase:', err);
+      } finally {
+        if (isMounted) setLoadingDonors(false);
+      }
+    };
+
+    void loadDonors();
+    return () => { isMounted = false; };
+  }, [activeCampaignForDonors]);
 
   const handleUploadProof = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -442,14 +484,23 @@ export default function DonasiPage() {
                   <div className="p-5 flex-1 flex flex-col justify-between">
                     <div>
                       {/* Title dengan tinggi terkunci 2 baris */}
-                      <h3 className="text-sm font-bold text-ink-primary line-clamp-2 h-10 mb-1.5 leading-snug group-hover:text-primary transition-colors">
+                      <h3 className="text-sm font-bold text-ink-primary line-clamp-2 h-10 mb-2 leading-snug group-hover:text-primary transition-colors">
                         {camp.title}
                       </h3>
 
-                      {/* Location */}
-                      <div className="flex items-center gap-1.5 text-xs text-ink-secondary mb-4">
-                        <MapPin size={13} className="text-red-500 shrink-0" />
-                        <span className="truncate">{camp.location}</span>
+                      {/* Location & Organizer Info */}
+                      <div className="space-y-1.5 mb-3.5">
+                        <div className="flex items-center gap-1.5 text-xs text-ink-secondary">
+                          <MapPin size={13} className="text-red-500 shrink-0" />
+                          <span className="truncate">{camp.location}</span>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 text-xs text-slate-600">
+                          <Building2 size={13} className="text-primary shrink-0" />
+                          <span className="truncate font-medium">
+                            {camp.organizer || 'Inisiatif Warga & Komunitas'}
+                          </span>
+                        </div>
                       </div>
                     </div>
 
@@ -477,12 +528,21 @@ export default function DonasiPage() {
                         <span>{camp.donor_count || 0} Donatur Terverifikasi</span>
                       </div>
 
-                      {/* Card Action Buttons */}
-                      <div className="pt-4 mt-4 border-t border-surface-border flex items-center gap-2">
+                      {/* Card Action Buttons: Donatur, Transparansi, Hapus */}
+                      <div className="pt-3.5 mt-3.5 border-t border-surface-border flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setActiveCampaignForDonors(camp)}
+                          className="flex-1 py-2 px-2.5 rounded-btn bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold transition-colors flex items-center justify-center gap-1.5 border border-emerald-200/60"
+                        >
+                          <Users size={14} />
+                          <span>Donatur</span>
+                        </button>
+
                         <button
                           type="button"
                           onClick={() => setActiveCampaignForLogs(camp)}
-                          className="flex-1 py-2 px-3 rounded-btn bg-primary-soft hover:bg-blue-100 text-primary text-xs font-bold transition-colors flex items-center justify-center gap-1.5"
+                          className="flex-1 py-2 px-2.5 rounded-btn bg-primary-soft hover:bg-blue-100 text-primary text-xs font-bold transition-colors flex items-center justify-center gap-1.5 border border-blue-200/50"
                         >
                           <Receipt size={14} />
                           <span>Transparansi ({camp.transparency_logs?.length || 0})</span>
@@ -491,7 +551,7 @@ export default function DonasiPage() {
                         <button
                           type="button"
                           onClick={() => setDeleteTarget(camp)}
-                          className="p-2 rounded-btn bg-slate-50 hover:bg-red-50 hover:text-red-600 text-ink-secondary transition-colors"
+                          className="p-2 rounded-btn bg-slate-50 hover:bg-red-50 hover:text-red-600 text-ink-secondary transition-colors border border-surface-border"
                           title="Hapus Program Donasi"
                         >
                           <Trash2 size={14} />
@@ -877,6 +937,152 @@ export default function DonasiPage() {
 
               </div>
 
+            </div>
+          </div>
+        )}
+
+        {/* MODAL 3: Daftar Donatur Terverifikasi */}
+        {activeCampaignForDonors && (
+          <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+            <div className="bg-white rounded-[24px] max-w-xl w-full shadow-2xl border border-surface-border overflow-hidden flex flex-col max-h-[88vh] animate-in fade-in zoom-in-95 duration-200">
+              {/* Modal Header */}
+              <div className="px-6 py-5 border-b border-surface-border flex items-center justify-between bg-slate-50/80">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shadow-sm shrink-0">
+                    <Users size={20} />
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="font-display font-bold text-base text-ink-primary">
+                      Daftar Donatur Program
+                    </h3>
+                    <p className="text-xs text-ink-muted truncate max-w-md">
+                      {activeCampaignForDonors.title}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveCampaignForDonors(null)}
+                  className="w-8 h-8 rounded-full bg-white hover:bg-slate-200 text-ink-secondary hover:text-ink-primary flex items-center justify-center transition-colors border border-surface-border shadow-sm shrink-0"
+                  title="Tutup"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              {/* Campaign Summary Banner */}
+              <div className="p-4 bg-emerald-50/70 border-b border-emerald-100/80 flex items-center justify-between text-xs shrink-0">
+                <div>
+                  <span className="text-emerald-800 font-semibold block">Total Donasi Terkumpul</span>
+                  <span className="text-base font-extrabold text-emerald-950 font-mono">
+                    Rp {activeCampaignForDonors.collected_amount.toLocaleString('id-ID')}
+                  </span>
+                </div>
+                <div className="text-right">
+                  <span className="text-emerald-800 font-semibold block">Partisipasi Donatur</span>
+                  <span className="text-sm font-bold text-emerald-900">
+                    {donorsList.length > 0 ? donorsList.length : (activeCampaignForDonors.donor_count || 0)} Donatur
+                  </span>
+                </div>
+              </div>
+
+              {/* Donors List Container */}
+              <div className="p-5 flex-1 overflow-y-auto space-y-3">
+                {loadingDonors ? (
+                  <div className="py-12 flex flex-col items-center justify-center text-ink-muted gap-2">
+                    <Loader2 size={24} className="animate-spin text-emerald-600" />
+                    <span className="text-xs font-semibold">Memuat data donatur dari Supabase...</span>
+                  </div>
+                ) : donorsList.length === 0 ? (
+                  <div className="py-12 text-center text-ink-muted bg-slate-50 rounded-2xl border border-surface-border p-6">
+                    <HeartHandshake size={36} className="mx-auto mb-2 text-slate-300" />
+                    <p className="text-sm font-bold text-ink-primary mb-1">Belum Ada Transaksi Donatur</p>
+                    <p className="text-xs text-ink-secondary max-w-sm mx-auto">
+                      Data partisipasi donasi dari warga melalui aplikasi mobile (QRIS, Transfer VA) yang terhubung ke program ini akan otomatis tercatat di sini.
+                    </p>
+                  </div>
+                ) : (
+                  donorsList.map((donor, idx) => {
+                    const isAnon = donor.is_anonymous;
+                    const displayName = isAnon ? 'Warga Babel' : (donor.donor_name || 'Warga Babel');
+                    const formattedDate = donor.created_at
+                      ? new Date(donor.created_at).toLocaleDateString('id-ID', {
+                          day: 'numeric',
+                          month: 'short',
+                          year: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit'
+                        })
+                      : '-';
+
+                    return (
+                      <div
+                        key={donor.id || idx}
+                        className="p-3.5 rounded-2xl border border-surface-border bg-white hover:border-emerald-200 hover:shadow-subtle transition-all flex items-center justify-between gap-3"
+                      >
+                        {/* Left: Avatar & Info */}
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div
+                            className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 shadow-sm ${
+                              isAnon
+                                ? 'bg-slate-100 text-slate-600 border border-slate-200'
+                                : 'bg-emerald-100 text-emerald-700 border border-emerald-200'
+                            }`}
+                          >
+                            {isAnon ? 'WB' : displayName.charAt(0).toUpperCase()}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className="font-bold text-xs text-ink-primary truncate">
+                                {displayName}
+                              </span>
+                              {isAnon ? (
+                                <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+                                  Mode Anonim
+                                </span>
+                              ) : (
+                                <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                                  Publik
+                                </span>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-2 text-[11px] text-ink-muted mt-0.5">
+                              <span>{formattedDate}</span>
+                              <span>&bull;</span>
+                              <span className="font-medium text-slate-600">{donor.payment_method || 'QRIS'}</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Right: Amount & Status */}
+                        <div className="text-right shrink-0">
+                          <span className="font-extrabold text-xs sm:text-sm text-emerald-600 font-mono block">
+                            Rp {Number(donor.amount || 0).toLocaleString('id-ID')}
+                          </span>
+                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 mt-0.5">
+                            <CheckCircle2 size={10} />
+                            <span>{donor.payment_status === 'completed' ? 'Berhasil' : (donor.payment_status || 'Berhasil')}</span>
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              {/* Modal Footer */}
+              <div className="px-6 py-4 bg-slate-50 border-t border-surface-border flex items-center justify-between shrink-0">
+                <span className="text-[11px] text-ink-muted">
+                  Data donatur tersimpan &amp; terverifikasi langsung dari Supabase
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setActiveCampaignForDonors(null)}
+                  className="px-4 py-2 rounded-btn bg-slate-200 hover:bg-slate-300 text-ink-primary text-xs font-bold transition-colors"
+                >
+                  Tutup
+                </button>
+              </div>
             </div>
           </div>
         )}

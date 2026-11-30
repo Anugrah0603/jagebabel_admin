@@ -654,6 +654,54 @@ class AppStore {
     }
   }
 
+  public async addDonationRecord(donation: {
+    campaign_id: string;
+    user_id?: string | null;
+    donor_name: string;
+    donor_phone?: string;
+    amount: number;
+    payment_method?: string;
+    payment_status?: string;
+    is_anonymous: boolean;
+  }) {
+    // Aturan Sistem: Pada saat anonim ON, yang masuk di database adalah 'Warga Babel'
+    const finalDonorName = donation.is_anonymous ? 'Warga Babel' : (donation.donor_name.trim() || 'Warga Babel');
+    const newDonation = {
+      campaign_id: donation.campaign_id,
+      user_id: donation.user_id || null,
+      donor_name: finalDonorName,
+      donor_phone: donation.is_anonymous ? '' : (donation.donor_phone || ''),
+      amount: donation.amount,
+      payment_method: donation.payment_method || 'QRIS',
+      payment_status: donation.payment_status || 'completed',
+      is_anonymous: Boolean(donation.is_anonymous)
+    };
+
+    try {
+      const { data, error } = await this.supabase
+        .from('donations')
+        .insert(newDonation)
+        .select()
+        .single();
+
+      if (!error) {
+        const camp = this.campaigns.find(c => c.id === donation.campaign_id);
+        if (camp) {
+          const newCollected = camp.collected_amount + donation.amount;
+          const newCount = (camp.donor_count || 0) + 1;
+          await this.updateCampaign(donation.campaign_id, {
+            collected_amount: newCollected,
+            donor_count: newCount
+          });
+        }
+      }
+      return { data, error };
+    } catch (e) {
+      console.error('[AppStore] addDonationRecord error:', e);
+      return { data: null, error: e };
+    }
+  }
+
   // ===== NEWS =====
   public getNews() {
     this.ensureNewsLoaded();
