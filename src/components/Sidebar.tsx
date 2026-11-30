@@ -56,48 +56,54 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggle }) => {
   return (
     <>
       <aside 
-        className={`fixed top-0 left-0 bottom-0 z-40 bg-white border-r border-surface-border flex flex-col transition-all duration-300 ease-in-out ${
+        className={`fixed top-0 left-0 bottom-0 z-40 bg-white border-r border-surface-border flex flex-col transition-all duration-300 ease-in-out select-none ${
           isCollapsed ? 'w-[76px]' : 'w-[260px]'
         }`}
       >
         {/* Sidebar Header */}
-        <div className="h-16 px-4 border-b border-surface-border flex items-center justify-between shrink-0">
+        <div className={`h-16 border-b border-surface-border flex items-center shrink-0 ${
+          isCollapsed ? 'px-2 justify-center gap-1.5' : 'px-4 justify-between'
+        }`}>
           {!isCollapsed ? (
-            <BrandLogo size={36} subtitle="Admin Portal" />
+            <>
+              <BrandLogo size={36} subtitle="ADMIN PORTAL" />
+              <button
+                type="button"
+                onClick={onToggle}
+                className="p-1.5 rounded-lg text-ink-secondary hover:text-primary hover:bg-surface-bg transition-colors shrink-0"
+                title="Sembunyikan Menu"
+              >
+                <PanelLeftClose size={18} />
+              </button>
+            </>
           ) : (
-            <div className="mx-auto">
-              <BrandLogo size={36} showWordmark={false} />
+            <div className="flex items-center justify-center gap-1.5 w-full">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/assets/jagebabel-app-icon.png"
+                alt="JageBabel"
+                width={30}
+                height={30}
+                decoding="async"
+                className="shrink-0 rounded-[8px] shadow-sm"
+                style={{ width: 30, height: 30 }}
+              />
+              <button
+                type="button"
+                onClick={onToggle}
+                className="p-1 rounded-lg text-ink-secondary hover:text-primary hover:bg-surface-bg transition-colors shrink-0"
+                title="Buka Menu Sidebar"
+              >
+                <PanelLeftOpen size={18} />
+              </button>
             </div>
           )}
-
-          <button
-            type="button"
-            onClick={onToggle}
-            className={`p-1.5 rounded-lg text-ink-secondary hover:text-primary hover:bg-surface-bg transition-colors ${
-              isCollapsed ? 'hidden' : 'block'
-            }`}
-            title="Sembunyikan Menu"
-          >
-            <PanelLeftClose size={18} />
-          </button>
         </div>
 
-        {/* Floating expand button when collapsed */}
-        {isCollapsed && (
-          <div className="py-2 flex justify-center border-b border-surface-border/50">
-            <button
-              type="button"
-              onClick={onToggle}
-              className="p-1.5 rounded-lg text-ink-secondary hover:text-primary hover:bg-surface-bg transition-colors"
-              title="Buka Menu Sidebar"
-            >
-              <PanelLeftOpen size={18} />
-            </button>
-          </div>
-        )}
-
         {/* Sidebar Nav Items */}
-        <div className="flex-1 overflow-y-auto px-3 py-4 space-y-1.5">
+        <div className={`flex-1 overflow-y-auto overflow-x-hidden py-4 space-y-1.5 ${
+          isCollapsed ? 'px-2' : 'px-3'
+        }`}>
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href));
@@ -143,12 +149,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggle }) => {
         </div>
 
         {/* Sticky Logout Footer */}
-        <div className="p-3 border-t border-surface-border bg-white shrink-0">
+        <div className="p-2 border-t border-surface-border bg-white shrink-0">
           <button
             type="button"
             onClick={() => setShowLogoutModal(true)}
-            className={`w-full group relative flex items-center gap-3 px-3 py-2.5 rounded-card text-xs font-semibold text-[#DC2626] hover:bg-red-50 transition-colors ${
-              isCollapsed ? 'justify-center' : ''
+            className={`w-full group relative flex items-center gap-3 py-2.5 rounded-card text-xs font-semibold text-[#DC2626] hover:bg-red-50 transition-colors ${
+              isCollapsed ? 'justify-center px-0' : 'px-3'
             }`}
             title={isCollapsed ? 'Keluar' : undefined}
           >

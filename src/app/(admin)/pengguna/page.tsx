@@ -20,6 +20,7 @@ import {
 import { useAppStore } from '@/lib/store';
 import { Profile } from '@/types';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { ModalPortal } from '@/components/ModalPortal';
 import { getSafeImageUrl } from '@/lib/constants';
 
 function UserAvatar({
@@ -265,8 +266,9 @@ export default function PenggunaPage() {
 
         {/* Modern Centered Modal: Profile Detail & Report History */}
         {selectedProfile && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-slate-900/60 backdrop-blur-sm animate-fadeIn">
-            <div className="w-full max-w-lg bg-white rounded-2xl shadow-dropdown border border-surface-border overflow-hidden animate-scaleUp flex flex-col max-h-[90vh]">
+          <ModalPortal>
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-slate-950/80 backdrop-blur-md animate-fadeIn">
+              <div className="w-full max-w-lg bg-white rounded-2xl shadow-dropdown border border-surface-border overflow-hidden animate-scaleUp flex flex-col max-h-[90vh]">
 
               {/* Modal Header */}
               <div className="px-6 py-4 border-b border-surface-border flex items-center justify-between bg-slate-50/80 shrink-0">
@@ -414,9 +416,10 @@ export default function PenggunaPage() {
 
             </div>
           </div>
-        )}
+        </ModalPortal>
+      )}
 
-        {/* Confirmation Dialog for Delete Account */}
+      {/* Confirmation Dialog for Delete Account */}
         <ConfirmDialog
           isOpen={!!deleteTarget}
           title="Hapus Akun Pengguna?"

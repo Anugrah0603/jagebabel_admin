@@ -27,6 +27,7 @@ import { createClient } from '@/lib/supabase/client';
 import { REGIONS, getSafeImageUrl, normalizeRegion, matchRegion } from '@/lib/constants';
 import { DonationCampaign, RegionKey, TransparencyLog } from '@/types';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { ModalPortal } from '@/components/ModalPortal';
 
 export default function DonasiPage() {
   const store = useAppStore();
@@ -569,8 +570,9 @@ export default function DonasiPage() {
 
         {/* MODAL 1: Buat Program Donasi Baru */}
         {showCreateModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-fadeIn">
-            <div className="w-full max-w-lg bg-white rounded-card shadow-dropdown border border-surface-border overflow-hidden animate-scaleUp">
+          <ModalPortal>
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-fadeIn">
+              <div className="w-full max-w-lg bg-white rounded-card shadow-dropdown border border-surface-border overflow-hidden animate-scaleUp">
 
               <div className="p-4 border-b border-surface-border flex items-center justify-between">
                 <div className="flex items-center gap-2">
@@ -712,10 +714,12 @@ export default function DonasiPage() {
               </form>
             </div>
           </div>
-        )}
+        </ModalPortal>
+      )}
 
-        {/* MODAL 2: Log Transparansi Dana */}
-        {activeCampaignForLogs && (
+      {/* MODAL 2: Log Transparansi Dana */}
+      {activeCampaignForLogs && (
+        <ModalPortal>
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-slate-950/80 backdrop-blur-md animate-fadeIn">
             <div className="w-full max-w-xl bg-white rounded-2xl shadow-dropdown border border-surface-border overflow-hidden animate-scaleUp flex flex-col max-h-[92vh]">
 
@@ -939,10 +943,12 @@ export default function DonasiPage() {
 
             </div>
           </div>
-        )}
+        </ModalPortal>
+      )}
 
-        {/* MODAL 3: Daftar Donatur Terverifikasi */}
-        {activeCampaignForDonors && (
+      {/* MODAL 3: Daftar Donatur Terverifikasi */}
+      {activeCampaignForDonors && (
+        <ModalPortal>
           <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
             <div className="bg-white rounded-[24px] max-w-xl w-full shadow-2xl border border-surface-border overflow-hidden flex flex-col max-h-[88vh] animate-in fade-in zoom-in-95 duration-200">
               {/* Modal Header */}
@@ -1085,9 +1091,10 @@ export default function DonasiPage() {
               </div>
             </div>
           </div>
-        )}
+        </ModalPortal>
+      )}
 
-        {/* Delete Campaign Confirmation */}
+      {/* Delete Campaign Confirmation */}
         <ConfirmDialog
           isOpen={!!deleteTarget}
           title="Hapus Program Donasi?"

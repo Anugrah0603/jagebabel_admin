@@ -22,6 +22,7 @@ import { createClient } from '@/lib/supabase/client';
 import { NewsArticle } from '@/types';
 import { getSafeImageUrl } from '@/lib/constants';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { ModalPortal } from '@/components/ModalPortal';
 
 export default function BeritaPage() {
   const store = useAppStore();
@@ -320,8 +321,9 @@ export default function BeritaPage() {
 
         {/* Editor Modal */}
         {showEditor && editingArticle && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-fadeIn">
-            <div className="w-full max-w-2xl bg-white rounded-card shadow-dropdown border border-surface-border overflow-hidden animate-scaleUp">
+          <ModalPortal>
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-fadeIn">
+              <div className="w-full max-w-2xl bg-white rounded-card shadow-dropdown border border-surface-border overflow-hidden animate-scaleUp">
 
               <div className="p-4 border-b border-surface-border flex items-center justify-between">
                 <div className="flex items-center gap-2">
@@ -536,9 +538,10 @@ export default function BeritaPage() {
               </form>
             </div>
           </div>
-        )}
+        </ModalPortal>
+      )}
 
-        {/* Delete Confirmation */}
+      {/* Delete Confirmation */}
         <ConfirmDialog
           isOpen={!!deleteTarget}
           title="Hapus Artikel Berita?"

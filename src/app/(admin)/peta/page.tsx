@@ -20,6 +20,7 @@ import { REGIONS, CATEGORY_CONFIG, STATUS_CONFIG, CATEGORY_ICON_PATHS, matchRegi
 import { CategoryKey, Report } from '@/types';
 import { CategoryBadge } from '@/components/CategoryBadge';
 import { StatusBadge } from '@/components/StatusBadge';
+import { ModalPortal } from '@/components/ModalPortal';
 
 const FullMap = dynamic(() => import('@/components/FullMap'), {
   ssr: false,
@@ -362,7 +363,8 @@ export default function PetaPage() {
 
       {/* MODAL: INFORMASI & LEGENDA PETA (Sesuai Aplikasi Mobile _showMapLegendModal) */}
       {showLegendModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <ModalPortal>
+          <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
           <div className="w-full max-w-xl max-h-[85vh] bg-white rounded-3xl border border-surface-border shadow-2xl flex flex-col overflow-hidden animate-scaleIn">
             
             {/* Header Sticky */}
@@ -494,7 +496,8 @@ export default function PetaPage() {
 
           </div>
         </div>
-      )}
+      </ModalPortal>
+    )}
 
     </div>
   );
