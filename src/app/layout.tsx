@@ -17,8 +17,8 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: 'JageBabel Admin — DLH Provinsi Kepulauan Bangka Belitung',
-  description: 'Panel kendali pelaporan dan informasi lingkungan Dinas Lingkungan Hidup Provinsi Kepulauan Bangka Belitung',
+  title: 'JageBabel Admin — Portal Pengawasan Lingkungan Bangka Belitung',
+  description: 'Panel kendali pelaporan dan informasi pengawasan kelestarian lingkungan Kepulauan Bangka Belitung',
 };
 
 export const viewport: Viewport = {

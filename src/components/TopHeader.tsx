@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Bell, CheckCircle2, ChevronDown, User, Settings, LogOut, ExternalLink } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
+import { createClient } from '@/lib/supabase/client';
 import { ConfirmDialog } from './ConfirmDialog';
 
 interface TopHeaderProps {
@@ -18,12 +19,23 @@ export const TopHeader: React.FC<TopHeaderProps> = ({ isSidebarCollapsed }) => {
   const notifications = store.getNotifications();
   const unreadCount = notifications.filter(n => !n.is_read).length;
 
+  const currentAdmin = store.getCurrentAdmin();
+  const adminName = currentAdmin?.full_name || 'Administrator';
+  const adminEmail = currentAdmin?.email || 'admin@babelprov.go.id';
+  const adminAvatar = currentAdmin?.avatar_url || '';
+
+  const [avatarError, setAvatarError] = useState(false);
   const [showNotifMenu, setShowNotifMenu] = useState(false);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
 
   const notifRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
+
+  // Reset avatar error when url changes
+  useEffect(() => {
+    setAvatarError(false);
+  }, [adminAvatar]);
 
   // Close dropdowns on outside click
   useEffect(() => {
@@ -47,17 +59,32 @@ export const TopHeader: React.FC<TopHeaderProps> = ({ isSidebarCollapsed }) => {
     if (pathname.startsWith('/donasi')) return 'Program Donasi Restorasi';
     if (pathname.startsWith('/berita')) return 'Manajemen Berita & Edukasi';
     if (pathname.startsWith('/pengguna')) return 'Manajemen Pengguna & Relawan';
-    if (pathname.startsWith('/pengaturan')) return 'Pengaturan Sistem DLH';
+    if (pathname.startsWith('/pengaturan')) return 'Pengaturan Sistem';
     return 'JageBabel Admin';
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try {
+      const supabase = createClient();
+      await supabase.auth.signOut();
+    } catch {
+      // Ignore
+    }
     if (typeof window !== 'undefined') {
       localStorage.removeItem('jgb_admin_session');
     }
+    store.setCurrentAdmin(null);
     setShowLogoutModal(false);
-    router.push('/login');
+    router.replace('/login');
   };
+
+  const initials = adminName
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map(w => w[0])
+    .join('')
+    .toUpperCase() || 'AD';
 
   return (
     <>
@@ -71,10 +98,14 @@ export const TopHeader: React.FC<TopHeaderProps> = ({ isSidebarCollapsed }) => {
           <h1 className="text-sm font-bold text-ink-primary tracking-tight">
             {getPageTitle()}
           </h1>
-          <span className="text-[11px] text-ink-muted">|</span>
-          <span className="text-[11px] text-ink-secondary hidden sm:inline">
-            DLH Provinsi Kepulauan Bangka Belitung
-          </span>
+          {!pathname.startsWith('/laporan/') && (
+            <>
+              <span className="text-[11px] text-ink-muted">|</span>
+              <span className="text-[11px] text-ink-secondary hidden sm:inline">
+                Provinsi Kepulauan Bangka Belitung
+              </span>
+            </>
+          )}
         </div>
 
         {/* Right Section: Notifications & Profile */}
@@ -152,24 +183,34 @@ export const TopHeader: React.FC<TopHeaderProps> = ({ isSidebarCollapsed }) => {
               onClick={() => setShowProfileMenu(!showProfileMenu)}
               className="flex items-center gap-2.5 p-1.5 pl-2 rounded-xl hover:bg-slate-50 transition-colors border border-transparent hover:border-surface-border"
             >
-              <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-[#0076F8] to-[#02D0F8] flex items-center justify-center text-white text-xs font-bold ring-2 ring-blue-100 shrink-0">
-                RF
-              </div>
+              {adminAvatar && !avatarError ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={adminAvatar}
+                  alt={adminName}
+                  onError={() => setAvatarError(true)}
+                  className="w-8 h-8 rounded-full object-cover ring-2 ring-blue-100 shrink-0 border border-slate-200"
+                />
+              ) : (
+                <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-[#0076F8] to-[#02D0F8] flex items-center justify-center text-white text-xs font-bold ring-2 ring-blue-100 shrink-0">
+                  {initials}
+                </div>
+              )}
               <div className="hidden sm:flex flex-col text-left">
                 <span className="text-xs font-bold text-ink-primary truncate max-w-[140px]">
-                  Ir. Rizky Firmansyah
+                  {adminName}
                 </span>
-                <span className="text-[10px] font-semibold text-primary">Admin DLH</span>
+                <span className="text-[10px] font-semibold text-primary">Admin</span>
               </div>
               <ChevronDown size={14} className="text-ink-muted" />
             </button>
 
             {/* Profile Dropdown Menu */}
             {showProfileMenu && (
-              <div className="absolute right-0 mt-2 w-56 bg-white rounded-card shadow-dropdown border border-surface-border p-2 z-50 animate-scaleUp">
+              <div className="absolute right-0 mt-2 w-60 bg-white rounded-card shadow-dropdown border border-surface-border p-2 z-50 animate-scaleUp">
                 <div className="px-3 py-2 border-b border-surface-border mb-1">
-                  <div className="text-xs font-bold text-ink-primary">Ir. Rizky Firmansyah, M.Env</div>
-                  <div className="text-[11px] text-ink-muted truncate">admin.dlh@babelprov.go.id</div>
+                  <div className="text-xs font-bold text-ink-primary truncate">{adminName}</div>
+                  <div className="text-[11px] text-ink-muted truncate">{adminEmail}</div>
                 </div>
 
                 <Link
@@ -202,7 +243,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({ isSidebarCollapsed }) => {
       <ConfirmDialog
         isOpen={showLogoutModal}
         title="Konfirmasi Keluar Sesi"
-        description="Apakah Anda yakin ingin keluar dari panel admin JageBabel DLH Babel?"
+        description="Apakah Anda yakin ingin keluar dari panel admin JageBabel? Anda harus login kembali untuk mengakses panel kendali."
         confirmLabel="Ya, Keluar"
         cancelLabel="Batal"
         isDestructive={true}

@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { ConfirmDialog } from './ConfirmDialog';
 import { BrandLogo } from './BrandLogo';
+import { createClient } from '@/lib/supabase/client';
 
 interface SidebarProps {
   isCollapsed: boolean;
@@ -38,12 +39,18 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggle }) => {
     { label: 'Pengaturan', href: '/pengaturan', icon: Settings },
   ];
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try {
+      const supabase = createClient();
+      await supabase.auth.signOut();
+    } catch {
+      // Ignore
+    }
     if (typeof window !== 'undefined') {
       localStorage.removeItem('jgb_admin_session');
     }
     setShowLogoutModal(false);
-    router.push('/login');
+    router.replace('/login');
   };
 
   return (
@@ -56,7 +63,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggle }) => {
         {/* Sidebar Header */}
         <div className="h-16 px-4 border-b border-surface-border flex items-center justify-between shrink-0">
           {!isCollapsed ? (
-            <BrandLogo size={36} subtitle="Admin · DLH Babel" />
+            <BrandLogo size={36} subtitle="Admin Portal" />
           ) : (
             <div className="mx-auto">
               <BrandLogo size={36} showWordmark={false} />
@@ -160,7 +167,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggle }) => {
       <ConfirmDialog
         isOpen={showLogoutModal}
         title="Konfirmasi Keluar Sesi"
-        description="Apakah Anda yakin ingin keluar dari panel admin JageBabel DLH Babel? Sesi kerja Anda saat ini akan diakhiri."
+        description="Apakah Anda yakin ingin keluar dari panel admin JageBabel? Sesi kerja Anda saat ini akan diakhiri."
         confirmLabel="Ya, Keluar"
         cancelLabel="Batal"
         isDestructive={true}

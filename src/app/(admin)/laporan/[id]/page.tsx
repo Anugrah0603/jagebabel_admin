@@ -24,7 +24,8 @@ import {
   Layers,
   ChevronRight,
   Trash2,
-  ExternalLink
+  ExternalLink,
+  MessageCircle
 } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
 import { createClient } from '@/lib/supabase/client';
@@ -60,9 +61,102 @@ export default function LaporanDetailPage() {
   const [isUploading1, setIsUploading1] = useState(false);
   const [isUploading2, setIsUploading2] = useState(false);
 
+  // Data Profil Pelapor dari Supabase (terbuka khusus admin)
+  const [reporterProfile, setReporterProfile] = useState<{
+    full_name: string;
+    phone: string;
+    email: string;
+    avatar_url?: string;
+  } | null>(null);
+
   const fileInputRef1 = useRef<HTMLInputElement | null>(null);
   const fileInputRef2 = useRef<HTMLInputElement | null>(null);
   const supabase = createClient();
+
+  // Sinkronkan data profil pelapor dari tabel profiles Supabase
+  useEffect(() => {
+    let isMounted = true;
+    async function loadReporterProfile() {
+      if (!report) return;
+
+      // 1. Cek langsung via report.user_id jika ada
+      if (report.user_id) {
+        try {
+          const { data, error } = await supabase
+            .from('profiles')
+            .select('*')
+            .eq('id', report.user_id)
+            .limit(1);
+
+          if (!error && data && data.length > 0 && isMounted) {
+            const p = data[0];
+            let foundPhone = p.phone || report.reporter_phone || '';
+            
+            // Jika nomor telepon masih kosong di row ini, cek row profile lain yang sama emailnya
+            if (!foundPhone && p.email) {
+              const { data: siblingData } = await supabase
+                .from('profiles')
+                .select('phone')
+                .eq('email', p.email)
+                .neq('phone', '')
+                .limit(1);
+              if (siblingData && siblingData[0]?.phone) {
+                foundPhone = siblingData[0].phone;
+              }
+            }
+
+            setReporterProfile({
+              full_name: p.full_name || report.reporter_name || 'Warga Pelapor',
+              phone: foundPhone,
+              email: p.email || report.reporter_email || '',
+              avatar_url: p.avatar_url || ''
+            });
+            return;
+          }
+        } catch (e) {
+          console.warn('[Reporter Lookup by user_id]', e);
+        }
+      }
+
+      // 2. Cek via reporter_email atau reporter_name jika user_id belum ada
+      if (report.reporter_email || report.reporter_name) {
+        try {
+          let query = supabase.from('profiles').select('*');
+          if (report.reporter_email) {
+            query = query.ilike('email', report.reporter_email);
+          } else {
+            query = query.ilike('full_name', report.reporter_name);
+          }
+          const { data, error } = await query.limit(1);
+          if (!error && data && data.length > 0 && isMounted) {
+            const p = data[0];
+            setReporterProfile({
+              full_name: p.full_name || report.reporter_name || 'Warga Pelapor',
+              phone: p.phone || report.reporter_phone || '',
+              email: p.email || report.reporter_email || '',
+              avatar_url: p.avatar_url || ''
+            });
+            return;
+          }
+        } catch (e) {
+          console.warn('[Reporter Lookup by email/name]', e);
+        }
+      }
+
+      // 3. Fallback ke atribut di record laporan
+      if (isMounted) {
+        setReporterProfile({
+          full_name: report.reporter_name || 'Warga Pelapor',
+          phone: report.reporter_phone || '',
+          email: report.reporter_email || '',
+          avatar_url: ''
+        });
+      }
+    }
+
+    loadReporterProfile();
+    return () => { isMounted = false; };
+  }, [report, supabase]);
 
   useEffect(() => {
     if (report) {
@@ -72,7 +166,7 @@ export default function LaporanDetailPage() {
         report.status === 'sedang_ditangani' ? 6 : 1
       );
       setCurrentStage(stage);
-      setAssignedTo(report.assigned_to || 'Satgas DLH Babel');
+      setAssignedTo(report.assigned_to || 'Satgas Lapangan');
       setAdminNotes(report.admin_notes || '');
       setAfterPhotoUrl(report.after_photo_url || '');
       setAfterPhotoUrl2(report.after_photo_url_2 || '');
@@ -128,8 +222,8 @@ export default function LaporanDetailPage() {
     }
   };
 
-  // Handle Save
-  const handleSaveChanges = (e: React.FormEvent) => {
+  // Handle Save & Kirim Notifikasi ke Warga Pelapor
+  const handleSaveChanges = async (e: React.FormEvent) => {
     e.preventDefault();
     setValidationError('');
 
@@ -139,6 +233,7 @@ export default function LaporanDetailPage() {
       return;
     }
 
+    // 1. Simpan perubahan ke Store & Supabase reports
     store.updateReport(report.id, {
       status: currentStatus,
       current_stage: currentStage,
@@ -150,8 +245,32 @@ export default function LaporanDetailPage() {
     });
 
     const activeStage = REPORT_STAGES.find(s => s.number === currentStage);
-    setSaveToast(`Perubahan status ("${STATUS_CONFIG[currentStatus].label}") & Alur Tahap ${currentStage} (${activeStage?.title}) berhasil disimpan ke Supabase. Notifikasi telah terkirim ke aplikasi pelapor!`);
-    setTimeout(() => setSaveToast(''), 4500);
+    const targetName = reporterProfile?.full_name || report.reporter_name || 'Pelapor';
+    const targetEmail = reporterProfile?.email || report.reporter_email || '';
+
+    // 2. Kirim notifikasi pembaruan ke Supabase notifications untuk user terkait
+    try {
+      const notifItem: any = {
+        title: `Laporan #${report.report_code} Ditanggapi`,
+        message: `Laporan Anda "${report.title}" telah ditanggapi. Status kini: ${STATUS_CONFIG[currentStatus].label} (Tahap ${currentStage}: ${activeStage?.title || 'Proses'}). ${adminNotes ? 'Catatan petugas: ' + adminNotes : ''}`,
+        type: 'report_update',
+        report_id: report.id,
+        is_read: false,
+        created_at: new Date().toISOString()
+      };
+
+      if (report.user_id) {
+        notifItem.user_id = report.user_id;
+      }
+
+      await supabase.from('notifications').insert(notifItem);
+    } catch (notifErr) {
+      console.warn('[handleSaveChanges] Catatan: Insert notifikasi database:', notifErr);
+    }
+
+    // 3. Tampilkan toast konfirmasi berhasil ditanggapi & dikirim ke warga pelapor
+    setSaveToast(`Laporan #${report.report_code} berhasil ditanggapi! Notifikasi status ("${STATUS_CONFIG[currentStatus].label}") & Tahap ${currentStage} otomatis dikirimkan ke pelapor (${targetName}${targetEmail ? ' · ' + targetEmail : ''}).`);
+    setTimeout(() => setSaveToast(''), 5500);
   };
 
   // Upload Photo 1
@@ -614,7 +733,7 @@ export default function LaporanDetailPage() {
               </div>
 
               {/* Mini Map Preview */}
-              <div className="h-44 w-full">
+              <div className="h-64 sm:h-72 w-full rounded-xl overflow-hidden border border-surface-border relative shadow-subtle">
                 <MiniMap reports={[report]} />
               </div>
             </div>
@@ -629,7 +748,7 @@ export default function LaporanDetailPage() {
               {report.is_anonymous ? (
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
                   <ShieldCheck size={12} />
-                  Anonim di Publik
+                  Anonim di Publik (Terbuka untuk Admin)
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-primary border border-blue-200">
@@ -639,20 +758,78 @@ export default function LaporanDetailPage() {
               )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 text-xs">
-              <div className="p-3 rounded-lg bg-slate-50 border border-surface-border">
-                <span className="text-[11px] text-ink-muted block mb-0.5">Nama Lengkap</span>
-                <span className="font-bold text-ink-primary">{report.reporter_name}</span>
+            {report.is_anonymous && (
+              <div className="p-2.5 mb-3.5 rounded-lg bg-amber-50/70 border border-amber-200 text-[11px] text-amber-900 flex items-start gap-2 leading-relaxed">
+                <ShieldCheck size={14} className="text-amber-600 shrink-0 mt-0.5" />
+                <div>
+                  Pelapor memilih mode <strong>Anonim</strong> untuk publik. Namun hak akses administrator mengizinkan Anda melihat kontak langsung warga di bawah ini untuk keperluan koordinasi &amp; tanggapan.
+                </div>
               </div>
-              <div className="p-3 rounded-lg bg-slate-50 border border-surface-border">
-                <span className="text-[11px] text-ink-muted block mb-0.5">No. Telepon / WA</span>
-                <span className="font-bold text-ink-primary font-mono">{report.reporter_phone}</span>
-              </div>
-              <div className="p-3 rounded-lg bg-slate-50 border border-surface-border">
-                <span className="text-[11px] text-ink-muted block mb-0.5">Alamat Email</span>
-                <span className="font-bold text-ink-primary truncate block">{report.reporter_email || '-'}</span>
-              </div>
-            </div>
+            )}
+
+            {(() => {
+              const displayedName = reporterProfile?.full_name || report.reporter_name || 'Warga Pelapor';
+              const displayedPhone = reporterProfile?.phone || report.reporter_phone || '';
+              const displayedEmail = reporterProfile?.email || report.reporter_email || '';
+              const cleanWaPhone = displayedPhone.replace(/\D/g, '').replace(/^0/, '62');
+
+              return (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 text-xs">
+                  {/* Nama Lengkap */}
+                  <div className="p-3 rounded-lg bg-slate-50 border border-surface-border">
+                    <span className="text-[11px] text-ink-muted block mb-0.5">Nama Lengkap</span>
+                    <span className="font-bold text-ink-primary capitalize">{displayedName}</span>
+                    {report.is_anonymous && (
+                      <span className="text-[10px] text-amber-600 block mt-0.5 font-medium">*Nama Asli Akun</span>
+                    )}
+                  </div>
+
+                  {/* No. Telepon / WhatsApp */}
+                  <div className="p-3 rounded-lg bg-slate-50 border border-surface-border">
+                    <span className="text-[11px] text-ink-muted block mb-0.5">No. Telepon / WA</span>
+                    {displayedPhone ? (
+                      <div>
+                        <span className="font-bold text-ink-primary font-mono">{displayedPhone}</span>
+                        {cleanWaPhone && cleanWaPhone.length >= 8 && (
+                          <a
+                            href={`https://wa.me/${cleanWaPhone}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center gap-1 text-[10.5px] font-bold text-emerald-600 hover:text-emerald-700 hover:underline mt-1"
+                          >
+                            <MessageCircle size={11} />
+                            <span>Hubungi WA</span>
+                          </a>
+                        )}
+                      </div>
+                    ) : (
+                      <span className="font-bold text-ink-muted">-</span>
+                    )}
+                  </div>
+
+                  {/* Alamat Email */}
+                  <div className="p-3 rounded-lg bg-slate-50 border border-surface-border">
+                    <span className="text-[11px] text-ink-muted block mb-0.5">Alamat Email</span>
+                    {displayedEmail ? (
+                      <div>
+                        <span className="font-bold text-ink-primary truncate block" title={displayedEmail}>
+                          {displayedEmail}
+                        </span>
+                        <a
+                          href={`mailto:${displayedEmail}`}
+                          className="flex items-center gap-1 text-[10.5px] font-bold text-primary hover:underline mt-1"
+                        >
+                          <Mail size={11} />
+                          <span>Kirim Email</span>
+                        </a>
+                      </div>
+                    ) : (
+                      <span className="font-bold text-ink-muted">-</span>
+                    )}
+                  </div>
+                </div>
+              );
+            })()}
           </div>
 
         </div>
@@ -666,7 +843,7 @@ export default function LaporanDetailPage() {
                 Panel Kontrol Penanganan Laporan
               </h3>
               <span className="text-[11px] font-bold text-primary bg-primary-soft px-2 py-0.5 rounded">
-                Admin DLH
+                Admin
               </span>
             </div>
 
@@ -725,7 +902,7 @@ export default function LaporanDetailPage() {
                   type="text"
                   value={assignedTo}
                   onChange={(e) => setAssignedTo(e.target.value)}
-                  placeholder="Contoh: Satgas Kebersihan DLH Kota Pangkalpinang"
+                  placeholder="Contoh: Satgas Kebersihan Kota Pangkalpinang"
                   className="w-full h-10 px-3 rounded-btn border border-surface-border bg-slate-50 text-xs text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
                 />
               </div>
@@ -845,10 +1022,10 @@ export default function LaporanDetailPage() {
 
               </div>
 
-              {/* 5. Catatan Tindak Lanjut DLH */}
+              {/* 5. Catatan Tindak Lanjut Penanganan */}
               <div>
                 <label className="block text-xs font-semibold text-ink-primary mb-1">
-                  5. Catatan Tindak Lanjut DLH (Masuk ke Notifikasi Warga)
+                  5. Catatan Tindak Lanjut Penanganan (Masuk ke Notifikasi Warga)
                 </label>
                 <textarea
                   rows={3}

@@ -371,7 +371,7 @@ export default function PetaPage() {
                     Informasi &amp; Legenda Peta
                   </h3>
                   <p className="text-[11px] text-ink-muted mt-0.5">
-                    Standar Resmi Simbol Marker Spasial DLH Babel
+                    Standar Resmi Simbol Marker Spasial Lingkungan Babel
                   </p>
                 </div>
                 <button

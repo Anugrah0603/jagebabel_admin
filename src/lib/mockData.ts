@@ -2,13 +2,24 @@ import { Report, DonationCampaign, NewsArticle, Profile, NotificationItem } from
 
 export const INITIAL_PROFILES: Profile[] = [
   {
-    id: 'usr-admin-01',
+    id: 'a0000000-0000-0000-0000-000000000001',
     email: 'admin.dlh@babelprov.go.id',
-    full_name: 'Ir. Rizky Firmansyah, M.Env',
+    full_name: 'Ir. Sandi Kurniawan, M.Env',
     role: 'admin',
     phone: '0812-7100-2026',
     domicile: 'Kota Pangkalpinang',
-    avatar_url: '/assets/image logo.png',
+    avatar_url: 'https://niyqeqfatjdgnbfepkzp.supabase.co/storage/v1/object/public/avatars/admin_profile.png',
+    is_active: true,
+    created_at: '2026-01-10T08:00:00Z'
+  },
+  {
+    id: '0e5297fd-51ea-4456-8d71-2ee6951d4272',
+    email: 'admin@babelprov.go.id',
+    full_name: 'Sandi, Akbar, Sahroni',
+    role: 'admin',
+    phone: '0812-7100-2026',
+    domicile: 'Kota Pangkalpinang',
+    avatar_url: '',
     is_active: true,
     created_at: '2026-01-10T08:00:00Z'
   },

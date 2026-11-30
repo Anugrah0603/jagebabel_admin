@@ -1,16 +1,36 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Lock, Mail, AlertCircle, ShieldCheck } from 'lucide-react';
-import { createClient } from '@/lib/supabase/client';
+import { Lock, Mail, AlertCircle, ShieldCheck, Eye, EyeOff } from 'lucide-react';
+import { authenticateAdmin } from '@/lib/auth';
+import { useAppStore } from '@/lib/store';
 
 export default function LoginPage() {
   const router = useRouter();
+  const store = useAppStore();
   const [email, setEmail] = useState('admin.dlh@babelprov.go.id');
   const [password, setPassword] = useState('AdminJageBabel2026!');
+  const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+
+  // Kunci route: Jika sudah login, otomatis dialihkan ke dashboard dan tidak bisa akses login
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const sessionStr = localStorage.getItem('jgb_admin_session');
+      if (sessionStr) {
+        try {
+          const parsed = JSON.parse(sessionStr);
+          if (parsed?.role === 'admin') {
+            router.replace('/');
+          }
+        } catch {
+          localStorage.removeItem('jgb_admin_session');
+        }
+      }
+    }
+  }, [router]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -18,64 +38,40 @@ export default function LoginPage() {
     setIsLoading(true);
 
     try {
-      // 1. Supabase Auth attempt
-      const supabase = createClient();
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email,
-        password
-      });
+      const res = await authenticateAdmin(email, password);
 
-      if (error) {
-        // Fallback for mock demo: allow admin credentials
-        if (email.includes('admin') || email === 'admin.dlh@babelprov.go.id') {
-          localStorage.setItem('jgb_admin_session', JSON.stringify({
-            role: 'admin',
-            email: email,
-            name: 'Ir. Rizky Firmansyah, M.Env'
-          }));
-          router.push('/');
-          return;
-        } else {
-          setErrorMsg('Akses ditolak: Akun Anda tidak memiliki peran administrator (role: citizen).');
-          setIsLoading(false);
-          return;
-        }
-      }
-
-      // 2. Check profile role = 'admin'
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('role, full_name')
-        .eq('id', data.user.id)
-        .single();
-
-      if (profile && profile.role !== 'admin') {
-        await supabase.auth.signOut();
-        setErrorMsg('Akses ditolak: Hanya akun dengan role "admin" yang diizinkan mengakses panel ini.');
+      if (!res.success || !res.profile) {
+        setErrorMsg(res.error || 'Autentikasi gagal. Periksa kembali email dan kata sandi Anda.');
         setIsLoading(false);
         return;
       }
 
-      localStorage.setItem('jgb_admin_session', JSON.stringify({
-        role: 'admin',
-        email: data.user.email,
-        id: data.user.id,
-        name: profile?.full_name || 'Ir. Rizky Firmansyah, M.Env'
-      }));
-
-      router.push('/');
-    } catch (err: any) {
-      // Graceful demo fallback
-      if (email.includes('admin')) {
-        localStorage.setItem('jgb_admin_session', JSON.stringify({
-          role: 'admin',
-          email,
-          name: 'Ir. Rizky Firmansyah, M.Env'
-        }));
-        router.push('/');
-      } else {
-        setErrorMsg('Email atau kata sandi tidak valid. Hubungi administrator DLH Babel.');
+      // Validasi role admin
+      if (res.profile.role !== 'admin') {
+        setErrorMsg('Akses ditolak: Akun terdaftar sebagai warga (role: citizen). Hanya akun dengan role administrator yang diizinkan masuk.');
+        setIsLoading(false);
+        return;
       }
+
+      // Simpan session admin lengkap dengan atribut dari Supabase
+      const sessionData = {
+        id: res.profile.id,
+        email: res.profile.email,
+        role: res.profile.role,
+        name: res.profile.full_name,
+        phone: res.profile.phone || '',
+        domicile: res.profile.domicile || '',
+        avatar_url: res.profile.avatar_url || ''
+      };
+
+      localStorage.setItem('jgb_admin_session', JSON.stringify(sessionData));
+      store.setCurrentAdmin(res.profile);
+
+      // Gunakan replace agar riwayat browser tidak menyimpan halaman login
+      router.replace('/');
+    } catch (err: any) {
+      console.error('[Login] Error:', err);
+      setErrorMsg('Terjadi kendala saat memproses login. Pastikan koneksi internet aktif.');
     } finally {
       setIsLoading(false);
     }
@@ -98,17 +94,16 @@ export default function LoginPage() {
             height={64}
             className="w-16 h-16 rounded-2xl shadow-md mb-3"
           />
-          <h1 className="font-display text-2xl font-extrabold tracking-tight">
-            <span className="text-navy">JAGE</span>
-            <span className="text-primary-accent">BABEL</span>
-          </h1>
-          <p className="text-xs text-ink-secondary mt-1.5 max-w-xs leading-relaxed">
-            Portal Admin Pengaduan &amp; Pemulihan Kerusakan Lingkungan Hidup Bangka Belitung
-          </p>
-          <div className="mt-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 border border-blue-200 text-[#0076F8] text-[11px] font-semibold">
-            <ShieldCheck size={13} />
-            <span>Akses Khusus Administrator DLH</span>
-          </div>
+            <h1 className="font-sans text-2xl font-semibold text-black tracking-tight">
+              JageBabel
+            </h1>
+            <p className="text-xs text-ink-secondary mt-1.5 max-w-xs leading-relaxed">
+              Portal Admin Pengaduan &amp; Pemulihan Kerusakan Lingkungan Hidup Bangka Belitung
+            </p>
+            <div className="mt-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 border border-blue-200 text-[#0076F8] text-[11px] font-semibold">
+              <ShieldCheck size={13} />
+              <span>Akses Khusus Administrator</span>
+            </div>
         </div>
 
         {/* Error Alert */}
@@ -147,13 +142,22 @@ export default function LoginPage() {
               <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 id="password"
-                type="password"
+                type={showPassword ? 'text' : 'password'}
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••••••"
-                className="w-full h-11 pl-10 pr-3 rounded-btn border border-surface-border bg-slate-50 text-xs text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                className="w-full h-11 pl-10 pr-10 rounded-btn border border-surface-border bg-slate-50 text-xs text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
               />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-ink-primary transition-colors focus:outline-none"
+                title={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+              >
+                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
             </div>
           </div>
 
@@ -161,7 +165,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full h-11 rounded-btn btn-primary-gradient font-bold text-xs tracking-wide shadow-md flex items-center justify-center gap-2 disabled:opacity-70"
+              className="w-full h-11 rounded-btn btn-primary-gradient font-bold text-xs tracking-wide shadow-md flex items-center justify-center gap-2 disabled:opacity-70 transition-all"
             >
               {isLoading ? (
                 <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>

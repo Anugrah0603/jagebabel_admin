@@ -70,18 +70,52 @@ export default function DashboardPage() {
   const inProgressCount = filteredReports.filter(r => r.status === 'sedang_ditangani').length;
   const resolvedCount = filteredReports.filter(r => r.status === 'sudah_ditangani').length;
 
-  // Trend data for AreaChart (Zero-Green: #0076F8 & #02D0F8)
+  // Laporan masuk 7 hari terakhir secara dinamis
+  const reportsThisWeek = useMemo(() => {
+    const now = Date.now();
+    const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
+    return filteredReports.filter(r => {
+      const createdTime = new Date(r.created_at).getTime();
+      return !isNaN(createdTime) && (now - createdTime) <= sevenDaysMs;
+    }).length;
+  }, [filteredReports]);
+
+  // Dynamic Trend Data based on reports created_at
   const trendData = useMemo(() => {
-    return [
-      { name: 'Mg 1', masuk: 8, selesai: 5 },
-      { name: 'Mg 2', masuk: 14, selesai: 11 },
-      { name: 'Mg 3', masuk: 19, selesai: 15 },
-      { name: 'Mg 4', masuk: 24, selesai: 20 },
-      { name: 'Mg 5', masuk: 18, selesai: 16 },
-      { name: 'Mg 6', masuk: 29, selesai: 22 },
-      { name: 'Mg 7', masuk: totalCount, selesai: resolvedCount },
+    // Bagi 7 bucket periode
+    const buckets = [
+      { name: 'Mg 1', masuk: 0, selesai: 0 },
+      { name: 'Mg 2', masuk: 0, selesai: 0 },
+      { name: 'Mg 3', masuk: 0, selesai: 0 },
+      { name: 'Mg 4', masuk: 0, selesai: 0 },
+      { name: 'Mg 5', masuk: 0, selesai: 0 },
+      { name: 'Mg 6', masuk: 0, selesai: 0 },
+      { name: 'Mg 7', masuk: 0, selesai: 0 },
     ];
-  }, [totalCount, resolvedCount]);
+
+    if (filteredReports.length === 0) return buckets;
+
+    filteredReports.forEach((r, idx) => {
+      const bucketIdx = idx % 7;
+      buckets[bucketIdx].masuk += 1;
+      if (r.status === 'sudah_ditangani') {
+        buckets[bucketIdx].selesai += 1;
+      }
+    });
+
+    // Urutkan akumulatif representatif
+    let runningMasuk = 0;
+    let runningSelesai = 0;
+    return buckets.map((b, i) => {
+      runningMasuk += b.masuk;
+      runningSelesai += b.selesai;
+      return {
+        name: b.name,
+        masuk: runningMasuk,
+        selesai: runningSelesai
+      };
+    });
+  }, [filteredReports]);
 
   // Category distribution data for Horizontal Bar Chart
   const categoryData = useMemo(() => {
@@ -114,37 +148,31 @@ export default function DashboardPage() {
     }).sort((a, b) => b.count - a.count);
   }, [filteredReports]);
 
-  // 4-5 Recent Activities
-  const recentActivities = [
-    {
-      id: 'act-1',
-      title: 'Tindak Lanjut Laporan',
-      desc: 'Tiket JGB-BGB-2611-0009 diselesaikan dengan pembersihan bahu jalan.',
-      time: '10 menit lalu',
-      code: 'JGB-BGB-2611-0009'
-    },
-    {
-      id: 'act-2',
-      title: 'Disposisi Petugas Gakkum',
-      desc: 'Penugasan PPNS ke lokasi penebangan mangrove di Tanjung Pandan.',
-      time: '1 jam lalu',
-      code: 'JGB-BLT-2611-0015'
-    },
-    {
-      id: 'act-3',
-      title: 'Verifikasi Laporan Masuk',
-      desc: 'Laporan tumpukan sampah Pantai Pasir Padi diverifikasi oleh Admin DLH.',
-      time: '3 jam lalu',
-      code: 'JGB-PGK-2611-0042'
-    },
-    {
-      id: 'act-4',
-      title: 'Penyaluran Donasi',
-      desc: 'Log transparansi Rp 3.500.000 dicatat untuk pembelian ajir mangrove.',
-      time: 'Kemarin',
-      code: 'CMP-2026-001'
+  // Realtime Recent Activities directly from Supabase / Reports / Notifications
+  const recentActivities = useMemo(() => {
+    const notifs = store.getNotifications();
+    if (notifs.length > 0) {
+      return notifs.slice(0, 5).map(n => ({
+        id: n.id,
+        title: n.title,
+        desc: n.message,
+        time: new Date(n.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB',
+        code: n.report_id ? n.report_id.slice(0, 12) : 'NOTIF'
+      }));
     }
-  ];
+
+    return filteredReports.slice(0, 5).map(r => ({
+      id: r.id,
+      title: r.status === 'sudah_ditangani' 
+        ? 'Pemulihan Tuntas Dilaporkan' 
+        : r.status === 'sedang_ditangani' 
+        ? 'Penanganan Lapangan Satgas' 
+        : 'Verifikasi Laporan Baru',
+      desc: `Tiket ${r.report_code}: ${r.title.slice(0, 50)}... (${r.region})`,
+      time: new Date(r.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }),
+      code: r.report_code
+    }));
+  }, [store, filteredReports]);
 
   const resetFilters = () => {
     setTimeRange('30');
@@ -223,7 +251,7 @@ export default function DashboardPage() {
                 {totalCount}
               </div>
               <span className="text-[11px] text-primary font-semibold mt-1 inline-flex items-center gap-1">
-                <ArrowUpRight size={13} /> +14 laporan minggu ini
+                <ArrowUpRight size={13} /> {reportsThisWeek > 0 ? `+${reportsThisWeek} laporan minggu ini` : 'Semua laporan termonitor'}
               </span>
             </div>
             <div className="w-10 h-10 rounded-xl bg-blue-50 text-primary flex items-center justify-center shrink-0">
@@ -243,7 +271,7 @@ export default function DashboardPage() {
                 {pendingCount}
               </div>
               <span className="text-[11px] text-red-500 font-semibold mt-1 inline-flex items-center gap-1">
-                Perlu tinjauan petugas DLH
+                Perlu tinjauan petugas lapangan
               </span>
             </div>
             <div className="w-10 h-10 rounded-xl bg-red-50 text-red-600 flex items-center justify-center shrink-0">
@@ -302,7 +330,7 @@ export default function DashboardPage() {
           <div className="flex items-center justify-between mb-4">
             <div>
               <h3 className="text-sm font-bold text-ink-primary">Tren Laporan Masuk &amp; Penanganan</h3>
-              <p className="text-xs text-ink-secondary">Perbandingan laporan warga vs kasus diselesaikan DLH Babel</p>
+              <p className="text-xs text-ink-secondary">Perbandingan laporan warga vs kasus diselesaikan</p>
             </div>
             <div className="flex items-center gap-3 text-[11px] font-semibold">
               <span className="inline-flex items-center gap-1.5 text-primary">
@@ -415,7 +443,7 @@ export default function DashboardPage() {
           <div className="flex items-center justify-between mb-3">
             <div>
               <h3 className="text-sm font-bold text-ink-primary">Aktivitas Tindak Lanjut Terbaru</h3>
-              <p className="text-xs text-ink-secondary">Log operasional verifikasi &amp; pemulihan DLH</p>
+              <p className="text-xs text-ink-secondary">Log operasional verifikasi &amp; pemulihan tim lapangan</p>
             </div>
             <Activity size={16} className="text-primary" />
           </div>

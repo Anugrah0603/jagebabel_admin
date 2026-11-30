@@ -27,15 +27,14 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
     />
     {showWordmark && (
       <div className="flex flex-col min-w-0 leading-tight">
-        <span className="font-display font-extrabold text-[15px] tracking-tight truncate">
-          <span className="text-navy">JAGE</span>
-          <span className="text-primary-accent">BABEL</span>
-        </span>
-        {subtitle && (
-          <span className="text-[10px] text-ink-muted uppercase tracking-wider font-semibold truncate">
-            {subtitle}
+          <span className="font-sans font-semibold text-[16px] text-black tracking-tight truncate">
+            JageBabel
           </span>
-        )}
+          {subtitle && (
+            <span className="text-[10px] text-ink-muted uppercase tracking-wider font-semibold truncate">
+              {subtitle}
+            </span>
+          )}
       </div>
     )}
   </div>

@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Sidebar } from '@/components/Sidebar';
 import { TopHeader } from '@/components/TopHeader';
+import { useAppStore } from '@/lib/store';
 
 export default function AdminLayout({
   children,
@@ -11,31 +12,59 @@ export default function AdminLayout({
   children: React.ReactNode;
 }) {
   const router = useRouter();
+  const store = useAppStore();
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isAuthChecking, setIsAuthChecking] = useState(true);
 
   useEffect(() => {
-    // Check local session
+    // 1. Cek sesi lokal administrator
     if (typeof window !== 'undefined') {
-      const session = localStorage.getItem('jgb_admin_session');
-      if (!session) {
-        // Set mock session for seamless evaluation
-        localStorage.setItem('jgb_admin_session', JSON.stringify({
-          role: 'admin',
-          email: 'admin.dlh@babelprov.go.id',
-          name: 'Ir. Rizky Firmansyah, M.Env'
-        }));
+      const sessionStr = localStorage.getItem('jgb_admin_session');
+      if (!sessionStr) {
+        router.replace('/login');
+        return;
       }
+
+      try {
+        const session = JSON.parse(sessionStr);
+        if (session?.role !== 'admin' || !session?.email) {
+          localStorage.removeItem('jgb_admin_session');
+          router.replace('/login');
+          return;
+        }
+
+        // Sinkronisasi data admin profil terkini langsung dari Supabase
+        void store.fetchCurrentAdmin(session.email);
+      } catch {
+        localStorage.removeItem('jgb_admin_session');
+        router.replace('/login');
+        return;
+      }
+
+      // 2. Kunci Riwayat Navigasi Browser (Mencegah tombol Undo/Back kembali ke /login)
+      window.history.pushState(null, '', window.location.href);
+      const handlePopState = () => {
+        const active = localStorage.getItem('jgb_admin_session');
+        if (active) {
+          window.history.pushState(null, '', window.location.href);
+        }
+      };
+
+      window.addEventListener('popstate', handlePopState);
       setIsAuthChecking(false);
+
+      return () => {
+        window.removeEventListener('popstate', handlePopState);
+      };
     }
-  }, [router]);
+  }, [router, store]);
 
   if (isAuthChecking) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-surface-bg">
         <div className="flex flex-col items-center gap-3">
           <div className="w-9 h-9 border-3 border-primary border-t-transparent rounded-full animate-spin"></div>
-          <span className="text-xs font-semibold text-ink-secondary">Memuat JageBabel Admin...</span>
+          <span className="text-xs font-semibold text-ink-secondary">Memverifikasi Otoritas Admin...</span>
         </div>
       </div>
     );

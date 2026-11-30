@@ -12,6 +12,7 @@ class AppStore {
   private news: NewsArticle[] = INITIAL_NEWS;
   private profiles: Profile[] = INITIAL_PROFILES;
   private notifications: NotificationItem[] = INITIAL_NOTIFICATIONS;
+  private currentAdmin: Profile | null = null;
   private listeners: Set<() => void> = new Set();
   private supabase = createClient();
 
@@ -23,21 +24,51 @@ class AppStore {
   private loadingNews = false;
   private loadedProfiles = false;
   private loadingProfiles = false;
+  private loadedNotifications = false;
+  private loadingNotifications = false;
   private realtimeInitialized = false;
 
   constructor() {
     if (typeof window !== 'undefined') {
       this.clearLegacyStorage();
+      this.initAdminFromStorage();
     }
   }
 
   private clearLegacyStorage() {
     try {
-      ['jgb_reports', 'jgb_campaigns', 'jgb_news', 'jgb_profiles', 'jgb_notifications'].forEach(key => {
+      ['jgb_reports', 'jgb_campaigns', 'jgb_news', 'jgb_profiles'].forEach(key => {
         localStorage.removeItem(key);
       });
     } catch {
       // Ignore storage access errors
+    }
+  }
+
+  private initAdminFromStorage() {
+    try {
+      const sessionStr = localStorage.getItem('jgb_admin_session');
+      if (sessionStr) {
+        const parsed = JSON.parse(sessionStr);
+        if (parsed?.email) {
+          // Set provisional admin from session data
+          this.currentAdmin = {
+            id: parsed.id || 'a0000000-0000-0000-0000-000000000001',
+            email: parsed.email,
+            full_name: parsed.name || parsed.full_name || 'Administrator',
+            role: 'admin',
+            phone: parsed.phone || '0812-7100-2026',
+            domicile: parsed.domicile || 'Kota Pangkalpinang',
+            avatar_url: parsed.avatar_url || '',
+            is_active: true,
+            created_at: new Date().toISOString()
+          };
+          // Immediately fetch the freshest data from Supabase in background
+          void this.fetchCurrentAdmin(parsed.email);
+        }
+      }
+    } catch {
+      // Ignore
     }
   }
 
@@ -144,6 +175,17 @@ class AppStore {
           ...p,
           domicile: normalizeRegion(p.domicile)
         })) as Profile[];
+
+        // Sync currentAdmin if active
+        if (this.currentAdmin) {
+          const matched = this.profiles.find(
+            p => p.email.toLowerCase() === this.currentAdmin?.email.toLowerCase()
+          );
+          if (matched) {
+            this.currentAdmin = matched;
+          }
+        }
+
         this.notify();
       }
       this.loadedProfiles = true;
@@ -151,6 +193,73 @@ class AppStore {
       console.warn('[AppStore] Profiles fetch fallback:', e);
     } finally {
       this.loadingProfiles = false;
+    }
+  }
+
+  private async fetchNotifications() {
+    if (this.loadingNotifications) return;
+    this.loadingNotifications = true;
+    try {
+      const { data: supaNotifs, error: notifError } = await this.supabase
+        .from('notifications')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(50);
+
+      if (!notifError && supaNotifs && supaNotifs.length > 0) {
+        this.notifications = supaNotifs as NotificationItem[];
+        this.notify();
+      }
+      this.loadedNotifications = true;
+    } catch (e) {
+      console.warn('[AppStore] Notifications fetch fallback:', e);
+    } finally {
+      this.loadingNotifications = false;
+    }
+  }
+
+  public async fetchCurrentAdmin(email: string) {
+    if (!email) return;
+    try {
+      const { data: profiles, error } = await this.supabase
+        .from('profiles')
+        .select('*')
+        .ilike('email', email.trim())
+        .limit(1);
+
+      const data = profiles?.[0];
+      if (!error && data) {
+        this.currentAdmin = data as Profile;
+        this.profiles = this.profiles.map(p =>
+          p.email.toLowerCase() === email.trim().toLowerCase() ? (data as Profile) : p
+        );
+
+        // Update localStorage session
+        if (typeof window !== 'undefined') {
+          const sessionStr = localStorage.getItem('jgb_admin_session');
+          if (sessionStr) {
+            try {
+              const parsed = JSON.parse(sessionStr);
+              localStorage.setItem('jgb_admin_session', JSON.stringify({
+                ...parsed,
+                id: data.id,
+                email: data.email,
+                role: data.role,
+                name: data.full_name,
+                phone: data.phone || '',
+                domicile: data.domicile || '',
+                avatar_url: data.avatar_url || ''
+              }));
+            } catch {
+              // Ignore
+            }
+          }
+        }
+
+        this.notify();
+      }
+    } catch (err) {
+      console.warn('[AppStore] Fetch current admin error:', err);
     }
   }
 
@@ -186,12 +295,20 @@ class AppStore {
     }
   }
 
+  private ensureNotificationsLoaded() {
+    if (typeof window === 'undefined') return;
+    if (!this.loadedNotifications && !this.loadingNotifications) {
+      void this.fetchNotifications();
+    }
+  }
+
   public async syncWithSupabase() {
     await Promise.all([
       this.fetchReports(),
       this.fetchCampaigns(),
       this.fetchNews(),
-      this.fetchProfiles()
+      this.fetchProfiles(),
+      this.fetchNotifications()
     ]);
   }
 
@@ -247,6 +364,37 @@ class AppStore {
             }
           }
         )
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'notifications' },
+          (payload) => {
+            if (payload.eventType === 'INSERT') {
+              const newNotif = payload.new as NotificationItem;
+              if (!this.notifications.some(n => n.id === newNotif.id)) {
+                this.notifications = [newNotif, ...this.notifications];
+                this.saveToStorage();
+              }
+            } else if (payload.eventType === 'UPDATE') {
+              const updated = payload.new as NotificationItem;
+              this.notifications = this.notifications.map(n => n.id === updated.id ? updated : n);
+              this.saveToStorage();
+            }
+          }
+        )
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'profiles' },
+          (payload) => {
+            if (payload.eventType === 'UPDATE') {
+              const updated = payload.new as Profile;
+              this.profiles = this.profiles.map(p => p.id === updated.id ? updated : p);
+              if (this.currentAdmin && this.currentAdmin.id === updated.id) {
+                this.currentAdmin = updated;
+              }
+              this.saveToStorage();
+            }
+          }
+        )
         .subscribe();
     } catch (e) {
       console.warn('[AppStore] Realtime subscription error:', e);
@@ -262,6 +410,19 @@ class AppStore {
 
   private notify() {
     this.listeners.forEach(fn => fn());
+  }
+
+  // ===== CURRENT ADMIN AUTH =====
+  public getCurrentAdmin(): Profile | null {
+    if (!this.currentAdmin && typeof window !== 'undefined') {
+      this.initAdminFromStorage();
+    }
+    return this.currentAdmin;
+  }
+
+  public setCurrentAdmin(admin: Profile | null) {
+    this.currentAdmin = admin;
+    this.notify();
   }
 
   // ===== REPORTS =====
@@ -290,7 +451,7 @@ class AppStore {
     if (updates.status || updates.current_stage) {
       this.addNotification({
         title: 'Status Laporan Diperbarui',
-        message: `Tiket ${updatedReport?.report_code || id} telah diperbarui statusnya oleh DLH.`,
+        message: `Tiket ${updatedReport?.report_code || id} telah diperbarui statusnya oleh Admin.`,
         type: 'report_update',
         report_id: updatedReport?.id || id,
         is_read: false
@@ -317,8 +478,8 @@ class AppStore {
           const statusLabel = currentStatus === 'sudah_ditangani'
             ? 'Selesai Dipulihkan'
             : currentStatus === 'sedang_ditangani'
-            ? 'Sedang Ditangani Lapangan'
-            : 'Dalam Pemeriksaan';
+              ? 'Sedang Ditangani Lapangan'
+              : 'Dalam Pemeriksaan';
 
           await this.supabase.from('notifications').insert({
             user_id: updatedReport.user_id,
@@ -395,7 +556,6 @@ class AppStore {
     this.saveToStorage();
 
     try {
-      // Attributes aligned with Supabase donation_campaigns table schema
       await this.supabase.from('donation_campaigns').insert({
         id: newCamp.id,
         title: newCamp.title,
@@ -472,6 +632,28 @@ class AppStore {
     }
   }
 
+  public async setCampaignTransparencyLogs(campaignId: string, updatedLogs: any[]) {
+    this.campaigns = this.campaigns.map(c => {
+      if (c.id === campaignId) {
+        return {
+          ...c,
+          transparency_logs: updatedLogs
+        };
+      }
+      return c;
+    });
+    this.saveToStorage();
+
+    try {
+      await this.supabase
+        .from('donation_campaigns')
+        .update({ transparency_logs: updatedLogs })
+        .eq('id', campaignId);
+    } catch (e) {
+      console.error('[AppStore] Supabase update transparency logs error:', e);
+    }
+  }
+
   // ===== NEWS =====
   public getNews() {
     this.ensureNewsLoaded();
@@ -495,6 +677,8 @@ class AppStore {
           category: article.category,
           status: article.status,
           cover_url: article.cover_url,
+          published_at: article.status === 'published' ? new Date().toISOString() : null,
+          updated_at: new Date().toISOString()
         }).eq('id', article.id);
       } catch (e) {
         console.error('[AppStore] Supabase update article error:', e);
@@ -508,9 +692,9 @@ class AppStore {
         content: article.content || '',
         category: article.category || 'Berita',
         status: article.status || 'draft',
-        cover_url: article.cover_url || '/assets/cover_detik1.png',
-        author_id: 'usr-admin-01',
-        author_name: 'Ir. Rizky Firmansyah, M.Env',
+        cover_url: article.cover_url || '/assets/donasi_foto_1.png',
+        author_id: this.currentAdmin?.id || 'a0000000-0000-0000-0000-000000000001',
+        author_name: this.currentAdmin?.full_name || 'Redaksi Portal',
         views_count: 0,
         published_at: article.status === 'published' ? new Date().toISOString() : null,
         created_at: new Date().toISOString()
@@ -522,12 +706,16 @@ class AppStore {
         await this.supabase.from('news_articles').insert({
           id: newArt.id,
           title: newArt.title,
+          slug: newArt.slug,
           content: newArt.content,
           category: newArt.category,
           status: newArt.status,
           cover_url: newArt.cover_url,
+          author_id: newArt.author_id,
           author_name: newArt.author_name,
           views_count: 0,
+          published_at: newArt.published_at,
+          created_at: newArt.created_at
         });
       } catch (e) {
         console.error('[AppStore] Supabase insert article error:', e);
@@ -552,12 +740,51 @@ class AppStore {
     return this.profiles;
   }
 
-  public async updateProfile(id: string, updates: Partial<Profile>) {
-    this.profiles = this.profiles.map(p => p.id === id ? { ...p, ...updates } : p);
+  public async updateProfile(idOrEmail: string, updates: Partial<Profile>) {
+    const updatedDate = new Date().toISOString();
+    const finalUpdates = { ...updates, updated_at: updatedDate };
+
+    this.profiles = this.profiles.map(p =>
+      (p.id === idOrEmail || p.email.toLowerCase() === idOrEmail.toLowerCase())
+        ? { ...p, ...finalUpdates }
+        : p
+    );
+
+    // Sync currentAdmin if it matches
+    if (
+      this.currentAdmin &&
+      (this.currentAdmin.id === idOrEmail || this.currentAdmin.email.toLowerCase() === idOrEmail.toLowerCase())
+    ) {
+      this.currentAdmin = { ...this.currentAdmin, ...finalUpdates };
+      if (typeof window !== 'undefined') {
+        const sessionStr = localStorage.getItem('jgb_admin_session');
+        if (sessionStr) {
+          try {
+            const parsed = JSON.parse(sessionStr);
+            localStorage.setItem('jgb_admin_session', JSON.stringify({
+              ...parsed,
+              name: this.currentAdmin.full_name,
+              phone: this.currentAdmin.phone,
+              avatar_url: this.currentAdmin.avatar_url,
+              domicile: this.currentAdmin.domicile
+            }));
+          } catch {
+            // Ignore
+          }
+        }
+      }
+    }
+
     this.saveToStorage();
 
+    // Persist to Supabase by UUID or Email
     try {
-      await this.supabase.from('profiles').update(updates).eq('id', id);
+      const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(idOrEmail);
+      if (isUUID) {
+        await this.supabase.from('profiles').update(finalUpdates).eq('id', idOrEmail);
+      } else {
+        await this.supabase.from('profiles').update(finalUpdates).ilike('email', idOrEmail);
+      }
     } catch (e) {
       console.error('[AppStore] Supabase update profile error:', e);
     }
@@ -590,6 +817,7 @@ class AppStore {
 
   // ===== NOTIFICATIONS =====
   public getNotifications() {
+    this.ensureNotificationsLoaded();
     return this.notifications;
   }
 
@@ -601,16 +829,43 @@ class AppStore {
     };
     this.notifications = [newItem, ...this.notifications];
     this.saveToStorage();
+
+    try {
+      this.supabase.from('notifications').insert({
+        title: newItem.title,
+        message: newItem.message,
+        type: newItem.type || 'report_update',
+        report_id: newItem.report_id,
+        is_read: false
+      }).then();
+    } catch (e) {
+      console.error('[AppStore] Supabase add notification error:', e);
+    }
   }
 
   public markNotificationAsRead(id: string) {
     this.notifications = this.notifications.map(n => n.id === id ? { ...n, is_read: true } : n);
     this.saveToStorage();
+
+    try {
+      const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+      if (isUUID) {
+        this.supabase.from('notifications').update({ is_read: true }).eq('id', id).then();
+      }
+    } catch (e) {
+      console.error('[AppStore] Supabase mark notification read error:', e);
+    }
   }
 
   public markAllNotificationsAsRead() {
     this.notifications = this.notifications.map(n => ({ ...n, is_read: true }));
     this.saveToStorage();
+
+    try {
+      this.supabase.from('notifications').update({ is_read: true }).neq('is_read', true).then();
+    } catch (e) {
+      console.error('[AppStore] Supabase mark all notifications read error:', e);
+    }
   }
 }
 

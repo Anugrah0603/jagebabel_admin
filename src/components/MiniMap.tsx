@@ -13,11 +13,11 @@ interface MiniMapProps {
 
 const BABEL_CENTER: [number, number] = [-2.45, 106.65];
 
-function ChangeView({ lat, lng }: { lat: number; lng: number }) {
+function ChangeView({ lat, lng, zoom }: { lat: number; lng: number; zoom: number }) {
   const map = useMap();
   useEffect(() => {
-    map.setView([lat, lng], 8);
-  }, [lat, lng, map]);
+    map.setView([lat, lng], zoom);
+  }, [lat, lng, zoom, map]);
   return null;
 }
 
@@ -60,16 +60,22 @@ function getMiniGpsPinIcon(category: string): L.DivIcon {
 }
 
 const MiniMap = memo(function MiniMap({ reports }: MiniMapProps) {
+  const hasSingleReport = reports.length === 1 && typeof reports[0].latitude === 'number' && typeof reports[0].longitude === 'number';
+  const centerLat = hasSingleReport ? reports[0].latitude : BABEL_CENTER[0];
+  const centerLng = hasSingleReport ? reports[0].longitude : BABEL_CENTER[1];
+  const defaultZoom = hasSingleReport ? 13 : 8;
+
   return (
-    <div className="w-full h-full min-h-[220px] rounded-xl overflow-hidden relative border border-surface-border">
+    <div className="w-full h-full rounded-xl overflow-hidden relative border border-surface-border">
       <MapContainer
-        center={BABEL_CENTER}
-        zoom={8}
-        scrollWheelZoom={false}
+        center={[centerLat, centerLng]}
+        zoom={defaultZoom}
+        zoomControl={false}
+        scrollWheelZoom={true}
         className="w-full h-full z-10"
         attributionControl={false}
       >
-        <ChangeView lat={BABEL_CENTER[0]} lng={BABEL_CENTER[1]} />
+        <ChangeView lat={centerLat} lng={centerLng} zoom={defaultZoom} />
         {/* Esri World Street Map - No watermark / No API key required */}
         <TileLayer
           url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}"
