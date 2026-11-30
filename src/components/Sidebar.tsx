@@ -54,10 +54,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggle }) => {
 
   return (
     <>
-      <aside 
-        className={`fixed top-0 left-0 bottom-0 z-40 bg-white border-r border-surface-border flex flex-col transition-all duration-300 ease-in-out select-none overflow-hidden ${
-          isCollapsed ? 'w-[76px]' : 'w-[260px]'
-        }`}
+      <aside
+        className={`fixed top-0 left-0 bottom-0 z-40 bg-white border-r border-surface-border flex flex-col transition-all duration-300 ease-in-out select-none overflow-hidden ${isCollapsed ? 'w-[76px]' : 'w-[260px]'
+          }`}
       >
         {/* Sidebar Header */}
         <div className={`h-16 border-b border-surface-border flex items-center shrink-0 ${
@@ -106,9 +105,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggle }) => {
         </div>
 
         {/* Sidebar Nav Items */}
-        <div className={`flex-1 overflow-y-auto overflow-x-hidden py-4 space-y-1.5 ${
-          isCollapsed ? 'px-2' : 'px-3'
-        }`}>
+        <div className={`flex-1 overflow-y-auto overflow-x-hidden py-4 space-y-1.5 ${isCollapsed ? 'px-2' : 'px-3'
+          }`}>
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href));
@@ -118,11 +116,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggle }) => {
                 key={item.href}
                 href={item.href}
                 prefetch={true}
-                className={`group relative flex items-center gap-3 px-3 py-2.5 rounded-btn transition-colors text-xs font-semibold ${
-                  isActive 
-                    ? 'bg-primary-soft text-primary font-bold' 
-                    : 'text-ink-secondary hover:text-ink-primary hover:bg-slate-50'
-                } ${isCollapsed ? 'justify-center' : ''}`}
+                className={`group relative flex items-center gap-3 px-3 py-2.5 rounded-btn transition-colors text-xs font-semibold ${isActive
+                  ? 'bg-primary-soft text-primary font-bold'
+                  : 'text-ink-secondary hover:text-ink-primary hover:bg-slate-50'
+                  } ${isCollapsed ? 'justify-center' : ''}`}
                 title={isCollapsed ? item.label : undefined}
                 aria-current={isActive ? 'page' : undefined}
               >
@@ -130,7 +127,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggle }) => {
                   <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-gradient-to-b from-[#02D0F8] to-[#0076F8]" />
                 )}
                 <Icon size={19} className={`shrink-0 ${isActive ? 'text-primary' : 'text-slate-400 group-hover:text-ink-primary'}`} />
-                
+
                 {!isCollapsed && (
                   <div className="flex items-center justify-between flex-1 truncate">
                     <span className="truncate">{item.label}</span>
@@ -158,9 +155,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggle }) => {
           <button
             type="button"
             onClick={() => setShowLogoutModal(true)}
-            className={`w-full group relative flex items-center gap-3 py-2.5 rounded-card text-xs font-semibold text-[#DC2626] hover:bg-red-50 transition-colors ${
-              isCollapsed ? 'justify-center px-0' : 'px-3'
-            }`}
+            className={`w-full group relative flex items-center gap-3 py-2.5 rounded-card text-xs font-semibold text-[#DC2626] hover:bg-red-50 transition-colors ${isCollapsed ? 'justify-center px-0' : 'px-3'
+              }`}
             title={isCollapsed ? 'Keluar' : undefined}
           >
             <LogOut size={18} className="shrink-0 text-[#DC2626]" />
