@@ -221,9 +221,34 @@ class AppStore {
         .order('created_at', { ascending: false })
         .limit(50);
 
-      if (!notifError && supaNotifs && supaNotifs.length > 0) {
-        this.notifications = supaNotifs as NotificationItem[];
+      // Sinkronisasi status sudah dibaca dari penyimpanan lokal (agar tidak reset saat F5/refresh)
+      let readIds: string[] = [];
+      if (typeof window !== 'undefined') {
+        try {
+          readIds = JSON.parse(localStorage.getItem('jgb_read_notif_ids') || '[]');
+        } catch {
+          readIds = [];
+        }
+      }
+
+      if (!notifError && supaNotifs !== null) {
+        if (supaNotifs.length > 0) {
+          this.notifications = (supaNotifs as NotificationItem[]).map(n => ({
+            ...n,
+            is_read: n.is_read || readIds.includes(n.id)
+          }));
+        } else {
+          // Basis data Supabase berhasil terhubung dan tabel notifications kosong (0 data)
+          // Kosongkan notifikasi dummy agar tidak menyesatkan administrator
+          this.notifications = [];
+        }
         this.notify();
+      } else {
+        // Fallback jika koneksi gagal: terapkan status readIds pada data memori
+        this.notifications = this.notifications.map(n => ({
+          ...n,
+          is_read: n.is_read || readIds.includes(n.id)
+        }));
       }
       this.loadedNotifications = true;
     } catch (e) {
@@ -412,8 +437,34 @@ class AppStore {
         )
         .on(
           'postgres_changes',
+          { event: 'INSERT', schema: 'public', table: 'donations' },
+          (payload) => {
+            const raw = payload.new as any;
+            const donorName = raw.is_anonymous ? 'Warga Babel (Anonim)' : (raw.donor_name || 'Donatur');
+            const nominal = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(raw.amount || 0);
+            this.addNotification({
+              title: 'Donasi Baru Diterima',
+              message: `${donorName} menyalurkan donasi sebesar ${nominal} untuk program restorasi lingkungan.`,
+              type: 'new_donation',
+              is_read: false
+            });
+            void this.fetchCampaigns();
+          }
+        )
+        .on(
+          'postgres_changes',
           { event: '*', schema: 'public', table: 'report_supports' },
-          () => {
+          (payload) => {
+            if (payload.eventType === 'INSERT') {
+              const raw = payload.new as any;
+              this.addNotification({
+                title: 'Dukungan Laporan Masuk',
+                message: 'Sebuah pengaduan warga telah menerima dukungan suara baru dari masyarakat.',
+                type: 'report_update',
+                report_id: raw.report_id,
+                is_read: false
+              });
+            }
             void this.fetchReports();
           }
         )
@@ -571,6 +622,13 @@ class AppStore {
         message: `Penggalangan dana restorasi untuk laporan #${campaign.report_id} resmi dibuka.`,
         type: 'new_donation',
         report_id: campaign.report_id,
+        is_read: false
+      });
+    } else {
+      this.addNotification({
+        title: 'Program Donasi Baru',
+        message: `Program donasi lingkungan dibuka: "${campaign.title}"`,
+        type: 'new_donation',
         is_read: false
       });
     }
@@ -772,6 +830,15 @@ class AppStore {
       this.news = [newArt, ...this.news];
       this.saveToStorage();
 
+      if (newArt.status === 'published') {
+        this.addNotification({
+          title: 'Berita & Edukasi Baru',
+          message: `Artikel baru diterbitkan: "${newArt.title}"`,
+          type: 'report_update',
+          is_read: false
+        });
+      }
+
       try {
         await this.supabase.from('news_articles').insert({
           id: newArt.id,
@@ -915,6 +982,20 @@ class AppStore {
 
   public markNotificationAsRead(id: string) {
     this.notifications = this.notifications.map(n => n.id === id ? { ...n, is_read: true } : n);
+
+    // Simpan status sudah dibaca ke localStorage agar permanen saat refresh
+    if (typeof window !== 'undefined') {
+      try {
+        const readIds: string[] = JSON.parse(localStorage.getItem('jgb_read_notif_ids') || '[]');
+        if (!readIds.includes(id)) {
+          readIds.push(id);
+          localStorage.setItem('jgb_read_notif_ids', JSON.stringify(readIds));
+        }
+      } catch {
+        // Ignore
+      }
+    }
+
     this.saveToStorage();
 
     try {
@@ -928,7 +1009,20 @@ class AppStore {
   }
 
   public markAllNotificationsAsRead() {
+    const allIds = this.notifications.map(n => n.id);
     this.notifications = this.notifications.map(n => ({ ...n, is_read: true }));
+
+    // Simpan semua ID notifikasi ke localStorage agar tetap ditandai sudah dibaca saat refresh
+    if (typeof window !== 'undefined') {
+      try {
+        const readIds: string[] = JSON.parse(localStorage.getItem('jgb_read_notif_ids') || '[]');
+        const merged = Array.from(new Set([...readIds, ...allIds]));
+        localStorage.setItem('jgb_read_notif_ids', JSON.stringify(merged));
+      } catch {
+        // Ignore
+      }
+    }
+
     this.saveToStorage();
 
     try {
