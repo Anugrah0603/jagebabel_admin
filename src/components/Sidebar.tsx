@@ -12,8 +12,7 @@ import {
   Users, 
   Settings, 
   LogOut, 
-  PanelLeftClose, 
-  PanelLeftOpen 
+  PanelLeftClose
 } from 'lucide-react';
 import { ConfirmDialog } from './ConfirmDialog';
 import { BrandLogo } from './BrandLogo';
@@ -62,7 +61,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggle }) => {
       >
         {/* Sidebar Header */}
         <div className={`h-16 border-b border-surface-border flex items-center shrink-0 ${
-          isCollapsed ? 'px-2 justify-center gap-1.5' : 'px-4 justify-between'
+          isCollapsed ? 'px-2 justify-center' : 'px-4 justify-between'
         }`}>
           {!isCollapsed ? (
             <>
@@ -70,31 +69,37 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggle }) => {
               <button
                 type="button"
                 onClick={onToggle}
-                className="p-1.5 rounded-lg text-ink-secondary hover:text-primary hover:bg-surface-bg transition-colors shrink-0"
+                className="p-1.5 rounded-lg text-ink-secondary hover:text-primary hover:bg-surface-bg transition-colors shrink-0 cursor-pointer"
                 title="Sembunyikan Menu"
+                aria-label="Sembunyikan Menu"
               >
                 <PanelLeftClose size={18} />
               </button>
             </>
           ) : (
-            <div className="flex items-center justify-center gap-1.5 w-full">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/assets/jagebabel-app-icon.png"
-                alt="JageBabel"
-                width={30}
-                height={30}
-                decoding="async"
-                className="shrink-0 rounded-[8px] shadow-sm"
-                style={{ width: 30, height: 30 }}
-              />
+            <div className="flex items-center justify-center w-full">
               <button
                 type="button"
                 onClick={onToggle}
-                className="p-1 rounded-lg text-ink-secondary hover:text-primary hover:bg-surface-bg transition-colors shrink-0"
+                className="group relative flex items-center justify-center p-1 rounded-xl hover:bg-slate-100 hover:scale-105 active:scale-95 transition-all cursor-pointer focus:outline-none"
                 title="Buka Menu Sidebar"
+                aria-label="Buka Menu Sidebar"
               >
-                <PanelLeftOpen size={18} />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/assets/jagebabel-app-icon.png"
+                  alt="Buka Menu Sidebar"
+                  width={34}
+                  height={34}
+                  decoding="async"
+                  className="shrink-0 rounded-[10px] shadow-sm transition-transform duration-200 group-hover:shadow-md"
+                  style={{ width: 34, height: 34 }}
+                />
+                
+                {/* Collapsed Tooltip on hover */}
+                <div className="absolute left-full ml-3 px-2.5 py-1.5 bg-slate-900 text-white text-[11px] font-medium rounded-md whitespace-nowrap shadow-dropdown opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50">
+                  Buka Menu
+                </div>
               </button>
             </div>
           )}
