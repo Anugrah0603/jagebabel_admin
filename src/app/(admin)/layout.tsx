@@ -27,7 +27,7 @@ export default function AdminLayout({
 
       try {
         const session = JSON.parse(sessionStr);
-        if (session?.role !== 'admin' || !session?.email) {
+        if (session?.role !== 'admin' || !session?.email || !session?.expires_at || Date.now() > session.expires_at) {
           localStorage.removeItem('jgb_admin_session');
           router.replace('/login');
           return;

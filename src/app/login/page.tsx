@@ -9,8 +9,8 @@ import { useAppStore } from '@/lib/store';
 export default function LoginPage() {
   const router = useRouter();
   const store = useAppStore();
-  const [email, setEmail] = useState('admin.dlh@babelprov.go.id');
-  const [password, setPassword] = useState('AdminJageBabel2026!');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -22,8 +22,10 @@ export default function LoginPage() {
       if (sessionStr) {
         try {
           const parsed = JSON.parse(sessionStr);
-          if (parsed?.role === 'admin') {
+          if (parsed?.role === 'admin' && parsed?.expires_at && Date.now() < parsed.expires_at) {
             router.replace('/');
+          } else {
+            localStorage.removeItem('jgb_admin_session');
           }
         } catch {
           localStorage.removeItem('jgb_admin_session');
@@ -61,7 +63,8 @@ export default function LoginPage() {
         name: res.profile.full_name,
         phone: res.profile.phone || '',
         domicile: res.profile.domicile || '',
-        avatar_url: res.profile.avatar_url || ''
+        avatar_url: res.profile.avatar_url || '',
+        expires_at: Date.now() + 8 * 60 * 60 * 1000 // Sesi berlaku 8 jam
       };
 
       localStorage.setItem('jgb_admin_session', JSON.stringify(sessionData));
@@ -126,6 +129,7 @@ export default function LoginPage() {
                 id="email"
                 type="email"
                 required
+                autoComplete="off"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="nama@babelprov.go.id"
@@ -144,6 +148,7 @@ export default function LoginPage() {
                 id="password"
                 type={showPassword ? 'text' : 'password'}
                 required
+                autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••••••"
