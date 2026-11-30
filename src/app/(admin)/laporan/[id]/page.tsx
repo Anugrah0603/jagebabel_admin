@@ -25,7 +25,8 @@ import {
   ChevronRight,
   Trash2,
   ExternalLink,
-  MessageCircle
+  MessageCircle,
+  Heart
 } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
 import { createClient } from '@/lib/supabase/client';
@@ -390,6 +391,10 @@ export default function LaporanDetailPage() {
               <CategoryBadge category={report.category} size="sm" />
               <span className="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
                 Tahap {currentStage}/8
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-rose-50 text-rose-600 border border-rose-200 shadow-sm" title="Jumlah Dukungan Warga (report_supports)">
+                <Heart size={12} className={(report.support_count ?? 0) > 0 ? 'fill-rose-500 text-rose-500' : 'text-rose-400'} />
+                <span>{report.support_count ?? 0} Dukungan</span>
               </span>
             </div>
             <h2 className="text-base font-bold text-ink-primary mt-1">{report.title}</h2>

@@ -14,7 +14,8 @@ import {
   ShieldAlert,
   Calendar,
   Layers,
-  CheckCircle2
+  CheckCircle2,
+  Heart
 } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
 import { REGIONS, CATEGORY_CONFIG, STATUS_CONFIG, matchRegion, getSafeImageUrl } from '@/lib/constants';
@@ -287,6 +288,7 @@ export default function LaporanPage() {
                   <th className="py-3 px-4">Wilayah &amp; Lokasi</th>
                   <th className="py-3 px-4">Tanggal Masuk</th>
                   <th className="py-3 px-4">Pelapor</th>
+                  <th className="py-3 px-4 text-center">Dukungan</th>
                   <th className="py-3 px-4">Status</th>
                   <th className="py-3 px-4 text-right">Aksi</th>
                 </tr>
@@ -345,6 +347,14 @@ export default function LaporanPage() {
                       ) : (
                         <span className="font-medium text-ink-primary">{rep.reporter_name}</span>
                       )}
+                    </td>
+
+                    {/* Report Support Count */}
+                    <td className="py-3.5 px-4 text-center whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-600 border border-rose-200/80 shadow-subtle" title={`${rep.support_count ?? 0} warga mendukung laporan ini`}>
+                        <Heart size={12} className={(rep.support_count ?? 0) > 0 ? 'fill-rose-500 text-rose-500' : 'text-rose-400'} />
+                        <span className="tabular-nums font-mono">{rep.support_count ?? 0}</span>
+                      </div>
                     </td>
 
                     {/* Status */}

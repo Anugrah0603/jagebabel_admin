@@ -15,7 +15,8 @@ import {
   RotateCcw,
   Activity,
   Calendar,
-  Layers
+  Layers,
+  Heart
 } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
 import { REGIONS, CATEGORY_CONFIG, matchRegion, getSafeImageUrl } from '@/lib/constants';
@@ -504,6 +505,7 @@ export default function DashboardPage() {
                   <th className="py-3 px-4">Kategori</th>
                   <th className="py-3 px-4">Wilayah</th>
                   <th className="py-3 px-4">Tanggal</th>
+                  <th className="py-3 px-4 text-center">Dukungan</th>
                   <th className="py-3 px-4">Status</th>
                   <th className="py-3 px-4 text-right">Aksi</th>
                 </tr>
@@ -536,6 +538,12 @@ export default function DashboardPage() {
                     </td>
                     <td className="py-3 px-4 text-ink-secondary text-[11px]">
                       {new Date(rep.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
+                    </td>
+                    <td className="py-3 px-4 text-center whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-600 border border-rose-200">
+                        <Heart size={11} className={(rep.support_count ?? 0) > 0 ? 'fill-rose-500 text-rose-500' : 'text-rose-400'} />
+                        <span className="font-mono">{rep.support_count ?? 0}</span>
+                      </span>
                     </td>
                     <td className="py-3 px-4">
                       <StatusBadge status={rep.status} size="sm" />

@@ -12,7 +12,8 @@ import {
   RotateCcw,
   Wrench,
   CheckCircle2,
-  AlertCircle
+  AlertCircle,
+  Heart
 } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
 import { REGIONS, CATEGORY_CONFIG, STATUS_CONFIG, CATEGORY_ICON_PATHS, matchRegion, getSafeImageUrl } from '@/lib/constants';
@@ -294,9 +295,13 @@ export default function PetaPage() {
                 <span className="font-mono text-xs font-bold text-primary tabular-nums">
                   {selectedReport.report_code}
                 </span>
-                <div className="flex items-center gap-1.5 mt-1">
+                <div className="flex items-center gap-1.5 mt-1 flex-wrap">
                   <StatusBadge status={selectedReport.status} size="sm" />
                   <CategoryBadge category={selectedReport.category} size="sm" />
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-rose-50 text-rose-600 border border-rose-200">
+                    <Heart size={10} className={(selectedReport.support_count ?? 0) > 0 ? 'fill-rose-500 text-rose-500' : 'text-rose-400'} />
+                    <span>{selectedReport.support_count ?? 0} Dukungan</span>
+                  </span>
                 </div>
               </div>
               <button

@@ -533,25 +533,25 @@ export default function DonasiPage() {
                         <button
                           type="button"
                           onClick={() => setActiveCampaignForDonors(camp)}
-                          className="flex-1 py-2 px-2.5 rounded-btn bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold transition-colors flex items-center justify-center gap-1.5 border border-emerald-200/60"
+                          className="flex-1 h-9 px-2 rounded-btn bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] sm:text-xs font-bold transition-colors flex items-center justify-center gap-1.5 border border-emerald-200/60 whitespace-nowrap overflow-hidden"
                         >
-                          <Users size={14} />
-                          <span>Donatur</span>
+                          <Users size={13} className="shrink-0" />
+                          <span className="truncate">Donatur</span>
                         </button>
 
                         <button
                           type="button"
                           onClick={() => setActiveCampaignForLogs(camp)}
-                          className="flex-1 py-2 px-2.5 rounded-btn bg-primary-soft hover:bg-blue-100 text-primary text-xs font-bold transition-colors flex items-center justify-center gap-1.5 border border-blue-200/50"
+                          className="flex-1 h-9 px-2 rounded-btn bg-primary-soft hover:bg-blue-100 text-primary text-[11px] sm:text-xs font-bold transition-colors flex items-center justify-center gap-1.5 border border-blue-200/50 whitespace-nowrap overflow-hidden"
                         >
-                          <Receipt size={14} />
-                          <span>Transparansi ({camp.transparency_logs?.length || 0})</span>
+                          <Receipt size={13} className="shrink-0" />
+                          <span className="truncate">Transparansi ({camp.transparency_logs?.length || 0})</span>
                         </button>
 
                         <button
                           type="button"
                           onClick={() => setDeleteTarget(camp)}
-                          className="p-2 rounded-btn bg-slate-50 hover:bg-red-50 hover:text-red-600 text-ink-secondary transition-colors border border-surface-border"
+                          className="h-9 w-9 rounded-btn bg-slate-50 hover:bg-red-50 hover:text-red-600 text-ink-secondary transition-colors border border-surface-border flex items-center justify-center shrink-0"
                           title="Hapus Program Donasi"
                         >
                           <Trash2 size={14} />

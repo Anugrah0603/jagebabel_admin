@@ -80,11 +80,25 @@ class AppStore {
     if (this.loadingReports) return;
     this.loadingReports = true;
     try {
-      const { data: supaReports, error: repError } = await this.supabase
-        .from('reports')
-        .select('*')
-        .order('created_at', { ascending: false })
-        .range(0, 99);
+      const [{ data: supaReports, error: repError }, { data: supaSupports }] = await Promise.all([
+        this.supabase
+          .from('reports')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .range(0, 99),
+        this.supabase
+          .from('report_supports')
+          .select('report_id')
+      ]);
+
+      const supportCountMap: Record<string, number> = {};
+      if (supaSupports) {
+        for (const s of supaSupports) {
+          if (s.report_id) {
+            supportCountMap[s.report_id] = (supportCountMap[s.report_id] || 0) + 1;
+          }
+        }
+      }
 
       if (!repError && supaReports && supaReports.length > 0) {
         this.reports = supaReports.map(r => ({
@@ -94,7 +108,8 @@ class AppStore {
           photo_url: getSafeImageUrl(r.photo_url, '/assets/laporan_foto_1.png'),
           after_photo_url: r.after_photo_url ? getSafeImageUrl(r.after_photo_url) : null,
           after_photo_url_2: r.after_photo_url_2 ? getSafeImageUrl(r.after_photo_url_2) : null,
-          current_stage: r.current_stage || (r.status === 'sudah_ditangani' ? 8 : r.status === 'sedang_ditangani' ? 6 : 1)
+          current_stage: r.current_stage || (r.status === 'sudah_ditangani' ? 8 : r.status === 'sedang_ditangani' ? 6 : 1),
+          support_count: supportCountMap[r.id] || 0
         })) as Report[];
         this.notify();
       }
@@ -393,6 +408,13 @@ class AppStore {
               }
               this.saveToStorage();
             }
+          }
+        )
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'report_supports' },
+          () => {
+            void this.fetchReports();
           }
         )
         .subscribe();

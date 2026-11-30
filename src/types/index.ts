@@ -76,6 +76,7 @@ export interface Report {
   admin_notes?: string | null;
   assigned_to?: string | null;
   is_archived: boolean;
+  support_count?: number;
   created_at: string;
   updated_at: string;
 }
