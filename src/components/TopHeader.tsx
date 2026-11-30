@@ -98,14 +98,6 @@ export const TopHeader: React.FC<TopHeaderProps> = ({ isSidebarCollapsed }) => {
           <h1 className="text-sm font-bold text-ink-primary tracking-tight">
             {getPageTitle()}
           </h1>
-          {!pathname.startsWith('/laporan/') && (
-            <>
-              <span className="text-[11px] text-ink-muted">|</span>
-              <span className="text-[11px] text-ink-secondary hidden sm:inline">
-                Provinsi Kepulauan Bangka Belitung
-              </span>
-            </>
-          )}
         </div>
 
         {/* Right Section: Notifications & Profile */}
