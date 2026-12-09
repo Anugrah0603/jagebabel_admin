@@ -32,6 +32,7 @@ CREATE TABLE IF NOT EXISTS public.profiles (
     phone TEXT DEFAULT '',
     domicile TEXT DEFAULT 'Kota Pangkalpinang',
     avatar_url TEXT DEFAULT '',
+    fcm_token TEXT DEFAULT '',
     is_active BOOLEAN NOT NULL DEFAULT true,
     created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())

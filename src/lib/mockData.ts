@@ -397,40 +397,4 @@ export const INITIAL_NEWS: NewsArticle[] = [
   }
 ];
 
-export const INITIAL_NOTIFICATIONS: NotificationItem[] = [
-  {
-    id: 'notif-01',
-    title: 'Laporan Baru Masuk',
-    message: 'Laporan sampah plastik pesisir di Pantai Pasir Padi [JGB-PGK-2611-0042] memerlukan verifikasi admin.',
-    type: 'new_report',
-    report_id: 'rep-001',
-    is_read: false,
-    created_at: '2026-11-26T09:16:00Z'
-  },
-  {
-    id: 'notif-02',
-    title: 'Laporan Baru Masuk',
-    message: 'Laporan tambang timah ilegal di Sungai Kurau [JGB-BGT-2611-0038] dilaporkan oleh warga.',
-    type: 'new_report',
-    report_id: 'rep-002',
-    is_read: false,
-    created_at: '2026-11-25T14:21:00Z'
-  },
-  {
-    id: 'notif-03',
-    title: 'Donasi Baru Masuk',
-    message: 'Donasi sebesar Rp 1.500.000 diterima untuk program Rehabilitasi Mangrove Pasir Padi.',
-    type: 'new_donation',
-    is_read: false,
-    created_at: '2026-11-25T11:00:00Z'
-  },
-  {
-    id: 'notif-04',
-    title: 'Status Laporan Diperbarui',
-    message: 'Tiket JGB-BGB-2611-0009 telah berhasil diubah status menjadi Selesai dengan bukti foto penanganan.',
-    type: 'report_update',
-    report_id: 'rep-005',
-    is_read: true,
-    created_at: '2026-11-20T14:05:00Z'
-  }
-];
+export const INITIAL_NOTIFICATIONS: NotificationItem[] = [];

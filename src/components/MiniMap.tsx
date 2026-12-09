@@ -1,111 +1,140 @@
 'use client';
 
-import React, { memo, useEffect } from 'react';
-import 'leaflet/dist/leaflet.css';
-import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
-import L from 'leaflet';
+import React, { memo, useEffect, useRef } from 'react';
+import maplibregl from 'maplibre-gl';
+import 'maplibre-gl/dist/maplibre-gl.css';
 import { Report } from '@/types';
 import { CATEGORY_CONFIG, STATUS_CONFIG, CATEGORY_ICON_PATHS } from '@/lib/constants';
+import { buildJageBabelMapStyle } from '@/lib/mapStyles';
 
 interface MiniMapProps {
   reports: Report[];
 }
 
-const BABEL_CENTER: [number, number] = [-2.45, 106.65];
+const BABEL_CENTER: [number, number] = [106.65, -2.45]; // [lng, lat]
 
-function ChangeView({ lat, lng }: { lat: number; lng: number }) {
-  const map = useMap();
-  useEffect(() => {
-    map.setView([lat, lng], 8);
-  }, [lat, lng, map]);
-  return null;
-}
-
-const miniIconCache = new Map<string, L.DivIcon>();
-
-function getMiniGpsPinIcon(category: string): L.DivIcon {
+function createMiniPin(category: string): HTMLDivElement {
   const normCat = category === 'lahan' ? 'hutan' : category;
-  const key = `mini_${normCat}`;
-  let icon = miniIconCache.get(key);
-  if (!icon) {
-    const cfg = CATEGORY_CONFIG[normCat as keyof typeof CATEGORY_CONFIG] || CATEGORY_CONFIG.lainnya;
-    const iconPath = CATEGORY_ICON_PATHS[normCat] || CATEGORY_ICON_PATHS.lainnya;
-    const w = 28;
-    const h = 36;
-    const html = `
-      <div style="width:${w}px;height:${h}px;filter:drop-shadow(0 2px 5px rgba(0,0,0,0.32));cursor:pointer;">
-        <svg width="${w}" height="${h}" viewBox="0 0 34 44" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M17 43 C 17 43 32 26 32 16 C 32 7.7 25.3 1 17 1 C 8.7 1 2 7.7 2 16 C 2 26 17 43 17 43 Z" 
-                fill="${cfg.color}" 
-                stroke="#FFFFFF" 
-                stroke-width="1.8" 
-                stroke-linejoin="round"/>
-          <circle cx="17" cy="16" r="10.5" fill="rgba(0,0,0,0.2)"/>
-          <g transform="translate(9, 8) scale(0.666)" stroke="#FFFFFF" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            ${iconPath}
-          </g>
-        </svg>
-      </div>
-    `;
-    icon = L.divIcon({
-      className: 'bg-transparent border-0 outline-none',
-      html: html,
-      iconSize: [w, h],
-      iconAnchor: [w / 2, h],
-      popupAnchor: [0, -h]
-    });
-    miniIconCache.set(key, icon);
-  }
-  return icon;
+  const cfg = CATEGORY_CONFIG[normCat as keyof typeof CATEGORY_CONFIG] || CATEGORY_CONFIG.lainnya;
+  const iconPath = CATEGORY_ICON_PATHS[normCat] || CATEGORY_ICON_PATHS.lainnya;
+  const el = document.createElement('div');
+  el.style.width = '28px';
+  el.style.height = '36px';
+  el.style.cursor = 'pointer';
+  el.style.filter = 'drop-shadow(0 2px 5px rgba(0,0,0,0.32))';
+  el.innerHTML = `
+    <svg width="28" height="36" viewBox="0 0 34 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M17 43 C 17 43 32 26 32 16 C 32 7.7 25.3 1 17 1 C 8.7 1 2 7.7 2 16 C 2 26 17 43 17 43 Z"
+            fill="${cfg.color}" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"/>
+      <circle cx="17" cy="16" r="10.5" fill="rgba(0,0,0,0.2)"/>
+      <g transform="translate(9, 8) scale(0.666)" stroke="#FFFFFF" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        ${iconPath}
+      </g>
+    </svg>
+  `;
+  return el;
 }
 
 const MiniMap = memo(function MiniMap({ reports }: MiniMapProps) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<maplibregl.Map | null>(null);
+  const markersRef = useRef<maplibregl.Marker[]>([]);
+
+  useEffect(() => {
+    if (!containerRef.current || mapRef.current) return;
+
+    const map = new maplibregl.Map({
+      container: containerRef.current,
+      style: buildJageBabelMapStyle('satelit'),
+      center: BABEL_CENTER,
+      zoom: 7.8,
+      pitch: 18,
+      bearing: 0,
+      fadeDuration: 0,
+      attributionControl: false,
+    });
+
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
+    map.on('load', () => map.resize());
+    mapRef.current = map;
+
+    return () => {
+      markersRef.current.forEach((m) => m.remove());
+      markersRef.current = [];
+      map.remove();
+      mapRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    markersRef.current.forEach((m) => m.remove());
+    markersRef.current = [];
+
+    const valid = reports.filter(
+      (r) =>
+        Number.isFinite(Number(r.latitude)) &&
+        Number.isFinite(Number(r.longitude)) &&
+        (Number(r.latitude) !== 0 || Number(r.longitude) !== 0)
+    );
+
+    valid.slice(0, 50).forEach((rep) => {
+      const lat = Number(rep.latitude);
+      const lng = Number(rep.longitude);
+      const statusCfg = STATUS_CONFIG[rep.status];
+      const popup = new maplibregl.Popup({ offset: 30 }).setHTML(`
+        <div style="font-family:Poppins,sans-serif;font-size:11px;max-width:200px;">
+          <strong style="color:#0076F8;font-family:monospace;">${rep.report_code}</strong>
+          <span style="margin-left:6px;padding:1px 5px;border-radius:4px;font-size:10px;font-weight:700;background:${statusCfg.bgColor};color:${statusCfg.textColor};">${statusCfg.label}</span>
+          <div style="font-weight:700;color:#0F172A;margin-top:3px;">${rep.title}</div>
+          <div style="color:#64748B;margin-top:2px;">${rep.location}</div>
+        </div>
+      `);
+
+      const marker = new maplibregl.Marker({ element: createMiniPin(rep.category), anchor: 'bottom' })
+        .setLngLat([lng, lat])
+        .setPopup(popup)
+        .addTo(map);
+      markersRef.current.push(marker);
+    });
+
+    const raf = window.requestAnimationFrame(() => {
+      map.resize();
+      const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
+      if (valid.length === 1) {
+        map.flyTo({
+          center: [Number(valid[0].longitude), Number(valid[0].latitude)],
+          zoom: 15.0,
+          pitch: 42,
+          duration: 900,
+          easing: easeOutCubic,
+          essential: true,
+        });
+      } else if (valid.length > 1) {
+        const bounds = new maplibregl.LngLatBounds();
+        valid.slice(0, 50).forEach((r) => bounds.extend([Number(r.longitude), Number(r.latitude)]));
+        map.fitBounds(bounds, {
+          padding: 36,
+          maxZoom: 13.5,
+          pitch: 36,
+          duration: 950,
+          easing: easeOutCubic,
+          essential: true,
+        });
+      }
+    });
+
+    return () => window.cancelAnimationFrame(raf);
+  }, [reports]);
+
   return (
-    <div className="w-full h-full min-h-[220px] rounded-xl overflow-hidden relative border border-surface-border">
-      <MapContainer
-        center={BABEL_CENTER}
-        zoom={8}
-        scrollWheelZoom={false}
-        className="w-full h-full z-10"
-        attributionControl={false}
-      >
-        <ChangeView lat={BABEL_CENTER[0]} lng={BABEL_CENTER[1]} />
-        {/* Esri World Street Map - No watermark / No API key required */}
-        <TileLayer
-          url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}"
-          maxZoom={18}
-        />
-
-        {reports.slice(0, 20).map(rep => {
-          const catConfig = CATEGORY_CONFIG[rep.category] || CATEGORY_CONFIG.lainnya;
-          const statusConfig = STATUS_CONFIG[rep.status];
-          const pinIcon = getMiniGpsPinIcon(rep.category);
-
-          return (
-            <Marker
-              key={rep.id}
-              position={[rep.latitude, rep.longitude]}
-              icon={pinIcon}
-            >
-              <Popup>
-                <div className="p-1 font-sans text-xs">
-                  <div className="flex items-center justify-between gap-2 mb-1">
-                    <span className="font-bold text-ink-primary font-mono">{rep.report_code}</span>
-                    <span
-                      className="inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold"
-                      style={{ backgroundColor: statusConfig.bgColor, color: statusConfig.textColor }}
-                    >
-                      {statusConfig.label}
-                    </span>
-                  </div>
-                  <h5 className="font-bold text-ink-primary text-[11px] mb-1 leading-snug">{rep.title}</h5>
-                  <p className="text-[11px] text-ink-secondary mb-1 line-clamp-2">{rep.location}</p>
-                </div>
-              </Popup>
-            </Marker>
-          );
-        })}
-      </MapContainer>
+    <div className="w-full h-full rounded-xl overflow-hidden relative border border-surface-border">
+      <div ref={containerRef} className="absolute inset-0 w-full h-full" />
+      <div className="absolute bottom-2 left-2 z-20 px-2 py-0.5 rounded bg-slate-900/75 text-white text-[9.5px] font-bold pointer-events-none">
+        Satelit HD
+      </div>
     </div>
   );
 });

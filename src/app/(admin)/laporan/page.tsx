@@ -14,10 +14,16 @@ import {
   ShieldAlert,
   Calendar,
   Layers,
-  CheckCircle2
+  CheckCircle2,
+  Send,
+  MapPin,
+  ArrowRight,
+  FileText
 } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
 import { REGIONS, CATEGORY_CONFIG, STATUS_CONFIG, matchRegion, getSafeImageUrl } from '@/lib/constants';
+import { getCurrentAdminSession } from '@/lib/donationUtils';
+import { exportReportsRecapPdf } from '@/lib/pdfExport';
 import { CategoryKey, StatusKey, RegionKey, Report } from '@/types';
 import { CategoryBadge } from '@/components/CategoryBadge';
 import { StatusBadge } from '@/components/StatusBadge';
@@ -26,6 +32,29 @@ import { ConfirmDialog } from '@/components/ConfirmDialog';
 export default function LaporanPage() {
   const store = useAppStore();
   const reports = store.getReports(false); // Only active (not archived)
+  const currentAdmin = useMemo(() => getCurrentAdminSession(), []);
+
+  // Antrian Tugas Disposisi Prioritas: hanya tampil jika ditugaskan ke akun ini
+  // DAN belum ditindaklanjuti (status belum selesai & tahap masih <= 4 / Disposisi ke Unit).
+  // Begitu unit mengubah status ke Selesai atau menaikkan tahapan (> 4), otomatis keluar dari antrian.
+  const myAssignedTasks = useMemo(() => {
+    const matched = reports.filter((r) => {
+      const byId = Boolean(r.assigned_admin_id && r.assigned_admin_id === currentAdmin.id);
+      const byName = Boolean(
+        r.assigned_to &&
+          r.assigned_to.trim().toLowerCase() === currentAdmin.name.trim().toLowerCase()
+      );
+      if (!byId && !byName) return false;
+      const isAlreadyHandled =
+        r.status === 'sudah_ditangani' || (r.current_stage || 1) > 4;
+      return !isAlreadyHandled;
+    });
+    return matched.sort(
+      (a, b) =>
+        new Date(b.updated_at || b.created_at).getTime() -
+        new Date(a.updated_at || a.created_at).getTime()
+    );
+  }, [reports, currentAdmin]);
 
   // Filters & Search
   const [searchQuery, setSearchQuery] = useState('');
@@ -82,28 +111,26 @@ export default function LaporanPage() {
     return filteredReports.slice(start, start + pageSize);
   }, [filteredReports, currentPage, pageSize]);
 
-  // Export CSV Handler (anonymizes reporters if is_anonymous = true)
-  const handleExportCSV = () => {
-    const headers = ['Kode Tiket', 'Judul Kasus', 'Kategori', 'Status', 'Wilayah', 'Lokasi', 'Tanggal Masuk', 'Pelapor'];
-    const rows = filteredReports.map(r => [
-      `"${r.report_code}"`,
-      `"${r.title.replace(/"/g, '""')}"`,
-      `"${CATEGORY_CONFIG[r.category]?.label || r.category}"`,
-      `"${STATUS_CONFIG[r.status]?.label || r.status}"`,
-      `"${r.region}"`,
-      `"${r.location.replace(/"/g, '""')}"`,
-      `"${new Date(r.created_at).toLocaleString('id-ID')}"`,
-      `"${r.is_anonymous ? 'Warga Babel (Anonim)' : r.reporter_name.replace(/"/g, '""')}"`
-    ]);
+  // Export Rekap PDF Resmi (Kop Header + Footer selaras dengan Aplikasi Mobile)
+  const handleExportPDF = () => {
+    const parts: string[] = [];
+    if (selectedCategory !== 'all') {
+      parts.push(`Kategori ${CATEGORY_CONFIG[selectedCategory as CategoryKey]?.label || selectedCategory}`);
+    }
+    if (selectedStatus !== 'all') {
+      parts.push(`Status ${STATUS_CONFIG[selectedStatus as StatusKey]?.label || selectedStatus}`);
+    }
+    if (selectedRegion !== 'all') {
+      parts.push(`Wilayah ${selectedRegion}`);
+    }
+    if (searchQuery.trim()) {
+      parts.push(`Pencarian "${searchQuery.trim()}"`);
+    }
 
-    const csvContent = 'data:text/csv;charset=utf-8,﻿' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `Rekap_Laporan_JageBabel_DLH_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    exportReportsRecapPdf({
+      reports: filteredReports,
+      filterSummary: parts.length > 0 ? parts.join(' • ') : undefined,
+    });
   };
 
   const handleArchiveConfirm = () => {
@@ -136,13 +163,89 @@ export default function LaporanPage() {
 
         <button
           type="button"
-          onClick={handleExportCSV}
+          onClick={handleExportPDF}
           className="btn-primary-gradient px-4 py-2.5 rounded-btn text-xs font-bold inline-flex items-center gap-2 shadow-sm self-start sm:self-auto"
         >
-          <Download size={14} />
-          <span>Export Rekap CSV</span>
+          <FileText size={14} />
+          <span>Export Rekap PDF</span>
         </button>
       </div>
+
+      {/* Jendela Card: Tugas Disposisi Prioritas dari Admin Utama (DLH Provinsi) */}
+      {myAssignedTasks.length > 0 && (
+        <div className="rounded-2xl bg-gradient-to-br from-indigo-50/90 via-blue-50/70 to-white border border-indigo-200/80 p-5 shadow-sm space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
+                <Send size={18} />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h3 className="text-sm font-extrabold text-ink-primary">
+                    Tugas Disposisi Prioritas
+                  </h3>
+                  <span className="px-2 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-bold tabular-nums">
+                    {myAssignedTasks.length} Dalam Antrian
+                  </span>
+                </div>
+                <p className="text-[11px] text-ink-secondary mt-0.5">
+                  Penugasan resmi untuk <strong className="text-indigo-700">{currentAdmin.name}</strong> dari DLH Provinsi Babel (otomatis keluar antrian setelah status/tahapan ditindaklanjuti)
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            {myAssignedTasks.map((task) => (
+                <div
+                  key={task.id}
+                  className="bg-white rounded-xl border border-indigo-100 hover:border-indigo-300 p-4 flex flex-col justify-between gap-3 shadow-subtle transition-all"
+                >
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-[10.5px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-100">
+                        {task.report_code}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[10px] font-bold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded">
+                          Tahap {task.current_stage || 4}/8
+                        </span>
+                        <StatusBadge status={task.status} />
+                      </div>
+                    </div>
+
+                    <h4 className="text-xs font-bold text-ink-primary line-clamp-2 leading-snug">
+                      {task.title}
+                    </h4>
+
+                    <div className="flex items-center gap-1 text-[11px] text-ink-secondary">
+                      <MapPin size={12} className="text-red-500 shrink-0" />
+                      <span className="truncate">{task.location}</span>
+                    </div>
+
+                    {task.disposition_note && (
+                      <div className="p-2.5 rounded-lg bg-indigo-50/70 border border-indigo-100 text-[11px] text-indigo-950 leading-relaxed line-clamp-2">
+                        <span className="font-bold text-indigo-700">Instruksi: </span>
+                        {task.disposition_note}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                    <CategoryBadge category={task.category} size="sm" />
+                    <Link
+                      href={`/laporan/${task.id}`}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold transition-colors"
+                    >
+                      <span>Tangani</span>
+                      <ArrowRight size={12} />
+                    </Link>
+                  </div>
+                </div>
+              ))}
+          </div>
+        </div>
+      )}
 
       {/* Filter & Search Toolbar */}
       <div className="card-civic p-4 space-y-3">

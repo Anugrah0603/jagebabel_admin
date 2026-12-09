@@ -29,12 +29,14 @@ export type RegionKey =
   | 'Belitung Timur';
 
 export type UserRole = 'admin' | 'citizen';
+export type AdminLevel = 'provinsi' | 'kota';
 
 export interface Profile {
   id: string;
   email: string;
   full_name: string;
   role: UserRole;
+  admin_level?: AdminLevel;
   phone: string;
   domicile: RegionKey;
   avatar_url?: string;
@@ -75,6 +77,8 @@ export interface Report {
   reporter_email: string;
   admin_notes?: string | null;
   assigned_to?: string | null;
+  assigned_admin_id?: string | null;
+  disposition_note?: string | null;
   is_archived: boolean;
   created_at: string;
   updated_at: string;
@@ -98,13 +102,17 @@ export interface DonationCampaign {
   collected_amount: number;
   donor_count: number;
   days_left?: number;
+  end_date?: string | null;
   status: 'active' | 'completed';
   category?: string;
   region: RegionKey;
   location: string;
   organizer?: string;
+  latitude?: number;
+  longitude?: number;
   cover_url: string;
   report_id?: string | null;
+  created_by?: string | null;
   transparency_logs?: TransparencyLog[];
   created_at: string;
 }
@@ -128,8 +136,13 @@ export interface NotificationItem {
   id: string;
   title: string;
   message: string;
-  type: 'report_update' | 'new_report' | 'new_donation';
-  report_id?: string;
+  type: 'report_update' | 'new_report' | 'new_donation' | 'report_support' | 'news' | 'donasi' | 'report_disposition';
+  target_role?: 'admin' | 'citizen' | 'all';
+  user_id?: string | null;
+  report_id?: string | null;
+  campaign_id?: string | null;
+  news_id?: string | null;
+  metadata?: Record<string, any> | null;
   is_read: boolean;
   created_at: string;
 }

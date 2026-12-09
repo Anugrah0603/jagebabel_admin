@@ -24,11 +24,14 @@ import {
   Layers,
   ChevronRight,
   Trash2,
-  ExternalLink
+  ExternalLink,
+  Send,
+  Building2
 } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
 import { createClient } from '@/lib/supabase/client';
 import { CATEGORY_CONFIG, STATUS_CONFIG, REPORT_STAGES, getSafeImageUrl } from '@/lib/constants';
+import { OFFICIAL_DLH_ACCOUNTS, getCurrentAdminSession } from '@/lib/donationUtils';
 import { StatusKey } from '@/types';
 import { CategoryBadge } from '@/components/CategoryBadge';
 import { StatusBadge } from '@/components/StatusBadge';
@@ -48,7 +51,62 @@ export default function LaporanDetailPage() {
   const [currentStatus, setCurrentStatus] = useState<StatusKey>('belum_ditangani');
   const [currentStage, setCurrentStage] = useState<number>(1);
   const [assignedTo, setAssignedTo] = useState('');
+  const [assignedAdminId, setAssignedAdminId] = useState('');
+  const [dispositionNote, setDispositionNote] = useState('');
   const [adminNotes, setAdminNotes] = useState('');
+
+  const currentAdmin = getCurrentAdminSession();
+  const isProvinsiAdmin = currentAdmin.adminLevel === 'provinsi';
+  const allProfiles = store.getProfiles();
+  const dbAdminProfiles = allProfiles.filter((p) => p.role === 'admin' && p.is_active);
+
+  // Cari profil asli pelapor dari Supabase profiles (agar data asli tetap tampil di Web Admin meski laporan anonim di publik)
+  const reporterProfile = React.useMemo(() => {
+    if (!report) return undefined;
+    if (report.user_id) {
+      const byId = allProfiles.find((p) => p.id === report.user_id);
+      if (byId) return byId;
+    }
+    if (report.reporter_email) {
+      const cleanEmail = report.reporter_email.trim().toLowerCase();
+      const byEmail = allProfiles.find((p) => p.email.trim().toLowerCase() === cleanEmail);
+      if (byEmail) return byEmail;
+    }
+    if (report.reporter_phone) {
+      const cleanPhone = report.reporter_phone.trim();
+      const byPhone = allProfiles.find((p) => p.phone && p.phone.trim() === cleanPhone);
+      if (byPhone) return byPhone;
+    }
+    return undefined;
+  }, [report, allProfiles]);
+
+  const realReporterName = reporterProfile?.full_name || report?.reporter_name || '-';
+  const realReporterPhone = reporterProfile?.phone || report?.reporter_phone || '-';
+  const realReporterEmail = reporterProfile?.email || report?.reporter_email || '-';
+
+  // Gabungkan akun admin dari Supabase profiles + 8 akun resmi DLH (tanpa duplikat)
+  const adminUnitOptions = React.useMemo(() => {
+    const map = new Map<string, { id: string; name: string; domicile: string; level: string }>();
+    OFFICIAL_DLH_ACCOUNTS.forEach((acc) => {
+      map.set(acc.id, {
+        id: acc.id,
+        name: acc.name,
+        domicile: acc.domicile,
+        level: acc.adminLevel,
+      });
+    });
+    dbAdminProfiles.forEach((p) => {
+      if (!map.has(p.id)) {
+        map.set(p.id, {
+          id: p.id,
+          name: p.full_name,
+          domicile: p.domicile,
+          level: p.admin_level || 'kota',
+        });
+      }
+    });
+    return Array.from(map.values());
+  }, [dbAdminProfiles]);
   
   // Dual After Photos (Maksimal 2 Gambar)
   const [afterPhotoUrl, setAfterPhotoUrl] = useState('');
@@ -72,7 +130,9 @@ export default function LaporanDetailPage() {
         report.status === 'sedang_ditangani' ? 6 : 1
       );
       setCurrentStage(stage);
-      setAssignedTo(report.assigned_to || 'Satgas DLH Babel');
+      setAssignedTo(report.assigned_to || '');
+      setAssignedAdminId(report.assigned_admin_id || '');
+      setDispositionNote(report.disposition_note || '');
       setAdminNotes(report.admin_notes || '');
       setAfterPhotoUrl(report.after_photo_url || '');
       setAfterPhotoUrl2(report.after_photo_url_2 || '');
@@ -139,18 +199,24 @@ export default function LaporanDetailPage() {
       return;
     }
 
+    const canDispose = isProvinsiAdmin && currentStage >= 4;
     store.updateReport(report.id, {
       status: currentStatus,
       current_stage: currentStage,
-      assigned_to: assignedTo,
+      assigned_to: canDispose ? (assignedTo || null) : (report.assigned_to ?? null),
+      assigned_admin_id: canDispose ? (assignedAdminId || null) : (report.assigned_admin_id ?? null),
+      disposition_note: canDispose ? (dispositionNote.trim() || null) : (report.disposition_note ?? null),
       admin_notes: adminNotes,
-      after_photo_url: afterPhotoUrl.trim() ? afterPhotoUrl : null,
-      after_photo_url_2: afterPhotoUrl2.trim() ? afterPhotoUrl2 : null,
+      after_photo_url: (currentStatus === 'sudah_ditangani' || currentStage === 8) && afterPhotoUrl.trim() ? afterPhotoUrl : null,
+      after_photo_url_2: (currentStatus === 'sudah_ditangani' || currentStage === 8) && afterPhotoUrl2.trim() ? afterPhotoUrl2 : null,
       updated_at: new Date().toISOString()
     });
 
     const activeStage = REPORT_STAGES.find(s => s.number === currentStage);
-    setSaveToast(`Perubahan status ("${STATUS_CONFIG[currentStatus].label}") & Alur Tahap ${currentStage} (${activeStage?.title}) berhasil disimpan ke Supabase. Notifikasi telah terkirim ke aplikasi pelapor!`);
+    const dispSuffix = canDispose && assignedAdminId && assignedTo
+      ? ` & Notifikasi disposisi tugas dikirim ke ${assignedTo}!`
+      : '!';
+    setSaveToast(`Perubahan status ("${STATUS_CONFIG[currentStatus].label}") & Tahap ${currentStage} (${activeStage?.title}) tersimpan ke Supabase${dispSuffix}`);
     setTimeout(() => setSaveToast(''), 4500);
   };
 
@@ -614,7 +680,7 @@ export default function LaporanDetailPage() {
               </div>
 
               {/* Mini Map Preview */}
-              <div className="h-44 w-full">
+              <div className="h-64 sm:h-72 w-full rounded-xl overflow-hidden">
                 <MiniMap reports={[report]} />
               </div>
             </div>
@@ -641,16 +707,18 @@ export default function LaporanDetailPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 text-xs">
               <div className="p-3 rounded-lg bg-slate-50 border border-surface-border">
-                <span className="text-[11px] text-ink-muted block mb-0.5">Nama Lengkap</span>
-                <span className="font-bold text-ink-primary">{report.reporter_name}</span>
+                <span className="text-[11px] text-ink-muted block mb-0.5">
+                  Nama Asli Pelapor {report.is_anonymous ? '(Terlihat Khusus Admin)' : ''}
+                </span>
+                <span className="font-bold text-ink-primary">{realReporterName}</span>
               </div>
               <div className="p-3 rounded-lg bg-slate-50 border border-surface-border">
                 <span className="text-[11px] text-ink-muted block mb-0.5">No. Telepon / WA</span>
-                <span className="font-bold text-ink-primary font-mono">{report.reporter_phone}</span>
+                <span className="font-bold text-ink-primary font-mono">{realReporterPhone}</span>
               </div>
               <div className="p-3 rounded-lg bg-slate-50 border border-surface-border">
-                <span className="text-[11px] text-ink-muted block mb-0.5">Alamat Email</span>
-                <span className="font-bold text-ink-primary truncate block">{report.reporter_email || '-'}</span>
+                <span className="text-[11px] text-ink-muted block mb-0.5">Alamat Email Pelapor</span>
+                <span className="font-bold text-ink-primary truncate block">{realReporterEmail}</span>
               </div>
             </div>
           </div>
@@ -716,29 +784,74 @@ export default function LaporanDetailPage() {
                 </span>
               </div>
 
-              {/* 3. Disposisi Unit Pelaksana */}
-              <div>
-                <label className="block text-xs font-semibold text-ink-primary mb-1">
-                  3. Disposisi Unit Pelaksana
-                </label>
-                <input
-                  type="text"
-                  value={assignedTo}
-                  onChange={(e) => setAssignedTo(e.target.value)}
-                  placeholder="Contoh: Satgas Kebersihan DLH Kota Pangkalpinang"
-                  className="w-full h-10 px-3 rounded-btn border border-surface-border bg-slate-50 text-xs text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
-                />
-              </div>
+              {/* 3. Disposisi Unit Pelaksana — HANYA UNTUK DLH PROVINSI (UTAMA) di Tahap 4 ke atas */}
+              {isProvinsiAdmin && currentStage >= 4 && (
+              <div className="p-3.5 rounded-xl bg-indigo-50/40 border border-indigo-100 space-y-2.5 animate-fadeIn">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-xs font-bold text-ink-primary flex items-center gap-1.5">
+                    <Building2 size={14} className="text-indigo-600" />
+                    <span>3. Disposisi Unit Pelaksana</span>
+                  </label>
+                  <span className="text-[10px] font-bold text-indigo-600 bg-white px-2 py-0.5 rounded border border-indigo-200">
+                    Notif Tugas Otomatis
+                  </span>
+                </div>
 
-              {/* 4. Dual After Photos Upload (Maksimal 2 Gambar) */}
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-surface-border space-y-3">
+                <select
+                  value={assignedAdminId}
+                  onChange={(e) => {
+                    const selectedId = e.target.value;
+                    setAssignedAdminId(selectedId);
+                    const unit = adminUnitOptions.find((u) => u.id === selectedId);
+                    setAssignedTo(unit ? unit.name : '');
+                  }}
+                  className="w-full h-10 px-3 rounded-btn border border-surface-border bg-white text-xs font-semibold text-ink-primary focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer"
+                >
+                  <option value="">-- Pilih Instansi / Admin DLH Pelaksana --</option>
+                  {adminUnitOptions.map((unit) => (
+                    <option key={unit.id} value={unit.id}>
+                      {unit.level === 'provinsi' ? '★ [PROVINSI] ' : '• [WILAYAH] '}
+                      {unit.name} ({unit.domicile})
+                    </option>
+                  ))}
+                </select>
+
+                {assignedAdminId && (
+                  <div>
+                    <label className="block text-[11px] font-semibold text-ink-secondary mb-1">
+                      Pesan / Instruksi Penugasan untuk {assignedTo}
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={dispositionNote}
+                      onChange={(e) => setDispositionNote(e.target.value)}
+                      placeholder={`Contoh: Mohon ${assignedTo} segera lakukan verifikasi lapangan dan penanganan di ${report.location}.`}
+                      className="w-full p-2.5 rounded-btn border border-indigo-200 bg-white text-xs text-ink-primary focus:outline-none focus:ring-2 focus:ring-primary"
+                    />
+                    <span className="text-[10.5px] text-indigo-700 mt-1 flex items-center gap-1">
+                      <Send size={11} />
+                      Notifikasi tugas akan langsung muncul di panel admin {assignedTo}.
+                    </span>
+                  </div>
+                )}
+
+                {report.assigned_to && report.disposition_note && (
+                  <div className="p-2.5 rounded-lg bg-white border border-indigo-100 text-[11px] text-ink-secondary">
+                    <span className="font-bold text-indigo-700 block">Disposisi Aktif ({report.assigned_to}):</span>
+                    <span className="mt-0.5 block">{report.disposition_note}</span>
+                  </div>
+                )}
+              </div>
+              )}
+
+              {/* 4. Dual After Photos Upload — HANYA MUNCUL di Tahap 8 / Status Sudah Ditangani */}
+              {(currentStatus === 'sudah_ditangani' || currentStage === 8) && (
+              <div className="p-3.5 rounded-xl bg-blue-50/50 border border-blue-200 space-y-3 animate-fadeIn">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-bold text-ink-primary">
                     4. Unggah Bukti After (Maksimal 2 Gambar)
                   </label>
-                  {(currentStatus === 'sudah_ditangani' || currentStage === 8) && (
-                    <span className="text-[11px] text-red-600 font-bold">*Wajib minimal 1</span>
-                  )}
+                  <span className="text-[11px] text-red-600 font-bold">*Wajib minimal 1</span>
                 </div>
 
                 {/* Hidden File Inputs */}
@@ -844,8 +957,9 @@ export default function LaporanDetailPage() {
                 </div>
 
               </div>
+              )}
 
-              {/* 5. Catatan Tindak Lanjut DLH */}
+              {/* Catatan Tindak Lanjut DLH */}
               <div>
                 <label className="block text-xs font-semibold text-ink-primary mb-1">
                   5. Catatan Tindak Lanjut DLH (Masuk ke Notifikasi Warga)

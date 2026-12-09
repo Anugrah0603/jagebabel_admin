@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Sidebar } from '@/components/Sidebar';
 import { TopHeader } from '@/components/TopHeader';
+import { AdminNotificationToast } from '@/components/AdminNotificationToast';
 
 export default function AdminLayout({
   children,
@@ -15,16 +16,24 @@ export default function AdminLayout({
   const [isAuthChecking, setIsAuthChecking] = useState(true);
 
   useEffect(() => {
-    // Check local session
+    // Wajib login: jika tidak ada sesi admin valid, arahkan ke /login
     if (typeof window !== 'undefined') {
-      const session = localStorage.getItem('jgb_admin_session');
-      if (!session) {
-        // Set mock session for seamless evaluation
-        localStorage.setItem('jgb_admin_session', JSON.stringify({
-          role: 'admin',
-          email: 'admin.dlh@babelprov.go.id',
-          name: 'Ir. Rizky Firmansyah, M.Env'
-        }));
+      const raw = localStorage.getItem('jgb_admin_session');
+      if (!raw) {
+        router.replace('/login');
+        return;
+      }
+      try {
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.email || parsed.role !== 'admin') {
+          localStorage.removeItem('jgb_admin_session');
+          router.replace('/login');
+          return;
+        }
+      } catch {
+        localStorage.removeItem('jgb_admin_session');
+        router.replace('/login');
+        return;
       }
       setIsAuthChecking(false);
     }
@@ -57,6 +66,9 @@ export default function AdminLayout({
       >
         {/* Top Header */}
         <TopHeader isSidebarCollapsed={isSidebarCollapsed} />
+
+        {/* Live Floating Notification Window */}
+        <AdminNotificationToast />
 
         {/* Content Workspace */}
         <main className="flex-1 mt-16 p-6 sm:p-8 max-w-[1440px] w-full mx-auto">

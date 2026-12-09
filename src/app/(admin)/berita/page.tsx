@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
+import Link from 'next/link';
 import { 
   Newspaper, 
   Plus, 
@@ -17,6 +18,7 @@ import {
 import { useAppStore } from '@/lib/store';
 import { NewsArticle } from '@/types';
 import { getSafeImageUrl } from '@/lib/constants';
+import { canManageArticle } from '@/lib/donationUtils';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 
 export default function BeritaPage() {
@@ -186,18 +188,21 @@ export default function BeritaPage() {
                 {filteredArticles.map(art => (
                   <tr key={art.id} className="hover:bg-slate-50/70 transition-colors">
                     <td className="py-3.5 px-4">
-                      <div className="flex items-center gap-3 max-w-md">
+                      <Link
+                        href={`/berita/${art.id}`}
+                        className="flex items-center gap-3 max-w-md group"
+                      >
                         <img 
                           src={getSafeImageUrl(art.cover_url, '/assets/cover_detik1.png')} 
                           alt="" 
-                          className="w-12 h-10 rounded-lg object-cover border border-surface-border shrink-0"
+                          className="w-12 h-10 rounded-lg object-cover border border-surface-border shrink-0 group-hover:opacity-90 transition-opacity"
                           onError={(e) => { (e.target as HTMLImageElement).src = '/assets/cover_detik1.png'; }}
                         />
                         <div className="truncate">
-                          <span className="font-bold text-ink-primary block truncate">{art.title}</span>
+                          <span className="font-bold text-ink-primary group-hover:text-primary transition-colors block truncate">{art.title}</span>
                           <span className="text-[11px] text-ink-muted block">Dibaca {art.views_count.toLocaleString('id-ID')} kali</span>
                         </div>
-                      </div>
+                      </Link>
                     </td>
 
                     <td className="py-3.5 px-4 whitespace-nowrap">
@@ -215,38 +220,61 @@ export default function BeritaPage() {
                     </td>
 
                     <td className="py-3.5 px-4 whitespace-nowrap">
-                      <button
-                        type="button"
-                        onClick={() => handleTogglePublish(art)}
-                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border transition-colors ${
-                          art.status === 'published' 
-                            ? 'bg-blue-50 text-primary border-blue-200' 
-                            : 'bg-slate-100 text-ink-muted border-slate-200'
-                        }`}
-                        title="Klik untuk ubah status terbit"
-                      >
-                        {art.status === 'published' ? 'Terbit' : 'Draf'}
-                      </button>
+                      {canManageArticle(art) ? (
+                        <button
+                          type="button"
+                          onClick={() => handleTogglePublish(art)}
+                          className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border transition-colors ${
+                            art.status === 'published' 
+                              ? 'bg-blue-50 text-primary border-blue-200' 
+                              : 'bg-slate-100 text-ink-muted border-slate-200'
+                          }`}
+                          title="Klik untuk ubah status terbit"
+                        >
+                          {art.status === 'published' ? 'Terbit' : 'Draf'}
+                        </button>
+                      ) : (
+                        <span
+                          className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                            art.status === 'published' 
+                              ? 'bg-blue-50 text-primary border-blue-200' 
+                              : 'bg-slate-100 text-ink-muted border-slate-200'
+                          }`}
+                        >
+                          {art.status === 'published' ? 'Terbit' : 'Draf'}
+                        </span>
+                      )}
                     </td>
 
                     <td className="py-3.5 px-4 text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => handleOpenEditor(art)}
-                          className="p-1.5 rounded-md text-ink-secondary hover:text-primary hover:bg-slate-100 transition-colors"
-                          title="Edit Artikel"
+                        <Link
+                          href={`/berita/${art.id}`}
+                          className="p-1.5 rounded-md text-ink-secondary hover:text-primary hover:bg-blue-50 transition-colors"
+                          title="Lihat Detail & Pratinjau"
                         >
-                          <Edit3 size={15} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setDeleteTarget(art)}
-                          className="p-1.5 rounded-md text-ink-secondary hover:text-red-600 hover:bg-red-50 transition-colors"
-                          title="Hapus Artikel"
-                        >
-                          <Trash2 size={15} />
-                        </button>
+                          <Eye size={15} />
+                        </Link>
+                        {canManageArticle(art) && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEditor(art)}
+                              className="p-1.5 rounded-md text-ink-secondary hover:text-primary hover:bg-slate-100 transition-colors"
+                              title="Edit Artikel"
+                            >
+                              <Edit3 size={15} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setDeleteTarget(art)}
+                              className="p-1.5 rounded-md text-ink-secondary hover:text-red-600 hover:bg-red-50 transition-colors"
+                              title="Hapus Artikel"
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          </>
+                        )}
                       </div>
                     </td>
                   </tr>

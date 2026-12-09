@@ -268,24 +268,9 @@ export default function PetaPage() {
         />
       </div>
 
-      {/* Floating Bottom Button for Legenda Peta (Matches Mobile FAB) */}
-      <div className="absolute bottom-4 left-4 z-20">
-        <button
-          type="button"
-          onClick={() => setShowLegendModal(true)}
-          className="flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-white/95 backdrop-blur-md border border-surface-border shadow-card hover:bg-slate-50 hover:shadow-lg transition-all text-xs font-bold text-ink-primary group"
-        >
-          <div className="w-6 h-6 rounded-lg bg-primary/10 text-primary flex items-center justify-center group-hover:scale-110 transition-transform">
-            <Info size={15} />
-          </div>
-          <span>Informasi &amp; Legenda Peta</span>
-          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-        </button>
-      </div>
-
       {/* Slide-in Detail Side Panel (Right) */}
       {selectedReport && (
-        <div className="absolute top-20 right-4 bottom-4 w-80 sm:w-96 z-30 bg-white rounded-card border border-surface-border shadow-dropdown p-5 flex flex-col justify-between overflow-y-auto animate-slideInRight">
+        <div className="absolute top-[88px] right-4 bottom-4 w-80 sm:w-96 z-30 bg-white rounded-card border border-surface-border shadow-dropdown p-5 flex flex-col justify-between overflow-y-auto animate-slideInRight">
           
           <div>
             {/* Panel Header */}

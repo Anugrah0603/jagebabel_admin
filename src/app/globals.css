@@ -73,3 +73,55 @@
   scrollbar-width: thin;
   scrollbar-color: #CBD5E1 transparent;
 }
+
+/* Shimmer Fade Skeleton (Light Sweep, then Fade In) */
+@keyframes shimmerSweep {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes notifSlideIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes notifProgress {
+  0% {
+    transform: scaleX(1);
+  }
+  100% {
+    transform: scaleX(0);
+  }
+}
+
+.shimmer-fade {
+  background: linear-gradient(
+    110deg,
+    #E8EEF7 25%,
+    #F8FAFC 45%,
+    #FFFFFF 50%,
+    #F8FAFC 55%,
+    #E8EEF7 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmerSweep 1.35s ease-in-out infinite;
+}
+
+.animate-notif-slide {
+  animation: notifSlideIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-notif-progress {
+  transform-origin: left;
+  animation: notifProgress 5s linear forwards;
+}

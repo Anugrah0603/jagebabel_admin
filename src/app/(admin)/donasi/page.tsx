@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
+import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
 import { 
   HeartHandshake, 
@@ -17,12 +19,28 @@ import {
   AlertCircle,
   FileText,
   Search,
-  RotateCcw
+  RotateCcw,
+  TimerOff,
+  Building2,
+  Clock
 } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
 import { REGIONS, getSafeImageUrl, normalizeRegion, matchRegion } from '@/lib/constants';
+import { getCampaignTimeState, getCurrentAdminSession, canManageCampaign } from '@/lib/donationUtils';
 import { DonationCampaign, RegionKey, TransparencyLog } from '@/types';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+
+const CampaignLocationMap = dynamic(
+  () => import('@/components/CampaignLocationMap'),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="w-full h-44 rounded-xl shimmer-fade flex items-center justify-center text-xs text-ink-muted">
+        Memuat Peta Lokasi Sasaran...
+      </div>
+    ),
+  }
+);
 
 export default function DonasiPage() {
   const store = useAppStore();
@@ -39,11 +57,36 @@ export default function DonasiPage() {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [campTitle, setCampTitle] = useState('');
   const [campTarget, setCampTarget] = useState(35000000);
+  const [campDays, setCampDays] = useState(30);
+  const [campCategory, setCampCategory] = useState('Mangrove');
   const [campRegion, setCampRegion] = useState<RegionKey>('Kota Pangkalpinang');
   const [campLocation, setCampLocation] = useState('');
+  const [campLat, setCampLat] = useState(-2.1528);
+  const [campLng, setCampLng] = useState(106.1685);
   const [campDesc, setCampDesc] = useState('');
   const [campCover, setCampCover] = useState('/assets/donasi_foto_1.png');
   const [campReportId, setCampReportId] = useState<string>('');
+  const currentAdmin = useMemo(() => getCurrentAdminSession(), []);
+
+  const handleSelectTargetReport = (reportId: string) => {
+    setCampReportId(reportId);
+    const rep = allReports.find(r => r.id === reportId || r.report_code === reportId);
+    if (rep) {
+      setCampRegion(normalizeRegion(rep.region));
+      setCampLocation(rep.location);
+      setCampLat(rep.latitude || -2.1528);
+      setCampLng(rep.longitude || 106.1685);
+      if (!campTitle.trim()) {
+        setCampTitle(`Restorasi: ${rep.title}`);
+      }
+      if (!campDesc.trim()) {
+        setCampDesc(`Program pemulihan lingkungan untuk menindaklanjuti laporan #${rep.report_code} di ${rep.location}. ${rep.description}`);
+      }
+      if (rep.photo_url) {
+        setCampCover(getSafeImageUrl(rep.photo_url, '/assets/donasi_foto_1.png'));
+      }
+    }
+  };
 
   // Transparency Modal State
   const [activeCampaignForLogs, setActiveCampaignForLogs] = useState<DonationCampaign | null>(null);
@@ -102,25 +145,41 @@ export default function DonasiPage() {
 
   const handleCreateCampaign = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!campReportId) {
+      setToastMsg('Pilih laporan kejadian sasaran donasi terlebih dahulu agar lokasi jelas.');
+      setTimeout(() => setToastMsg(''), 3500);
+      return;
+    }
+    const endDateIso = new Date(
+      Date.now() + Math.max(1, Number(campDays)) * 24 * 60 * 60 * 1000
+    ).toISOString();
+
     store.addCampaign({
       title: campTitle,
       description: campDesc,
       target_amount: Number(campTarget),
+      days_left: Math.max(1, Number(campDays)),
+      end_date: endDateIso,
+      category: campCategory,
       region: campRegion,
       location: campLocation,
+      latitude: campLat,
+      longitude: campLng,
+      organizer: currentAdmin.name,
       cover_url: campCover,
       status: 'active',
-      report_id: campReportId || null
+      report_id: campReportId
     });
 
     setShowCreateModal(false);
-    setToastMsg(`Program donasi "${campTitle}" berhasil dipublikasikan!`);
+    setToastMsg(`Program donasi "${campTitle}" berhasil dipublikasikan atas nama ${currentAdmin.name}!`);
     setTimeout(() => setToastMsg(''), 3500);
 
     // Reset
     setCampTitle('');
     setCampDesc('');
     setCampReportId('');
+    setCampDays(30);
   };
 
   const handleAddTransparencyLog = (e: React.FormEvent) => {
@@ -301,15 +360,19 @@ export default function DonasiPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredCampaigns.map(camp => {
-            const pct = Math.min(100, Math.round((camp.collected_amount / camp.target_amount) * 100));
+            const pct = Math.min(100, Math.round((camp.collected_amount / Math.max(1, camp.target_amount)) * 100));
+            const timeState = getCampaignTimeState(camp);
             return (
               <div 
                 key={camp.id} 
                 className="card-civic overflow-hidden flex flex-col justify-between hover:shadow-card transition-all duration-200 border border-surface-border bg-white rounded-2xl group"
               >
                 
-                {/* Fixed-Height Locked Image Container (Tidak Mengikuti Ukuran Gambar) */}
-                <div className="relative w-full h-48 sm:h-52 bg-slate-900 overflow-hidden shrink-0">
+                {/* Fixed-Height Locked Image Container (Klik -> Detail Pratinjau Donasi) */}
+                <Link
+                  href={`/donasi/${camp.id}`}
+                  className="relative block w-full h-48 sm:h-52 bg-slate-900 overflow-hidden shrink-0 cursor-pointer"
+                >
                   <img 
                     src={getSafeImageUrl(camp.cover_url, '/assets/donasi_foto_1.png')} 
                     alt={camp.title} 
@@ -327,13 +390,19 @@ export default function DonasiPage() {
                     </span>
                   </div>
 
-                  {/* Days Left / Status Badge (Pojok Kanan Atas - Ala Mobile) */}
+                  {/* Days Left / Expired Status Badge (Pojok Kanan Atas) */}
                   <div className="absolute top-3 right-3 flex items-center gap-1.5">
-                    <span className="px-2.5 py-1 rounded-md text-[10.5px] font-semibold bg-slate-900/80 text-white backdrop-blur-sm shadow-sm">
-                      {camp.status === 'active' 
-                        ? (camp.days_left ? `${camp.days_left} hari lagi` : 'Aktif')
-                        : 'Selesai'}
-                    </span>
+                    {timeState.isExpired ? (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[10.5px] font-bold bg-red-600/95 text-white backdrop-blur-sm shadow-sm">
+                        <TimerOff size={11} />
+                        Sesi Donasi Habis
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[10.5px] font-semibold bg-slate-900/80 text-white backdrop-blur-sm shadow-sm">
+                        <Clock size={11} />
+                        {camp.status === 'active' ? timeState.shortLabel : 'Selesai'}
+                      </span>
+                    )}
                   </div>
 
                   {/* Linked Report Badge (Pojok Kiri Bawah) */}
@@ -344,22 +413,28 @@ export default function DonasiPage() {
                       </span>
                     </div>
                   )}
-                </div>
+                </Link>
 
                 {/* Card Body */}
                 <div className="p-5 flex-1 flex flex-col justify-between">
-                  <div>
+                  <Link href={`/donasi/${camp.id}`} className="block group/title">
                     {/* Title dengan tinggi terkunci 2 baris */}
                     <h3 className="text-sm font-bold text-ink-primary line-clamp-2 h-10 mb-1.5 leading-snug group-hover:text-primary transition-colors">
                       {camp.title}
                     </h3>
                     
-                    {/* Location */}
-                    <div className="flex items-center gap-1.5 text-xs text-ink-secondary mb-4">
-                      <MapPin size={13} className="text-red-500 shrink-0" />
-                      <span className="truncate">{camp.location}</span>
+                    {/* Location & Real Organizer */}
+                    <div className="space-y-1 mb-4">
+                      <div className="flex items-center gap-1.5 text-xs text-ink-secondary">
+                        <MapPin size={13} className="text-red-500 shrink-0" />
+                        <span className="truncate">{camp.location}</span>
+                      </div>
+                      <div className="flex items-center gap-1.5 text-[11px] text-ink-muted">
+                        <Building2 size={12} className="text-primary shrink-0" />
+                        <span className="truncate font-medium">{camp.organizer || 'Dinas Lingkungan Hidup Babel'}</span>
+                      </div>
                     </div>
-                  </div>
+                  </Link>
 
                   {/* Progress Bar & Target */}
                   <div className="pt-2 border-t border-surface-border/60">
@@ -385,25 +460,36 @@ export default function DonasiPage() {
                       <span>{camp.donor_count || 0} Donatur Terverifikasi</span>
                     </div>
 
-                    {/* Card Action Buttons */}
+                    {/* Card Action Buttons (RBAC: DLH Kota hanya bisa ubah/hapus miliknya sendiri) */}
                     <div className="pt-4 mt-4 border-t border-surface-border flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setActiveCampaignForLogs(camp)}
-                        className="flex-1 py-2 px-3 rounded-btn bg-primary-soft hover:bg-blue-100 text-primary text-xs font-bold transition-colors flex items-center justify-center gap-1.5"
-                      >
-                        <Receipt size={14} />
-                        <span>Transparansi ({camp.transparency_logs?.length || 0})</span>
-                      </button>
+                      {canManageCampaign(camp, currentAdmin) ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setActiveCampaignForLogs(camp)}
+                            className="flex-1 py-2 px-3 rounded-btn bg-primary-soft hover:bg-blue-100 text-primary text-xs font-bold transition-colors flex items-center justify-center gap-1.5"
+                          >
+                            <Receipt size={14} />
+                            <span>Transparansi ({camp.transparency_logs?.length || 0})</span>
+                          </button>
 
-                      <button
-                        type="button"
-                        onClick={() => setDeleteTarget(camp)}
-                        className="p-2 rounded-btn bg-slate-50 hover:bg-red-50 hover:text-red-600 text-ink-secondary transition-colors"
-                        title="Hapus Program Donasi"
-                      >
-                        <Trash2 size={14} />
-                      </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeleteTarget(camp)}
+                            className="p-2 rounded-btn bg-slate-50 hover:bg-red-50 hover:text-red-600 text-ink-secondary transition-colors"
+                            title="Hapus Program Donasi"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </>
+                      ) : (
+                        <Link
+                          href={`/donasi/${camp.id}`}
+                          className="flex-1 py-2 px-3 rounded-btn bg-slate-50 hover:bg-slate-100 text-ink-secondary text-xs font-semibold transition-colors flex items-center justify-center gap-1.5"
+                        >
+                          <span>Lihat Pratinjau (Hanya Baca)</span>
+                        </Link>
+                      )}
                     </div>
                   </div>
 
@@ -434,18 +520,66 @@ export default function DonasiPage() {
               </button>
             </div>
 
-            <form onSubmit={handleCreateCampaign} className="p-5 space-y-3.5 max-h-[80vh] overflow-y-auto">
-              
-              {/* Linked report notification if any */}
-              {campReportId && (
-                <div className="p-3 rounded-lg bg-blue-50 border border-blue-200 text-xs text-primary flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <FileText size={15} />
-                    <span>Terhubung ke Tiket: <b>{campReportId}</b></span>
-                  </div>
-                  <span className="text-[10px] bg-white px-2 py-0.5 rounded font-bold">Auto-Linked</span>
+            <form onSubmit={handleCreateCampaign} className="p-5 space-y-3.5 max-h-[82vh] overflow-y-auto">
+              {/* Info Penyelenggara Real dari Akun Admin Login */}
+              <div className="p-3 rounded-lg bg-slate-50 border border-surface-border text-xs flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Building2 size={15} className="text-primary shrink-0" />
+                  <span className="truncate text-ink-secondary">
+                    Penyelenggara: <b className="text-ink-primary">{currentAdmin.name}</b>
+                  </span>
                 </div>
-              )}
+                <span className="text-[10px] bg-blue-50 text-primary border border-blue-100 px-2 py-0.5 rounded font-bold shrink-0">
+                  Akun Admin Aktif
+                </span>
+              </div>
+
+              {/* WAJIB: Pilih Laporan Kejadian Sasaran Donasi */}
+              <div>
+                <label className="block text-xs font-semibold text-ink-primary mb-1">
+                  Pilih Laporan Kejadian Sasaran Donasi <span className="text-red-500">*</span>
+                </label>
+                <select
+                  required
+                  value={campReportId}
+                  onChange={(e) => handleSelectTargetReport(e.target.value)}
+                  className="w-full h-9 px-3 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent cursor-pointer"
+                >
+                  <option value="">-- Pilih kejadian laporan warga yang menjadi sasaran --</option>
+                  {allReports.map(rep => (
+                    <option key={rep.id} value={rep.id}>
+                      [{rep.report_code}] {rep.title} — {rep.region}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-[10.5px] text-ink-muted mt-1">
+                  Lokasi, wilayah, dan titik koordinat peta otomatis mengikuti kejadian laporan yang dipilih.
+                </p>
+              </div>
+
+              {/* Real Interactive Map Preview di Modal Buat Donasi */}
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="text-xs font-semibold text-ink-primary">
+                    Peta Lokasi Sasaran (Klik peta untuk geser pin jika perlu)
+                  </label>
+                  <span className="text-[10px] font-mono text-ink-muted">
+                    {campLat.toFixed(5)}, {campLng.toFixed(5)}
+                  </span>
+                </div>
+                <CampaignLocationMap
+                  latitude={campLat}
+                  longitude={campLng}
+                  title={campTitle || 'Lokasi Sasaran Donasi'}
+                  location={campLocation || campRegion}
+                  heightClass="h-44"
+                  interactive={true}
+                  onSelectCoords={(lat, lng) => {
+                    setCampLat(lat);
+                    setCampLng(lng);
+                  }}
+                />
+              </div>
 
               <div>
                 <label className="block text-xs font-semibold text-ink-primary mb-1">
@@ -461,19 +595,21 @@ export default function DonasiPage() {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-3 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-ink-primary mb-1">
-                    Wilayah Kab / Kota
+                    Kategori
                   </label>
                   <select
-                    value={campRegion}
-                    onChange={(e) => setCampRegion(e.target.value as RegionKey)}
-                    className="w-full h-9 px-3 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent cursor-pointer"
+                    value={campCategory}
+                    onChange={(e) => setCampCategory(e.target.value)}
+                    className="w-full h-9 px-2.5 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer"
                   >
-                    {REGIONS.map(r => (
-                      <option key={r} value={r}>{r}</option>
-                    ))}
+                    <option value="Mangrove">Mangrove</option>
+                    <option value="Pesisir">Pesisir</option>
+                    <option value="Terumbu Karang">Terumbu Karang</option>
+                    <option value="Tambang">Tambang</option>
+                    <option value="Sampah">Sampah</option>
                   </select>
                 </div>
 
@@ -484,27 +620,59 @@ export default function DonasiPage() {
                   <input
                     type="number"
                     required
-                    step="1000000"
-                    min="1000000"
+                    step="500000"
+                    min="500000"
                     value={campTarget}
                     onChange={(e) => setCampTarget(Number(e.target.value))}
-                    className="w-full h-9 px-3 rounded-btn border border-surface-border bg-slate-50 text-xs text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                    className="w-full h-9 px-3 rounded-btn border border-surface-border bg-slate-50 text-xs text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-ink-primary mb-1">
+                    Durasi (Hari)
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    min="1"
+                    max="365"
+                    value={campDays}
+                    onChange={(e) => setCampDays(Number(e.target.value))}
+                    className="w-full h-9 px-3 rounded-btn border border-surface-border bg-slate-50 text-xs text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-ink-primary mb-1">
-                  Lokasi Spesifik Restorasi
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={campLocation}
-                  onChange={(e) => setCampLocation(e.target.value)}
-                  placeholder="Contoh: Pantai Pasir Padi, Kota Pangkalpinang"
-                  className="w-full h-9 px-3 rounded-btn border border-surface-border bg-slate-50 text-xs text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
-                />
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-ink-primary mb-1">
+                    Wilayah Kab / Kota
+                  </label>
+                  <select
+                    value={campRegion}
+                    onChange={(e) => setCampRegion(e.target.value as RegionKey)}
+                    className="w-full h-9 px-3 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer"
+                  >
+                    {REGIONS.map(r => (
+                      <option key={r} value={r}>{r}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-ink-primary mb-1">
+                    Lokasi Spesifik Restorasi
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={campLocation}
+                    onChange={(e) => setCampLocation(e.target.value)}
+                    placeholder="Otomatis dari laporan sasaran"
+                    className="w-full h-9 px-3 rounded-btn border border-surface-border bg-slate-50 text-xs text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary"
+                  />
+                </div>
               </div>
 
               <div>
