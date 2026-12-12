@@ -110,7 +110,13 @@ const FullMap = memo(function FullMap({
   const handleCompassCalibrate = () => {
     const map = mapRef.current;
     if (!map) return;
-    map.easeTo({ bearing: 0, pitch: 0, duration: 400, essential: true });
+    const currentBearing = map.getBearing();
+    const currentPitch = map.getPitch();
+    if (Math.abs(currentBearing) > 2 || currentPitch > 5) {
+      map.easeTo({ bearing: 0, pitch: 0, duration: 420, essential: true });
+    } else {
+      map.easeTo({ bearing: 0, pitch: 42, duration: 420, essential: true });
+    }
   };
 
   // Deteksi lokasi GPS admin & otomatis arahkan kamera dengan smooth saat peta dibuka
@@ -157,14 +163,14 @@ const FullMap = memo(function FullMap({
       center: DEFAULT_CENTER,
       zoom: 8.6,
       pitch: 0,
-      maxPitch: 0,
-      pitchWithRotate: false,
+      maxPitch: 55,
+      pitchWithRotate: true,
       bearing: 0,
       fadeDuration: 0,
       attributionControl: false,
     });
 
-    map.addControl(new maplibregl.NavigationControl({ visualizePitch: false }), 'bottom-right');
+    map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
     map.on('load', () => {
       map.resize();
       if (!selectedReportRef.current) {
@@ -195,6 +201,7 @@ const FullMap = memo(function FullMap({
     };
     map.on('moveend', syncCameraState);
     map.on('rotateend', syncCameraState);
+    map.on('pitchend', syncCameraState);
 
     mapRef.current = map;
 

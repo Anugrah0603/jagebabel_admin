@@ -58,14 +58,14 @@ export default function CampaignLocationMap({
       center: [safeLng, safeLat],
       zoom: 14.8,
       pitch: 0,
-      maxPitch: 0,
-      pitchWithRotate: false,
+      maxPitch: 55,
+      pitchWithRotate: true,
       bearing: 0,
       fadeDuration: 0,
       attributionControl: false,
     });
 
-    map.addControl(new maplibregl.NavigationControl({ visualizePitch: false }), 'bottom-right');
+    map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
     map.on('load', () => map.resize());
 
     if (interactive) {
