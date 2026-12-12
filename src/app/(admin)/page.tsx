@@ -47,41 +47,120 @@ const MiniMap = dynamic(() => import('@/components/MiniMap'), {
 
 export default function DashboardPage() {
   const store = useAppStore();
-  const allReports = store.getReports();
+  const allReports = store.getReports(false);
+  const allCampaigns = store.getCampaigns();
+  const allNotifications = store.getNotifications();
 
-  // Filters state
-  const [timeRange, setTimeRange] = useState<'7' | '30' | '365'>('30');
+  // Filters state ('all' menampilkan seluruh data DB aktif secara default; chip rentang memfilter riil berdasar timestamp)
+  const [timeRange, setTimeRange] = useState<'7' | '30' | '365' | 'all'>('all');
   const [selectedRegion, setSelectedRegion] = useState<string>('all');
 
-  // Filtered reports
-  const filteredReports = useMemo(() => {
-    return allReports.filter(rep => {
-      // Region filter
-      if (selectedRegion !== 'all' && !matchRegion(rep.region, selectedRegion)) {
-        return false;
-      }
-      return true;
-    });
+  // Filter berdasarkan wilayah terlebih dahulu untuk metrik mingguan
+  const regionReports = useMemo(() => {
+    if (selectedRegion === 'all') return allReports;
+    return allReports.filter((rep) => matchRegion(rep.region, selectedRegion));
   }, [allReports, selectedRegion]);
 
-  // Counts
-  const totalCount = filteredReports.length;
-  const pendingCount = filteredReports.filter(r => r.status === 'belum_ditangani').length;
-  const inProgressCount = filteredReports.filter(r => r.status === 'sedang_ditangani').length;
-  const resolvedCount = filteredReports.filter(r => r.status === 'sudah_ditangani').length;
+  // Filter berdasarkan rentang waktu & wilayah secara riil dari created_at DB
+  const filteredReports = useMemo(() => {
+    if (timeRange === 'all') return regionReports;
+    const now = Date.now();
+    const cutoff =
+      timeRange === '7'
+        ? now - 7 * 86400000
+        : timeRange === '30'
+          ? now - 30 * 86400000
+          : new Date(new Date().getFullYear(), 0, 1).getTime();
 
-  // Trend data for AreaChart (Zero-Green: #0076F8 & #02D0F8)
+    return regionReports.filter((rep) => {
+      const ts = new Date(rep.created_at).getTime();
+      return Number.isFinite(ts) && ts >= cutoff;
+    });
+  }, [regionReports, timeRange]);
+
+  // Counts & KPI riil dari database
+  const totalCount = filteredReports.length;
+  const pendingCount = useMemo(() => filteredReports.filter((r) => r.status === 'belum_ditangani').length, [filteredReports]);
+  const inProgressCount = useMemo(() => filteredReports.filter((r) => r.status === 'sedang_ditangani').length, [filteredReports]);
+  const resolvedCount = useMemo(() => filteredReports.filter((r) => r.status === 'sudah_ditangani').length, [filteredReports]);
+  const resolutionRate = totalCount > 0 ? Math.round((resolvedCount / totalCount) * 100) : 0;
+
+  const weeklyNewCount = useMemo(() => {
+    const sevenDaysAgo = Date.now() - 7 * 86400000;
+    return regionReports.filter((r) => {
+      const ts = new Date(r.created_at).getTime();
+      return Number.isFinite(ts) && ts >= sevenDaysAgo;
+    }).length;
+  }, [regionReports]);
+
+  // Tren laporan masuk & dipulihkan berbasis algoritma agregasi timestamp DB riil
   const trendData = useMemo(() => {
-    return [
-      { name: 'Mg 1', masuk: 8, selesai: 5 },
-      { name: 'Mg 2', masuk: 14, selesai: 11 },
-      { name: 'Mg 3', masuk: 19, selesai: 15 },
-      { name: 'Mg 4', masuk: 24, selesai: 20 },
-      { name: 'Mg 5', masuk: 18, selesai: 16 },
-      { name: 'Mg 6', masuk: 29, selesai: 22 },
-      { name: 'Mg 7', masuk: totalCount, selesai: resolvedCount },
-    ];
-  }, [totalCount, resolvedCount]);
+    const now = new Date();
+    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+    if (timeRange === '7') {
+      return Array.from({ length: 7 }, (_, i) => {
+        const d = new Date(now);
+        d.setHours(0, 0, 0, 0);
+        d.setDate(d.getDate() - (6 - i));
+        const start = d.getTime();
+        const end = start + 86400000;
+        let masuk = 0;
+        let selesai = 0;
+        for (const r of filteredReports) {
+          const createdTs = new Date(r.created_at).getTime();
+          if (createdTs >= start && createdTs < end) masuk += 1;
+          if (r.status === 'sudah_ditangani') {
+            const doneTs = new Date(r.updated_at || r.created_at).getTime();
+            if (doneTs >= start && doneTs < end) selesai += 1;
+          }
+        }
+        return { name: `${d.getDate()} ${monthNames[d.getMonth()]}`, masuk, selesai };
+      });
+    }
+
+    if (timeRange === '30') {
+      const bucketCount = 5;
+      const spanMs = 6 * 86400000;
+      const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
+      return Array.from({ length: bucketCount }, (_, i) => {
+        const end = endOfToday - (bucketCount - 1 - i) * spanMs;
+        const start = end - spanMs;
+        const labelDate = new Date(start);
+        let masuk = 0;
+        let selesai = 0;
+        for (const r of filteredReports) {
+          const createdTs = new Date(r.created_at).getTime();
+          if (createdTs >= start && createdTs < end) masuk += 1;
+          if (r.status === 'sudah_ditangani') {
+            const doneTs = new Date(r.updated_at || r.created_at).getTime();
+            if (doneTs >= start && doneTs < end) selesai += 1;
+          }
+        }
+        return { name: `${labelDate.getDate()} ${monthNames[labelDate.getMonth()]}`, masuk, selesai };
+      });
+    }
+
+    // Rentang '365' (tahun berjalan) atau 'all' (6 bulan terakhir sampai bulan berjalan)
+    const monthsToShow = timeRange === '365' ? now.getMonth() + 1 : 6;
+    const count = Math.max(6, monthsToShow);
+    return Array.from({ length: count }, (_, i) => {
+      const d = new Date(now.getFullYear(), now.getMonth() - (count - 1 - i), 1);
+      const start = d.getTime();
+      const end = new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime();
+      let masuk = 0;
+      let selesai = 0;
+      for (const r of filteredReports) {
+        const createdTs = new Date(r.created_at).getTime();
+        if (createdTs >= start && createdTs < end) masuk += 1;
+        if (r.status === 'sudah_ditangani') {
+          const doneTs = new Date(r.updated_at || r.created_at).getTime();
+          if (doneTs >= start && doneTs < end) selesai += 1;
+        }
+      }
+      return { name: `${monthNames[d.getMonth()]} '${String(d.getFullYear()).slice(-2)}`, masuk, selesai };
+    });
+  }, [filteredReports, timeRange]);
 
   // Category distribution data for Horizontal Bar Chart
   const categoryData = useMemo(() => {
@@ -114,79 +193,128 @@ export default function DashboardPage() {
     }).sort((a, b) => b.count - a.count);
   }, [filteredReports]);
 
-  // 4-5 Recent Activities
-  const recentActivities = [
-    {
-      id: 'act-1',
-      title: 'Tindak Lanjut Laporan',
-      desc: 'Tiket JGB-BGB-2611-0009 diselesaikan dengan pembersihan bahu jalan.',
-      time: '10 menit lalu',
-      code: 'JGB-BGB-2611-0009'
-    },
-    {
-      id: 'act-2',
-      title: 'Disposisi Petugas Gakkum',
-      desc: 'Penugasan PPNS ke lokasi penebangan mangrove di Tanjung Pandan.',
-      time: '1 jam lalu',
-      code: 'JGB-BLT-2611-0015'
-    },
-    {
-      id: 'act-3',
-      title: 'Verifikasi Laporan Masuk',
-      desc: 'Laporan tumpukan sampah Pantai Pasir Padi diverifikasi oleh Admin DLH.',
-      time: '3 jam lalu',
-      code: 'JGB-PGK-2611-0042'
-    },
-    {
-      id: 'act-4',
-      title: 'Penyaluran Donasi',
-      desc: 'Log transparansi Rp 3.500.000 dicatat untuk pembelian ajir mangrove.',
-      time: 'Kemarin',
-      code: 'CMP-2026-001'
+  // Aktivitas Tindak Lanjut Riil dari DB (Laporan + Notifikasi + Log Transparansi Donasi)
+  const recentActivities = useMemo(() => {
+    const formatRelativeTime = (iso: string) => {
+      const ts = new Date(iso).getTime();
+      if (!Number.isFinite(ts)) return '-';
+      const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+      if (diffSec < 60) return 'Baru saja';
+      if (diffSec < 3600) return `${Math.floor(diffSec / 60)} mnt lalu`;
+      if (diffSec < 86400) return `${Math.floor(diffSec / 3600)} jam lalu`;
+      const days = Math.floor(diffSec / 86400);
+      if (days === 1) return 'Kemarin';
+      if (days < 30) return `${days} hari lalu`;
+      return new Date(ts).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+    };
+
+    type ActivityRow = {
+      id: string;
+      title: string;
+      desc: string;
+      time: string;
+      code: string;
+      href: string;
+      ts: number;
+    };
+
+    const items: ActivityRow[] = [];
+
+    for (const rep of filteredReports.slice(0, 12)) {
+      const refIso = rep.updated_at || rep.created_at;
+      const statusText =
+        rep.status === 'sudah_ditangani'
+          ? 'Laporan Dipulihkan'
+          : rep.status === 'sedang_ditangani'
+            ? 'Sedang Ditangani'
+            : 'Laporan Masuk';
+      items.push({
+        id: `rep-${rep.id}`,
+        title: statusText,
+        desc: `${rep.title} — ${rep.region}`,
+        time: formatRelativeTime(refIso),
+        code: rep.report_code,
+        href: `/laporan/${rep.id}`,
+        ts: new Date(refIso).getTime() || 0,
+      });
     }
-  ];
+
+    for (const camp of allCampaigns.slice(0, 6)) {
+      const logs = Array.isArray(camp.transparency_logs) ? camp.transparency_logs : [];
+      for (const log of logs.slice(0, 2)) {
+        const ts = new Date(log.date).getTime() || new Date(camp.created_at).getTime() || 0;
+        items.push({
+          id: `camp-${camp.id}-${log.id}`,
+          title: 'Penyaluran Donasi',
+          desc: `${log.description} (Rp ${Number(log.amount || 0).toLocaleString('id-ID')})`,
+          time: formatRelativeTime(new Date(ts).toISOString()),
+          code: camp.id.slice(0, 14).toUpperCase(),
+          href: `/donasi/${camp.id}`,
+          ts,
+        });
+      }
+    }
+
+    for (const n of allNotifications.slice(0, 6)) {
+      if (n.type === 'new_donation' || n.type === 'report_disposition') {
+        items.push({
+          id: `notif-${n.id}`,
+          title: n.title,
+          desc: n.message,
+          time: formatRelativeTime(n.created_at),
+          code: n.type === 'report_disposition' ? 'DISPOSISI' : 'DONASI',
+          href: n.report_id ? `/laporan/${n.report_id}` : n.campaign_id ? `/donasi/${n.campaign_id}` : '/laporan',
+          ts: new Date(n.created_at).getTime() || 0,
+        });
+      }
+    }
+
+    return items.sort((a, b) => b.ts - a.ts).slice(0, 6);
+  }, [filteredReports, allCampaigns, allNotifications]);
 
   const resetFilters = () => {
-    setTimeRange('30');
+    setTimeRange('all');
     setSelectedRegion('all');
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6">
       
       {/* Top Filter Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-card border border-surface-border shadow-subtle">
-        <div className="flex items-center gap-2">
-          <Calendar size={17} className="text-primary" />
-          <span className="text-xs font-bold text-ink-primary">Filter Analitik:</span>
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4 bg-white p-3.5 sm:p-4 rounded-card border border-surface-border shadow-subtle">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1.5">
+            <Calendar size={16} className="text-primary shrink-0" />
+            <span className="text-xs font-bold text-ink-primary">Filter Analitik:</span>
+          </div>
           
           {/* Time range chips */}
-          <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg">
-            {(['7', '30', '365'] as const).map((r) => (
+          <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg overflow-x-auto max-w-full">
+            {(['all', '7', '30', '365'] as const).map((r) => (
               <button
                 key={r}
                 type="button"
                 onClick={() => setTimeRange(r)}
-                className={`px-3 py-1 rounded-md text-xs font-semibold transition-all ${
+                className={`px-2.5 sm:px-3 py-1 rounded-md text-xs font-semibold whitespace-nowrap transition-all ${
                   timeRange === r 
                     ? 'bg-white text-primary shadow-sm' 
                     : 'text-ink-secondary hover:text-ink-primary'
                 }`}
               >
-                {r === '7' ? '7 Hari' : r === '30' ? '30 Hari' : 'Tahun Ini'}
+                {r === 'all' ? 'Semua' : r === '7' ? '7 Hari' : r === '30' ? '30 Hari' : 'Tahun Ini'}
               </button>
             ))}
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           {/* Region Filter */}
-          <div className="flex items-center gap-2">
-            <Layers size={16} className="text-ink-muted" />
+          <div className="flex items-center gap-2 flex-1 sm:flex-none min-w-0">
+            <Layers size={15} className="text-ink-muted shrink-0" />
             <select
               value={selectedRegion}
               onChange={(e) => setSelectedRegion(e.target.value)}
-              className="h-9 px-3 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent cursor-pointer"
+              className="h-9 w-full sm:w-auto px-3 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent cursor-pointer"
             >
               <option value="all">Seluruh Bangka Belitung</option>
               {REGIONS.map(reg => (
@@ -195,11 +323,11 @@ export default function DashboardPage() {
             </select>
           </div>
 
-          {(timeRange !== '30' || selectedRegion !== 'all') && (
+          {(timeRange !== 'all' || selectedRegion !== 'all') && (
             <button
               type="button"
               onClick={resetFilters}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-btn text-xs font-semibold text-ink-secondary hover:text-ink-primary bg-slate-100 hover:bg-slate-200 transition-colors"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-btn text-xs font-semibold text-ink-secondary hover:text-ink-primary bg-slate-100 hover:bg-slate-200 transition-colors shrink-0"
               title="Reset Filter"
             >
               <RotateCcw size={13} />
@@ -210,12 +338,12 @@ export default function DashboardPage() {
       </div>
 
       {/* 4 KPI Cards (Zero-Green Policy Strictly Applied!) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         
         {/* KPI 1: Total Laporan */}
-        <div className="card-civic p-5 hover:shadow-card transition-shadow">
-          <div className="flex items-start justify-between">
-            <div>
+        <div className="card-civic p-4 sm:p-5 hover:shadow-card transition-shadow">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
               <span className="text-[11px] font-bold text-ink-secondary uppercase tracking-wider">
                 Total Laporan Warga
               </span>
@@ -223,7 +351,8 @@ export default function DashboardPage() {
                 {totalCount}
               </div>
               <span className="text-[11px] text-primary font-semibold mt-1 inline-flex items-center gap-1">
-                <ArrowUpRight size={13} /> +14 laporan minggu ini
+                <ArrowUpRight size={13} className="shrink-0" />
+                {weeklyNewCount > 0 ? `+${weeklyNewCount} laporan 7 hari terakhir` : 'Belum ada laporan 7 hari terakhir'}
               </span>
             </div>
             <div className="w-10 h-10 rounded-xl bg-blue-50 text-primary flex items-center justify-center shrink-0">
@@ -233,9 +362,9 @@ export default function DashboardPage() {
         </div>
 
         {/* KPI 2: Menunggu */}
-        <div className="card-civic p-5 hover:shadow-card transition-shadow">
-          <div className="flex items-start justify-between">
-            <div>
+        <div className="card-civic p-4 sm:p-5 hover:shadow-card transition-shadow">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
               <span className="text-[11px] font-bold text-red-600 uppercase tracking-wider">
                 Menunggu Verifikasi
               </span>
@@ -243,7 +372,7 @@ export default function DashboardPage() {
                 {pendingCount}
               </div>
               <span className="text-[11px] text-red-500 font-semibold mt-1 inline-flex items-center gap-1">
-                Perlu tinjauan petugas DLH
+                {pendingCount > 0 ? 'Perlu tinjauan petugas DLH' : 'Semua laporan telah ditinjau'}
               </span>
             </div>
             <div className="w-10 h-10 rounded-xl bg-red-50 text-red-600 flex items-center justify-center shrink-0">
@@ -253,9 +382,9 @@ export default function DashboardPage() {
         </div>
 
         {/* KPI 3: Diproses */}
-        <div className="card-civic p-5 hover:shadow-card transition-shadow">
-          <div className="flex items-start justify-between">
-            <div>
+        <div className="card-civic p-4 sm:p-5 hover:shadow-card transition-shadow">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
               <span className="text-[11px] font-bold text-[#0284C7] uppercase tracking-wider">
                 Sedang Ditangani
               </span>
@@ -263,7 +392,7 @@ export default function DashboardPage() {
                 {inProgressCount}
               </div>
               <span className="text-[11px] text-[#0284C7] font-semibold mt-1 inline-flex items-center gap-1">
-                Dalam aksi satgas &amp; gakkum
+                {inProgressCount > 0 ? 'Dalam aksi satgas & gakkum' : 'Belum ada penanganan aktif'}
               </span>
             </div>
             <div className="w-10 h-10 rounded-xl bg-[#E0F2FE] text-[#0284C7] flex items-center justify-center shrink-0">
@@ -273,17 +402,17 @@ export default function DashboardPage() {
         </div>
 
         {/* KPI 4: Selesai (NO GREEN! Uses Primary Solid #0076F8 and Soft Blue #E8F5FF) */}
-        <div className="card-civic p-5 hover:shadow-card transition-shadow">
-          <div className="flex items-start justify-between">
-            <div>
+        <div className="card-civic p-4 sm:p-5 hover:shadow-card transition-shadow">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
               <span className="text-[11px] font-bold text-primary uppercase tracking-wider">
                 Telah Dipulihkan
               </span>
               <div className="text-2xl font-extrabold text-ink-primary mt-1 tabular-nums">
                 {resolvedCount}
               </div>
-              <span className="text-[11px] text-primary font-semibold mt-1 inline-flex items-center gap-1">
-                68% tingkat resolusi kasus
+              <span className="text-[11px] text-primary font-semibold mt-1 inline-flex items-center gap-1 tabular-nums">
+                {resolutionRate}% tingkat resolusi kasus
               </span>
             </div>
             <div className="w-10 h-10 rounded-xl bg-primary-soft text-primary flex items-center justify-center shrink-0">
@@ -295,18 +424,18 @@ export default function DashboardPage() {
       </div>
 
       {/* 2 Analytics Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
         
         {/* Left: Trend Laporan (Area Chart #0076F8 & #02D0F8) */}
-        <div className="card-civic p-5">
-          <div className="flex items-center justify-between mb-4">
-            <div>
+        <div className="card-civic p-4 sm:p-5 min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div className="min-w-0">
               <h3 className="text-sm font-bold text-ink-primary">Tren Laporan Masuk &amp; Penanganan</h3>
-              <p className="text-xs text-ink-secondary">Perbandingan laporan warga vs kasus diselesaikan DLH Babel</p>
+              <p className="text-xs text-ink-secondary">Agregasi riil laporan warga vs kasus dipulihkan DLH Babel</p>
             </div>
-            <div className="flex items-center gap-3 text-[11px] font-semibold">
+            <div className="flex items-center gap-3 text-[11px] font-semibold shrink-0">
               <span className="inline-flex items-center gap-1.5 text-primary">
-                <span className="w-2.5 h-2.5 rounded-full bg-primary" /> Laporan Masuk
+                <span className="w-2.5 h-2.5 rounded-full bg-primary" /> Masuk
               </span>
               <span className="inline-flex items-center gap-1.5 text-primary-accent">
                 <span className="w-2.5 h-2.5 rounded-full bg-primary-accent" /> Dipulihkan
@@ -314,9 +443,9 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="h-64 w-full">
+          <div className="h-60 sm:h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={trendData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+              <AreaChart data={trendData} margin={{ top: 10, right: 10, left: -22, bottom: 0 }}>
                 <defs>
                   <linearGradient id="colorMasuk" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#0076F8" stopOpacity={0.25}/>
@@ -328,8 +457,8 @@ export default function DashboardPage() {
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5ECF5" />
-                <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#64748B' }} tickLine={false} axisLine={{ stroke: '#E5ECF5' }} />
-                <YAxis tick={{ fontSize: 11, fill: '#64748B' }} tickLine={false} axisLine={{ stroke: '#E5ECF5' }} />
+                <XAxis dataKey="name" tick={{ fontSize: 10, fill: '#64748B' }} tickLine={false} axisLine={{ stroke: '#E5ECF5' }} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: '#64748B' }} tickLine={false} axisLine={{ stroke: '#E5ECF5' }} />
                 <Tooltip 
                   contentStyle={{ 
                     backgroundColor: '#0F172A', 
@@ -339,31 +468,31 @@ export default function DashboardPage() {
                     fontSize: '11px' 
                   }} 
                 />
-                <Area type="monotone" dataKey="masuk" stroke="#0076F8" strokeWidth={2.5} fillOpacity={1} fill="url(#colorMasuk)" />
-                <Area type="monotone" dataKey="selesai" stroke="#02D0F8" strokeWidth={2.5} fillOpacity={1} fill="url(#colorSelesai)" />
+                <Area type="monotone" dataKey="masuk" name="Laporan Masuk" stroke="#0076F8" strokeWidth={2.5} fillOpacity={1} fill="url(#colorMasuk)" />
+                <Area type="monotone" dataKey="selesai" name="Dipulihkan" stroke="#02D0F8" strokeWidth={2.5} fillOpacity={1} fill="url(#colorSelesai)" />
               </AreaChart>
             </ResponsiveContainer>
           </div>
         </div>
 
         {/* Right: 9 Environmental Categories Distribution (Bar Chart) */}
-        <div className="card-civic p-5">
-          <div className="flex items-center justify-between mb-4">
-            <div>
+        <div className="card-civic p-4 sm:p-5 min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div className="min-w-0">
               <h3 className="text-sm font-bold text-ink-primary">Distribusi 9 Kategori Lingkungan</h3>
               <p className="text-xs text-ink-secondary">Sebaran volume pengaduan berdasarkan tipologi kerusakan</p>
             </div>
-            <span className="text-[11px] font-bold text-primary bg-primary-soft px-2 py-0.5 rounded">
+            <span className="text-[11px] font-bold text-primary bg-primary-soft px-2 py-0.5 rounded shrink-0">
               9 Kategori Baku
             </span>
           </div>
 
-          <div className="h-64 w-full">
+          <div className="h-60 sm:h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={categoryData} layout="vertical" margin={{ top: 5, right: 20, left: 35, bottom: 5 }}>
+              <BarChart data={categoryData} layout="vertical" margin={{ top: 5, right: 16, left: 4, bottom: 5 }}>
                 <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#E5ECF5" />
-                <XAxis type="number" tick={{ fontSize: 10, fill: '#64748B' }} tickLine={false} axisLine={{ stroke: '#E5ECF5' }} />
-                <YAxis type="category" dataKey="name" tick={{ fontSize: 10, fill: '#334155' }} tickLine={false} axisLine={{ stroke: '#E5ECF5' }} width={100} />
+                <XAxis type="number" allowDecimals={false} tick={{ fontSize: 10, fill: '#64748B' }} tickLine={false} axisLine={{ stroke: '#E5ECF5' }} />
+                <YAxis type="category" dataKey="name" tick={{ fontSize: 10, fill: '#334155' }} tickLine={false} axisLine={{ stroke: '#E5ECF5' }} width={88} />
                 <Tooltip 
                   contentStyle={{ 
                     backgroundColor: '#0F172A', 
@@ -373,7 +502,7 @@ export default function DashboardPage() {
                     fontSize: '11px' 
                   }} 
                 />
-                <Bar dataKey="count" radius={[0, 4, 4, 0]}>
+                <Bar dataKey="count" name="Jumlah Laporan" radius={[0, 4, 4, 0]}>
                   {categoryData.map((entry, index) => (
                     <Cell key={`cell-${index}`} fill={entry.color} />
                   ))}
@@ -386,53 +515,63 @@ export default function DashboardPage() {
       </div>
 
       {/* 2 Bottom Panels: Mini Map & Recent Activity */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
         
         {/* Left: Mini Map */}
-        <div className="card-civic p-5 flex flex-col">
-          <div className="flex items-center justify-between mb-3">
-            <div>
+        <div className="card-civic p-4 sm:p-5 flex flex-col min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div className="min-w-0">
               <h3 className="text-sm font-bold text-ink-primary">Peta Sebaran Laporan Babel</h3>
               <p className="text-xs text-ink-secondary">Titik pemantauan spasial 7 Kabupaten/Kota</p>
             </div>
             <Link
               href="/peta"
               prefetch={true}
-              className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1"
+              className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1 shrink-0"
             >
               <span>Buka Peta Penuh</span>
               <ExternalLink size={13} />
             </Link>
           </div>
 
-          <div className="flex-1 min-h-[220px]">
+          <div className="flex-1 min-h-[240px]">
             <MiniMap reports={filteredReports} />
           </div>
         </div>
 
-        {/* Right: Recent Follow-up Activity Log */}
-        <div className="card-civic p-5 flex flex-col">
-          <div className="flex items-center justify-between mb-3">
-            <div>
+        {/* Right: Recent Follow-up Activity Log (100% Live DB) */}
+        <div className="card-civic p-4 sm:p-5 flex flex-col min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div className="min-w-0">
               <h3 className="text-sm font-bold text-ink-primary">Aktivitas Tindak Lanjut Terbaru</h3>
-              <p className="text-xs text-ink-secondary">Log operasional verifikasi &amp; pemulihan DLH</p>
+              <p className="text-xs text-ink-secondary">Log operasional real-time dari database Supabase</p>
             </div>
-            <Activity size={16} className="text-primary" />
+            <Activity size={16} className="text-primary shrink-0" />
           </div>
 
-          <div className="flex-1 divide-y divide-surface-border overflow-y-auto max-h-[240px]">
-            {recentActivities.map(act => (
-              <div key={act.id} className="py-2.5 flex items-start justify-between gap-3 text-xs">
-                <div>
-                  <div className="font-semibold text-ink-primary">{act.title}</div>
-                  <div className="text-[11px] text-ink-secondary mt-0.5 leading-relaxed">{act.desc}</div>
-                </div>
-                <div className="text-right shrink-0">
-                  <span className="font-mono text-[10px] font-bold text-primary block">{act.code}</span>
-                  <span className="text-[10px] text-ink-muted">{act.time}</span>
-                </div>
+          <div className="flex-1 divide-y divide-surface-border overflow-y-auto max-h-[260px]">
+            {recentActivities.length === 0 ? (
+              <div className="py-10 text-center text-xs text-ink-muted">
+                Belum ada aktivitas terekam pada rentang filter ini.
               </div>
-            ))}
+            ) : (
+              recentActivities.map(act => (
+                <Link
+                  key={act.id}
+                  href={act.href}
+                  className="py-2.5 flex items-start justify-between gap-3 text-xs hover:bg-slate-50/80 -mx-2 px-2 rounded-lg transition-colors"
+                >
+                  <div className="min-w-0">
+                    <div className="font-semibold text-ink-primary truncate">{act.title}</div>
+                    <div className="text-[11px] text-ink-secondary mt-0.5 leading-relaxed line-clamp-2">{act.desc}</div>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <span className="font-mono text-[10px] font-bold text-primary block">{act.code}</span>
+                    <span className="text-[10px] text-ink-muted">{act.time}</span>
+                  </div>
+                </Link>
+              ))
+            )}
           </div>
         </div>
 
@@ -440,15 +579,15 @@ export default function DashboardPage() {
 
       {/* Recent Reports Table */}
       <div className="card-civic overflow-hidden">
-        <div className="p-5 border-b border-surface-border flex items-center justify-between">
-          <div>
+        <div className="p-4 sm:p-5 border-b border-surface-border flex flex-wrap items-center justify-between gap-2">
+          <div className="min-w-0">
             <h3 className="text-sm font-bold text-ink-primary">Laporan Terbaru Memerlukan Tindakan</h3>
             <p className="text-xs text-ink-secondary">Pengaduan kerusakan lingkungan terkini dari aplikasi warga</p>
           </div>
           <Link
             href="/laporan"
             prefetch={true}
-            className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1"
+            className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1 shrink-0"
           >
             <span>Lihat Semua Laporan</span>
             <ChevronRight size={14} />
@@ -458,7 +597,7 @@ export default function DashboardPage() {
         <div className="overflow-x-auto">
           {filteredReports.length === 0 ? (
             <div className="p-8 text-center">
-              <p className="text-xs text-ink-muted mb-3">Tidak ada laporan yang sesuai dengan filter wilayah ini.</p>
+              <p className="text-xs text-ink-muted mb-3">Tidak ada laporan yang sesuai dengan filter ini.</p>
               <button
                 type="button"
                 onClick={resetFilters}
@@ -468,7 +607,7 @@ export default function DashboardPage() {
               </button>
             </div>
           ) : (
-            <table className="w-full text-left text-xs">
+            <table className="w-full min-w-[700px] text-left text-xs">
               <thead className="bg-slate-50 border-b border-surface-border text-ink-muted font-bold text-[11px] uppercase tracking-wider">
                 <tr>
                   <th className="py-3 px-4">Kode Tiket</th>

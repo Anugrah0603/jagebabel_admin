@@ -1,10 +1,11 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import { Sidebar } from '@/components/Sidebar';
 import { TopHeader } from '@/components/TopHeader';
 import { AdminNotificationToast } from '@/components/AdminNotificationToast';
+import { syncAdminWebPush } from '@/lib/webPush';
 
 export default function AdminLayout({
   children,
@@ -12,8 +13,14 @@ export default function AdminLayout({
   children: React.ReactNode;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isAuthChecking, setIsAuthChecking] = useState(true);
+
+  useEffect(() => {
+    setIsMobileMenuOpen(false);
+  }, [pathname]);
 
   useEffect(() => {
     // Wajib login: jika tidak ada sesi admin valid, arahkan ke /login
@@ -36,6 +43,7 @@ export default function AdminLayout({
         return;
       }
       setIsAuthChecking(false);
+      void syncAdminWebPush(false);
     }
   }, [router]);
 
@@ -51,27 +59,32 @@ export default function AdminLayout({
   }
 
   return (
-    <div className="min-h-screen bg-surface-bg flex">
-      {/* Collapsible Sidebar */}
+    <div className="min-h-screen bg-surface-bg flex overflow-x-hidden">
+      {/* Responsive Sidebar (Desktop Collapsible + Mobile/Tablet Drawer) */}
       <Sidebar 
         isCollapsed={isSidebarCollapsed} 
-        onToggle={() => setIsSidebarCollapsed(!isSidebarCollapsed)} 
+        onToggle={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+        isMobileOpen={isMobileMenuOpen}
+        onCloseMobile={() => setIsMobileMenuOpen(false)}
       />
 
       {/* Main Container */}
       <div 
-        className={`flex-1 flex flex-col transition-all duration-300 ease-in-out ${
-          isSidebarCollapsed ? 'ml-[76px]' : 'ml-[260px]'
+        className={`flex-1 min-w-0 flex flex-col transition-all duration-300 ease-in-out ml-0 ${
+          isSidebarCollapsed ? 'lg:ml-[76px]' : 'lg:ml-[260px]'
         }`}
       >
         {/* Top Header */}
-        <TopHeader isSidebarCollapsed={isSidebarCollapsed} />
+        <TopHeader
+          isSidebarCollapsed={isSidebarCollapsed}
+          onOpenMobileMenu={() => setIsMobileMenuOpen(true)}
+        />
 
         {/* Live Floating Notification Window */}
         <AdminNotificationToast />
 
         {/* Content Workspace */}
-        <main className="flex-1 mt-16 p-6 sm:p-8 max-w-[1440px] w-full mx-auto">
+        <main className="flex-1 min-w-0 mt-16 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto">
           {children}
         </main>
       </div>

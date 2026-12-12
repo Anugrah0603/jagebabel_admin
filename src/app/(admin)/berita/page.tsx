@@ -126,8 +126,8 @@ export default function BeritaPage() {
       )}
 
       {/* Filter Toolbar */}
-      <div className="card-civic p-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3 flex-1 min-w-[240px] max-w-md">
+      <div className="card-civic p-3.5 sm:p-4 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-3 flex-1 min-w-0 sm:min-w-[240px] sm:max-w-md w-full">
           <div className="relative w-full">
             <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
@@ -140,11 +140,11 @@ export default function BeritaPage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           <select
             value={selectedCat}
             onChange={(e) => setSelectedCat(e.target.value)}
-            className="h-9 px-3 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent cursor-pointer"
+            className="h-9 flex-1 sm:flex-none px-3 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent cursor-pointer"
           >
             <option value="all">Semua Kategori</option>
             <option value="Berita">Berita</option>
@@ -156,7 +156,7 @@ export default function BeritaPage() {
           <select
             value={selectedStatus}
             onChange={(e) => setSelectedStatus(e.target.value)}
-            className="h-9 px-3 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent cursor-pointer"
+            className="h-9 flex-1 sm:flex-none px-3 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent cursor-pointer"
           >
             <option value="all">Semua Status</option>
             <option value="published">Terbit (Published)</option>
@@ -321,7 +321,7 @@ export default function BeritaPage() {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-ink-primary mb-1">
                     Kategori Konten

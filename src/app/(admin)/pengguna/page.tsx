@@ -132,8 +132,8 @@ export default function PenggunaPage() {
       )}
 
       {/* Filter Toolbar */}
-      <div className="card-civic p-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3 flex-1 min-w-[240px] max-w-md">
+      <div className="card-civic p-3.5 sm:p-4 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-3 flex-1 min-w-0 sm:min-w-[240px] sm:max-w-md w-full">
           <div className="relative w-full">
             <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
@@ -146,11 +146,11 @@ export default function PenggunaPage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 w-full sm:w-auto">
           <select
             value={selectedRole}
             onChange={(e) => setSelectedRole(e.target.value)}
-            className="h-9 px-3 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent cursor-pointer"
+            className="h-9 w-full sm:w-auto px-3 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent cursor-pointer"
           >
             <option value="all">Semua Peran ({profiles.length})</option>
             <option value="admin">Administrator DLH</option>
@@ -162,7 +162,7 @@ export default function PenggunaPage() {
       {/* Users Table */}
       <div className="card-civic overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table className="w-full min-w-[680px] text-left text-xs">
             <thead className="bg-slate-50 border-b border-surface-border text-ink-muted font-bold text-[11px] uppercase tracking-wider">
               <tr>
                 <th className="py-3 px-4">Pengguna &amp; Profil</th>
@@ -277,17 +277,17 @@ export default function PenggunaPage() {
               </div>
 
               <div className="space-y-3 text-xs mb-6">
-                <div className="flex items-center justify-between py-1 border-b border-surface-border/60">
-                  <span className="text-ink-muted">Domisili Wilayah:</span>
-                  <span className="font-semibold text-ink-primary">{selectedProfile.domicile || 'Bangka Belitung'}</span>
+                <div className="flex items-start justify-between gap-3 py-1 border-b border-surface-border/60">
+                  <span className="text-ink-muted shrink-0">Domisili Wilayah:</span>
+                  <span className="font-semibold text-ink-primary text-right break-words">{selectedProfile.domicile || 'Bangka Belitung'}</span>
                 </div>
-                <div className="flex items-center justify-between py-1 border-b border-surface-border/60">
-                  <span className="text-ink-muted">Nomor WhatsApp:</span>
-                  <span className="font-mono font-semibold text-ink-primary">{selectedProfile.phone || '-'}</span>
+                <div className="flex items-start justify-between gap-3 py-1 border-b border-surface-border/60">
+                  <span className="text-ink-muted shrink-0">Nomor WhatsApp:</span>
+                  <span className="font-mono font-semibold text-ink-primary text-right break-all">{selectedProfile.phone || '-'}</span>
                 </div>
-                <div className="flex items-center justify-between py-1 border-b border-surface-border/60">
-                  <span className="text-ink-muted">Terdaftar Sejak:</span>
-                  <span className="text-ink-primary">
+                <div className="flex items-start justify-between gap-3 py-1 border-b border-surface-border/60">
+                  <span className="text-ink-muted shrink-0">Terdaftar Sejak:</span>
+                  <span className="text-ink-primary text-right">
                     {new Date(selectedProfile.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
                   </span>
                 </div>

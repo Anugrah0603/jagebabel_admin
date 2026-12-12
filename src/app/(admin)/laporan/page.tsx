@@ -202,7 +202,7 @@ export default function LaporanPage() {
                   className="bg-white rounded-xl border border-indigo-100 hover:border-indigo-300 p-4 flex flex-col justify-between gap-3 shadow-subtle transition-all"
                 >
                   <div className="space-y-2">
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-mono text-[10.5px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-100">
                         {task.report_code}
                       </span>
@@ -271,9 +271,11 @@ export default function LaporanPage() {
               className="w-full h-9 px-3 rounded-btn border border-surface-border bg-slate-50 text-xs font-medium text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent cursor-pointer"
             >
               <option value="all">Semua Kategori (9)</option>
-              {Object.entries(CATEGORY_CONFIG).map(([key, cfg]) => (
-                <option key={key} value={key}>{cfg.label}</option>
-              ))}
+              {Object.entries(CATEGORY_CONFIG)
+                .filter(([key]) => key !== 'lahan')
+                .map(([key, cfg]) => (
+                  <option key={key} value={key}>{cfg.label}</option>
+                ))}
             </select>
           </div>
 
@@ -309,12 +311,12 @@ export default function LaporanPage() {
 
         {/* Status Count Chips */}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-surface-border/60">
-          <div className="flex items-center gap-1.5 overflow-x-auto text-xs">
-            <span className="text-ink-secondary text-[11px] font-semibold mr-1">Status Cepat:</span>
+          <div className="flex items-center gap-1.5 overflow-x-auto max-w-full pb-0.5 text-xs">
+            <span className="text-ink-secondary text-[11px] font-semibold mr-1 whitespace-nowrap shrink-0">Status Cepat:</span>
             <button
               type="button"
               onClick={() => { setSelectedStatus('all'); setCurrentPage(1); }}
-              className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors ${
+              className={`px-2.5 py-1 rounded-md text-[11px] font-semibold whitespace-nowrap shrink-0 transition-colors ${
                 selectedStatus === 'all' ? 'bg-primary text-white' : 'bg-slate-100 text-ink-secondary hover:text-ink-primary'
               }`}
             >
@@ -323,7 +325,7 @@ export default function LaporanPage() {
             <button
               type="button"
               onClick={() => { setSelectedStatus('belum_ditangani'); setCurrentPage(1); }}
-              className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors ${
+              className={`px-2.5 py-1 rounded-md text-[11px] font-semibold whitespace-nowrap shrink-0 transition-colors ${
                 selectedStatus === 'belum_ditangani' ? 'bg-red-600 text-white' : 'bg-red-50 text-red-600 hover:bg-red-100'
               }`}
             >
@@ -332,7 +334,7 @@ export default function LaporanPage() {
             <button
               type="button"
               onClick={() => { setSelectedStatus('sedang_ditangani'); setCurrentPage(1); }}
-              className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors ${
+              className={`px-2.5 py-1 rounded-md text-[11px] font-semibold whitespace-nowrap shrink-0 transition-colors ${
                 selectedStatus === 'sedang_ditangani' ? 'bg-[#0284C7] text-white' : 'bg-blue-50 text-[#0284C7] hover:bg-blue-100'
               }`}
             >
@@ -341,7 +343,7 @@ export default function LaporanPage() {
             <button
               type="button"
               onClick={() => { setSelectedStatus('sudah_ditangani'); setCurrentPage(1); }}
-              className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors ${
+              className={`px-2.5 py-1 rounded-md text-[11px] font-semibold whitespace-nowrap shrink-0 transition-colors ${
                 selectedStatus === 'sudah_ditangani' ? 'bg-primary text-white' : 'bg-primary-soft text-primary hover:bg-blue-100'
               }`}
             >
@@ -488,7 +490,7 @@ export default function LaporanPage() {
 
         {/* Pagination Footer */}
         {filteredReports.length > 0 && (
-          <div className="p-4 border-t border-surface-border flex items-center justify-between text-xs text-ink-secondary">
+          <div className="p-4 border-t border-surface-border flex flex-wrap items-center justify-between gap-2 text-xs text-ink-secondary">
             <span>
               Menampilkan {Math.min(filteredReports.length, (currentPage - 1) * pageSize + 1)} - {Math.min(filteredReports.length, currentPage * pageSize)} dari {filteredReports.length} laporan aktif
             </span>

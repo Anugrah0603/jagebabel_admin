@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -12,25 +12,48 @@ import {
   Users,
   Settings,
   LogOut,
-  PanelLeftClose
+  PanelLeftClose,
+  X,
 } from 'lucide-react';
 import { ConfirmDialog } from './ConfirmDialog';
 import { BrandLogo } from './BrandLogo';
 import { createClient } from '@/lib/supabase/client';
+import { useAppStore } from '@/lib/store';
+import { unregisterAdminWebPush } from '@/lib/webPush';
 
 interface SidebarProps {
   isCollapsed: boolean;
   onToggle: () => void;
+  isMobileOpen: boolean;
+  onCloseMobile: () => void;
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggle }) => {
+export const Sidebar: React.FC<SidebarProps> = ({
+  isCollapsed,
+  onToggle,
+  isMobileOpen,
+  onCloseMobile,
+}) => {
   const pathname = usePathname();
   const router = useRouter();
+  const store = useAppStore();
+  const activeReports = store.getReports(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
+
+  // Badge dinamis 100% dari database (jumlah laporan berstatus Menunggu / belum_ditangani)
+  const pendingCount = useMemo(
+    () => activeReports.filter((r) => r.status === 'belum_ditangani').length,
+    [activeReports]
+  );
 
   const navItems = [
     { label: 'Dashboard', href: '/', icon: LayoutDashboard },
-    { label: 'Manajemen Laporan', href: '/laporan', icon: FileText, badge: '2' },
+    {
+      label: 'Manajemen Laporan',
+      href: '/laporan',
+      icon: FileText,
+      badge: pendingCount > 0 ? String(pendingCount > 99 ? '99+' : pendingCount) : undefined,
+    },
     { label: 'Peta Monitoring', href: '/peta', icon: Map },
     { label: 'Program Donasi', href: '/donasi', icon: HeartHandshake },
     { label: 'Berita', href: '/berita', icon: Newspaper },
@@ -39,6 +62,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggle }) => {
   ];
 
   const handleLogout = async () => {
+    await unregisterAdminWebPush();
     try {
       const supabase = createClient();
       await supabase.auth.signOut();
@@ -49,29 +73,54 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggle }) => {
       localStorage.removeItem('jgb_admin_session');
     }
     setShowLogoutModal(false);
+    onCloseMobile();
     router.replace('/login');
   };
 
+  // Pada drawer mobile/tablet selalu tampilkan mode penuh (tidak collapsed)
+  const effectiveCollapsed = isCollapsed && !isMobileOpen;
+
   return (
     <>
+      {/* Backdrop overlay khusus mobile/tablet (<lg) */}
+      {isMobileOpen && (
+        <div
+          onClick={onCloseMobile}
+          aria-hidden="true"
+          className="fixed inset-0 z-40 bg-slate-900/45 lg:hidden transition-opacity"
+        />
+      )}
+
       <aside
-        className={`fixed top-0 left-0 bottom-0 z-40 bg-white border-r border-surface-border flex flex-col transition-all duration-300 ease-in-out select-none overflow-hidden ${isCollapsed ? 'w-[76px]' : 'w-[260px]'
-          }`}
+        className={`fixed top-0 left-0 bottom-0 z-50 lg:z-40 bg-white border-r border-surface-border flex flex-col transition-all duration-300 ease-in-out select-none overflow-hidden ${
+          isMobileOpen ? 'translate-x-0 w-[268px] shadow-2xl' : '-translate-x-full lg:translate-x-0'
+        } ${effectiveCollapsed ? 'lg:w-[76px]' : 'lg:w-[260px]'}`}
       >
         {/* Sidebar Header */}
-        <div className={`h-16 border-b border-surface-border flex items-center shrink-0 ${isCollapsed ? 'px-2 justify-center' : 'px-4 justify-between'
-          }`}>
-          {!isCollapsed ? (
+        <div
+          className={`h-16 border-b border-surface-border flex items-center shrink-0 ${
+            effectiveCollapsed ? 'px-2 justify-center' : 'px-4 justify-between'
+          }`}
+        >
+          {!effectiveCollapsed ? (
             <>
               <BrandLogo size={36} subtitle="ADMIN PORTAL" />
               <button
                 type="button"
                 onClick={onToggle}
-                className="p-1.5 rounded-lg text-ink-secondary hover:text-primary hover:bg-surface-bg transition-colors shrink-0 cursor-pointer"
+                className="hidden lg:inline-flex p-1.5 rounded-lg text-ink-secondary hover:text-primary hover:bg-surface-bg transition-colors shrink-0 cursor-pointer"
                 title="Sembunyikan Menu"
                 aria-label="Sembunyikan Menu"
               >
                 <PanelLeftClose size={18} />
+              </button>
+              <button
+                type="button"
+                onClick={onCloseMobile}
+                className="lg:hidden w-9 h-9 rounded-lg flex items-center justify-center text-ink-secondary hover:text-ink-primary hover:bg-slate-100 transition-colors shrink-0"
+                aria-label="Tutup Menu"
+              >
+                <X size={18} />
               </button>
             </>
           ) : (
@@ -94,7 +143,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggle }) => {
                   style={{ width: 34, height: 34 }}
                 />
 
-                {/* Collapsed Tooltip on hover */}
                 <div className="absolute left-full ml-3 px-2.5 py-1.5 bg-slate-900 text-white text-[11px] font-medium rounded-md whitespace-nowrap shadow-dropdown opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50">
                   Buka Menu
                 </div>
@@ -104,8 +152,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggle }) => {
         </div>
 
         {/* Sidebar Nav Items */}
-        <div className={`flex-1 overflow-y-auto overflow-x-hidden py-4 space-y-1.5 ${isCollapsed ? 'px-2' : 'px-3'
-          }`}>
+        <div
+          className={`flex-1 overflow-y-auto overflow-x-hidden py-4 space-y-1.5 ${
+            effectiveCollapsed ? 'px-2' : 'px-3'
+          }`}
+        >
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href));
@@ -115,11 +166,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggle }) => {
                 key={item.href}
                 href={item.href}
                 prefetch={true}
-                className={`group relative flex items-center gap-3 px-3 py-2.5 rounded-btn transition-colors text-xs font-semibold ${isActive
-                  ? 'bg-primary-soft text-primary font-bold'
-                  : 'text-ink-secondary hover:text-ink-primary hover:bg-slate-50'
-                  } ${isCollapsed ? 'justify-center' : ''}`}
-                title={isCollapsed ? item.label : undefined}
+                onClick={onCloseMobile}
+                className={`group relative flex items-center gap-3 px-3 py-2.5 rounded-btn transition-colors text-xs font-semibold ${
+                  isActive
+                    ? 'bg-primary-soft text-primary font-bold'
+                    : 'text-ink-secondary hover:text-ink-primary hover:bg-slate-50'
+                } ${effectiveCollapsed ? 'justify-center' : ''}`}
+                title={effectiveCollapsed ? item.label : undefined}
                 aria-current={isActive ? 'page' : undefined}
               >
                 {isActive && (
@@ -127,19 +180,18 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggle }) => {
                 )}
                 <Icon size={19} className={`shrink-0 ${isActive ? 'text-primary' : 'text-slate-400 group-hover:text-ink-primary'}`} />
 
-                {!isCollapsed && (
+                {!effectiveCollapsed && (
                   <div className="flex items-center justify-between flex-1 truncate">
                     <span className="truncate">{item.label}</span>
                     {item.badge && (
-                      <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-600 border border-red-200">
+                      <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-600 border border-red-200 tabular-nums">
                         {item.badge}
                       </span>
                     )}
                   </div>
                 )}
 
-                {/* Collapsed Tooltip */}
-                {isCollapsed && (
+                {effectiveCollapsed && (
                   <div className="absolute left-full ml-3 px-2.5 py-1.5 bg-slate-900 text-white text-[11px] font-medium rounded-md whitespace-nowrap shadow-dropdown opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50">
                     {item.label}
                   </div>
@@ -154,14 +206,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggle }) => {
           <button
             type="button"
             onClick={() => setShowLogoutModal(true)}
-            className={`w-full group relative flex items-center gap-3 py-2.5 rounded-card text-xs font-semibold text-[#DC2626] hover:bg-red-50 transition-colors ${isCollapsed ? 'justify-center px-0' : 'px-3'
-              }`}
-            title={isCollapsed ? 'Keluar' : undefined}
+            className={`w-full group relative flex items-center gap-3 py-2.5 rounded-card text-xs font-semibold text-[#DC2626] hover:bg-red-50 transition-colors ${
+              effectiveCollapsed ? 'justify-center px-0' : 'px-3'
+            }`}
+            title={effectiveCollapsed ? 'Keluar' : undefined}
           >
             <LogOut size={18} className="shrink-0 text-[#DC2626]" />
-            {!isCollapsed && <span className="truncate">Keluar</span>}
+            {!effectiveCollapsed && <span className="truncate">Keluar</span>}
 
-            {isCollapsed && (
+            {effectiveCollapsed && (
               <div className="absolute left-full ml-3 px-2.5 py-1.5 bg-slate-900 text-white text-[11px] font-medium rounded-md whitespace-nowrap shadow-dropdown opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50">
                 Keluar
               </div>

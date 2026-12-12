@@ -109,12 +109,26 @@ export default function DonasiPage() {
         setCampTitle('Aksi Restorasi: ' + rep.title);
         setCampRegion(normalizeRegion(rep.region));
         setCampLocation(rep.location);
+        if (Number.isFinite(Number(rep.latitude)) && Number(rep.latitude) !== 0) {
+          setCampLat(Number(rep.latitude));
+        }
+        if (Number.isFinite(Number(rep.longitude)) && Number(rep.longitude) !== 0) {
+          setCampLng(Number(rep.longitude));
+        }
         setCampCover(rep.photo_url || '/assets/donasi_foto_1.png');
         setCampDesc(`Program restorasi dan aksi pemulihan lingkungan bersama warga dan relawan menindaklanjuti laporan #${rep.report_code}: "${rep.description}".`);
         setShowCreateModal(true);
       }
     }
   }, [searchParams, allReports]);
+
+  const formatCompactRupiah = (amount: number) => {
+    const val = Number(amount || 0);
+    if (val >= 1_000_000_000) return `Rp ${(val / 1_000_000_000).toFixed(1).replace(/\.0$/, '')} M`;
+    if (val >= 1_000_000) return `Rp ${(val / 1_000_000).toFixed(1).replace(/\.0$/, '')} Jt`;
+    if (val >= 1_000) return `Rp ${Math.round(val / 1_000).toLocaleString('id-ID')} Rb`;
+    return `Rp ${val.toLocaleString('id-ID')}`;
+  };
 
   // Statistics
   const totalPrograms = campaigns.length;
@@ -270,7 +284,7 @@ export default function DonasiPage() {
             <div>
               <span className="text-[11px] font-bold text-primary uppercase tracking-wider">Total Dana Terkumpul</span>
               <div className="text-2xl font-extrabold text-ink-primary mt-1 tabular-nums">
-                Rp {(totalCollected / 1000000).toFixed(0)} Jt
+                {formatCompactRupiah(totalCollected)}
               </div>
               <span className="text-[11px] text-primary font-semibold mt-1 block">Dari donatur publik warga</span>
             </div>
@@ -295,8 +309,8 @@ export default function DonasiPage() {
       </div>
 
       {/* Filter & Search Toolbar */}
-      <div className="card-civic p-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3 flex-1 min-w-[240px] max-w-md">
+      <div className="card-civic p-3.5 sm:p-4 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-3 flex-1 min-w-0 sm:min-w-[240px] sm:max-w-md w-full">
           <div className="relative w-full">
             <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
@@ -309,11 +323,11 @@ export default function DonasiPage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           <select
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
-            className="h-9 px-3 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent cursor-pointer"
+            className="h-9 flex-1 sm:flex-none px-3 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent cursor-pointer"
           >
             <option value="all">Semua Kategori</option>
             <option value="Mangrove">Mangrove</option>
@@ -326,9 +340,9 @@ export default function DonasiPage() {
           <select
             value={selectedRegion}
             onChange={(e) => setSelectedRegion(e.target.value)}
-            className="h-9 px-3 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent cursor-pointer"
+            className="h-9 flex-1 sm:flex-none px-3 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent cursor-pointer"
           >
-            <option value="all">Semua Wilayah ({filteredCampaigns.length})</option>
+            <option value="all">Semua Wilayah ({campaigns.length})</option>
             {REGIONS.map(r => (
               <option key={r} value={r}>{r}</option>
             ))}
@@ -438,12 +452,12 @@ export default function DonasiPage() {
 
                   {/* Progress Bar & Target */}
                   <div className="pt-2 border-t border-surface-border/60">
-                    <div className="flex items-baseline justify-between text-xs mb-1.5">
+                    <div className="flex flex-wrap items-baseline justify-between gap-1 text-xs mb-1.5">
                       <span className="font-extrabold text-ink-primary text-sm tabular-nums">
                         Rp {camp.collected_amount.toLocaleString('id-ID')}
                       </span>
-                      <span className="text-[11px] text-ink-muted">
-                        Target: Rp {(camp.target_amount / 1000000).toFixed(0)} Jt
+                      <span className="text-[11px] text-ink-muted tabular-nums">
+                        Target: {formatCompactRupiah(camp.target_amount)}
                       </span>
                     </div>
                     
@@ -595,7 +609,7 @@ export default function DonasiPage() {
                 />
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-ink-primary mb-1">
                     Kategori
@@ -644,7 +658,7 @@ export default function DonasiPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-ink-primary mb-1">
                     Wilayah Kab / Kota
@@ -757,7 +771,7 @@ export default function DonasiPage() {
                   Catat Penyaluran Dana Baru (Transparansi Publik)
                 </span>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-[11px] font-semibold text-ink-secondary mb-1">Tanggal</label>
                     <input
@@ -824,8 +838,8 @@ export default function DonasiPage() {
                 ) : (
                   <div className="space-y-2">
                     {activeCampaignForLogs.transparency_logs.map(log => (
-                      <div key={log.id} className="p-3 rounded-lg border border-surface-border bg-white flex items-center justify-between text-xs">
-                        <div className="flex items-center gap-3">
+                      <div key={log.id} className="p-3 rounded-lg border border-surface-border bg-white flex flex-wrap items-center justify-between gap-3 text-xs">
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
                           <img 
                             src={log.proof_url} 
                             alt="" 

@@ -340,8 +340,8 @@ export default function LaporanDetailPage() {
           >
             <ArrowLeft size={16} />
           </Link>
-          <div>
-            <div className="flex items-center gap-2">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="font-mono text-xs font-bold text-primary bg-primary-soft px-2 py-0.5 rounded border border-blue-200 tabular-nums">
                 {report.report_code}
               </span>
@@ -513,7 +513,7 @@ export default function LaporanDetailPage() {
               </div>
 
               {/* Tabs: Before, After 1, After 2 */}
-              <div className="flex items-center gap-1 bg-white p-1 rounded-md border border-surface-border">
+              <div className="flex items-center gap-1 bg-white p-1 rounded-md border border-surface-border overflow-x-auto max-w-full">
                 <button
                   type="button"
                   onClick={() => setPhotoTab('before')}
@@ -588,7 +588,7 @@ export default function LaporanDetailPage() {
             </div>
 
             {/* Photo thumbnails strip */}
-            <div className="p-3 bg-slate-50 border-t border-surface-border flex items-center gap-3">
+            <div className="p-3 bg-slate-50 border-t border-surface-border flex flex-wrap items-center gap-3">
               <div 
                 onClick={() => setPhotoTab('before')}
                 className={`cursor-pointer rounded-lg overflow-hidden border-2 w-16 h-12 relative ${
@@ -649,7 +649,7 @@ export default function LaporanDetailPage() {
                 </span>
               </div>
 
-              <div className="text-[11px] text-ink-muted ml-auto">
+              <div className="text-[11px] text-ink-muted sm:ml-auto w-full sm:w-auto">
                 Maksimal 2 foto bukti pemulihan tersambung ke Supabase Storage.
               </div>
             </div>

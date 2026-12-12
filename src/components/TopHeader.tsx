@@ -15,19 +15,31 @@ import {
   CheckCheck,
   Radio,
   Send,
+  Menu,
+  CheckCircle2,
 } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
 import { getCurrentAdminSession } from '@/lib/donationUtils';
+import { createClient } from '@/lib/supabase/client';
+import { syncAdminWebPush, unregisterAdminWebPush } from '@/lib/webPush';
+import {
+  cleanNotifTitle,
+  cleanNotifMessage,
+  formatNotifRelativeTime,
+  resolveNotifHref,
+  getNotifBadgeLabel,
+} from '@/lib/notificationFormat';
 import { NotificationItem } from '@/types';
 import { ConfirmDialog } from './ConfirmDialog';
 
 interface TopHeaderProps {
   isSidebarCollapsed: boolean;
+  onOpenMobileMenu: () => void;
 }
 
 type NotifFilter = 'all' | 'report_disposition' | 'new_report' | 'report_support' | 'new_donation';
 
-export const TopHeader: React.FC<TopHeaderProps> = ({ isSidebarCollapsed }) => {
+export const TopHeader: React.FC<TopHeaderProps> = ({ isSidebarCollapsed, onOpenMobileMenu }) => {
   const pathname = usePathname();
   const router = useRouter();
   const store = useAppStore();
@@ -77,35 +89,37 @@ export const TopHeader: React.FC<TopHeaderProps> = ({ isSidebarCollapsed }) => {
   }, []);
 
   const requestBrowserNotification = async () => {
-    if (typeof window === 'undefined' || !('Notification' in window)) return;
-    try {
-      const perm = await Notification.requestPermission();
-      setBrowserNotifPerm(perm);
-    } catch {
-      // Ignore
-    }
+    const res = await syncAdminWebPush(true);
+    setBrowserNotifPerm(res.permission);
   };
 
   const getPageTitle = () => {
     if (pathname === '/') return 'Ringkasan Dashboard';
     if (pathname.startsWith('/laporan/')) return 'Detail & Moderasi Laporan';
     if (pathname.startsWith('/laporan')) return 'Manajemen Laporan Warga';
-    if (pathname.startsWith('/peta')) return 'Peta Monitoring Spasial Babel';
-    if (pathname.startsWith('/donasi/')) return 'Detail & Pratinjau Donasi';
+    if (pathname.startsWith('/peta')) return 'Peta Monitoring Spasial';
+    if (pathname.startsWith('/donasi/')) return 'Detail Program Donasi';
     if (pathname.startsWith('/donasi')) return 'Program Donasi Restorasi';
-    if (pathname.startsWith('/berita/')) return 'Detail & Pratinjau Berita';
+    if (pathname.startsWith('/berita/')) return 'Detail Warta Babel';
     if (pathname.startsWith('/berita')) return 'Manajemen Berita & Edukasi';
-    if (pathname.startsWith('/pengguna')) return 'Manajemen Pengguna & Relawan';
+    if (pathname.startsWith('/pengguna')) return 'Manajemen Pengguna';
     if (pathname.startsWith('/pengaturan')) return 'Pengaturan Sistem DLH';
     return 'JageBabel Admin';
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    await unregisterAdminWebPush();
+    try {
+      const supabase = createClient();
+      await supabase.auth.signOut();
+    } catch {
+      // Ignore
+    }
     if (typeof window !== 'undefined') {
       localStorage.removeItem('jgb_admin_session');
     }
     setShowLogoutModal(false);
-    router.push('/login');
+    router.replace('/login');
   };
 
   const filteredNotifs = notifications.filter((n) => {
@@ -117,67 +131,66 @@ export const TopHeader: React.FC<TopHeaderProps> = ({ isSidebarCollapsed }) => {
     switch (type) {
       case 'report_disposition':
         return (
-          <div className="w-8 h-8 rounded-lg bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
-            <Send size={15} />
+          <div className="w-8 h-8 rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
+            <Send size={14} />
           </div>
         );
       case 'new_report':
         return (
-          <div className="w-8 h-8 rounded-lg bg-red-50 border border-red-100 text-red-600 flex items-center justify-center shrink-0">
-            <FileWarning size={15} />
+          <div className="w-8 h-8 rounded-xl bg-red-50 border border-red-100 text-red-600 flex items-center justify-center shrink-0">
+            <FileWarning size={14} />
           </div>
         );
       case 'report_support':
         return (
-          <div className="w-8 h-8 rounded-lg bg-sky-50 border border-sky-100 text-sky-600 flex items-center justify-center shrink-0">
-            <ThumbsUp size={15} />
+          <div className="w-8 h-8 rounded-xl bg-sky-50 border border-sky-100 text-sky-600 flex items-center justify-center shrink-0">
+            <ThumbsUp size={14} />
           </div>
         );
       case 'new_donation':
       case 'donasi':
         return (
-          <div className="w-8 h-8 rounded-lg bg-blue-50 border border-blue-100 text-[#0076F8] flex items-center justify-center shrink-0">
-            <HeartHandshake size={15} />
+          <div className="w-8 h-8 rounded-xl bg-blue-50 border border-blue-100 text-[#0076F8] flex items-center justify-center shrink-0">
+            <HeartHandshake size={14} />
           </div>
         );
       default:
         return (
-          <div className="w-8 h-8 rounded-lg bg-slate-100 border border-slate-200 text-slate-600 flex items-center justify-center shrink-0">
-            <Bell size={15} />
+          <div className="w-8 h-8 rounded-xl bg-slate-100 border border-slate-200 text-slate-600 flex items-center justify-center shrink-0">
+            <Bell size={14} />
           </div>
         );
     }
   };
 
-  const formatTimeAgo = (iso: string) => {
-    const diffMs = Date.now() - new Date(iso).getTime();
-    const mins = Math.floor(diffMs / 60000);
-    if (mins < 1) return 'Baru saja';
-    if (mins < 60) return `${mins} mnt lalu`;
-    const hrs = Math.floor(mins / 60);
-    if (hrs < 24) return `${hrs} jam lalu`;
-    return new Date(iso).toLocaleDateString('id-ID', { day: '2-digit', month: 'short' });
-  };
-
   return (
     <>
       <header
-        className={`fixed top-0 right-0 z-30 h-16 bg-white/95 backdrop-blur-sm border-b border-surface-border transition-all duration-300 ease-in-out flex items-center justify-between px-6 ${
-          isSidebarCollapsed ? 'left-[76px]' : 'left-[260px]'
+        className={`fixed top-0 right-0 left-0 z-30 h-16 bg-white/95 border-b border-surface-border transition-all duration-300 ease-in-out flex items-center justify-between gap-2 px-3 sm:px-5 lg:px-6 ${
+          isSidebarCollapsed ? 'lg:left-[76px]' : 'lg:left-[260px]'
         }`}
       >
-        {/* Dynamic Breadcrumb / Page Title */}
-        <div className="flex items-center gap-2.5">
-          <h1 className="text-sm font-bold text-ink-primary tracking-tight">
+        {/* Left: Hamburger (Mobile/Tablet) + Dynamic Page Title */}
+        <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
+          <button
+            type="button"
+            onClick={onOpenMobileMenu}
+            aria-label="Buka navigasi menu"
+            className="lg:hidden w-10 h-10 -ml-1 rounded-xl flex items-center justify-center text-ink-secondary hover:text-primary hover:bg-slate-100 transition-colors shrink-0"
+          >
+            <Menu size={20} />
+          </button>
+
+          <h1 className="text-sm font-bold text-ink-primary tracking-tight truncate">
             {getPageTitle()}
           </h1>
-          <span className="text-[11px] text-ink-muted">|</span>
-          <span className="text-[11px] text-ink-secondary hidden sm:inline">
-            DLH Provinsi Kepulauan Bangka Belitung
+          <span className="text-[11px] text-ink-muted hidden md:inline shrink-0">|</span>
+          <span className="text-[11px] text-ink-secondary hidden md:inline truncate max-w-[220px]">
+            {adminSession.name}
           </span>
           <span
             title={`Supabase Realtime: ${realtimeStatus}`}
-            className={`hidden md:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+            className={`hidden xl:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold border shrink-0 ${
               realtimeStatus === 'connected'
                 ? 'bg-sky-50 text-[#0076F8] border-sky-200'
                 : 'bg-amber-50 text-amber-700 border-amber-200'
@@ -189,63 +202,74 @@ export const TopHeader: React.FC<TopHeaderProps> = ({ isSidebarCollapsed }) => {
         </div>
 
         {/* Right Section: Notifications & Profile */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
           {/* Notification Bell */}
           <div className="relative" ref={notifRef}>
             <button
               type="button"
-              onClick={() => setShowNotifMenu(!showNotifMenu)}
-              className="relative p-2 rounded-xl text-ink-secondary hover:text-primary hover:bg-slate-50 transition-colors"
+              onClick={() => {
+                setShowNotifMenu(!showNotifMenu);
+                setShowProfileMenu(false);
+              }}
+              className="relative w-10 h-10 rounded-xl flex items-center justify-center text-ink-secondary hover:text-primary hover:bg-slate-50 transition-colors"
               title="Notifikasi Laporan, Dukungan & Donasi"
               aria-label="Buka pusat notifikasi"
             >
               {unreadCount > 0 ? <BellRing size={19} className="text-primary" /> : <Bell size={19} />}
               {unreadCount > 0 && (
-                <span className="absolute top-0.5 right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white tabular-nums">
+                <span className="absolute top-1 right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-red-600 text-white text-[9.5px] font-bold flex items-center justify-center ring-2 ring-white tabular-nums">
                   {unreadCount > 99 ? '99+' : unreadCount}
                 </span>
               )}
             </button>
 
-            {/* Enhanced Notification Center Dropdown */}
+            {/* Redesigned Compact & Responsive Notification Popover */}
             {showNotifMenu && (
-              <div className="absolute right-0 mt-2 w-[380px] max-w-[calc(100vw-2rem)] bg-white rounded-2xl shadow-[0_18px_40px_-12px_rgba(15,23,42,0.2)] border border-surface-border overflow-hidden z-50 animate-notif-slide">
-                <div className="px-4 py-3 bg-slate-50/70 border-b border-surface-border flex items-center justify-between">
-                  <div>
-                    <h2 className="text-xs font-bold text-ink-primary">Pusat Notifikasi Live</h2>
-                    <p className="text-[10.5px] text-ink-muted">
-                      {unreadCount > 0 ? `${unreadCount} belum dibaca` : 'Semua sudah terbaca'}
+              <div className="fixed inset-x-3 top-[68px] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[372px] bg-white rounded-2xl shadow-[0_18px_40px_-12px_rgba(15,23,42,0.22)] border border-surface-border overflow-hidden z-50 animate-notif-slide">
+                <div className="px-4 py-3 bg-slate-50/80 border-b border-surface-border flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <h2 className="text-xs font-bold text-ink-primary">Notifikasi</h2>
+                    <p className="text-[10.5px] text-ink-muted truncate">
+                      {unreadCount > 0 ? `${unreadCount} belum dibaca` : 'Semua sudah dibaca'}
                     </p>
                   </div>
-                  {unreadCount > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => store.markAllNotificationsAsRead()}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 text-[11px] font-semibold text-primary hover:bg-blue-100 transition-colors"
-                    >
-                      <CheckCheck size={13} />
-                      <span>Baca Semua</span>
-                    </button>
-                  )}
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {browserNotifPerm === 'granted' && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 text-[10px] font-semibold text-primary border border-blue-100">
+                        <CheckCircle2 size={11} />
+                        Push Aktif
+                      </span>
+                    )}
+                    {unreadCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => store.markAllNotificationsAsRead()}
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-blue-50 text-[11px] font-semibold text-primary hover:bg-blue-100 transition-colors"
+                      >
+                        <CheckCheck size={13} />
+                        <span>Baca</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
 
-                {/* Browser Push Opt-In Banner */}
+                {/* Background Web Push Opt-In */}
                 {browserNotifPerm === 'default' && (
-                  <div className="px-4 py-2 bg-sky-50/80 border-b border-sky-100 flex items-center justify-between gap-2">
-                    <span className="text-[10.5px] text-sky-900">
-                      Aktifkan notifikasi desktop saat tab admin tertutup?
+                  <div className="px-3.5 py-2 bg-sky-50 border-b border-sky-100 flex items-center justify-between gap-2">
+                    <span className="text-[11px] text-sky-900 leading-snug">
+                      Aktifkan push agar notif tetap masuk saat tab ditutup.
                     </span>
                     <button
                       type="button"
                       onClick={requestBrowserNotification}
-                      className="px-2.5 py-1 rounded-md bg-[#0076F8] text-white text-[10.5px] font-semibold hover:bg-[#005EC4] shrink-0"
+                      className="px-2.5 py-1 rounded-lg bg-[#0076F8] text-white text-[10.5px] font-bold hover:bg-[#005EC4] shrink-0"
                     >
                       Aktifkan
                     </button>
                   </div>
                 )}
 
-                {/* Category Filter Pills */}
+                {/* Compact Category Filter Pills */}
                 <div className="px-3 py-2 border-b border-surface-border flex items-center gap-1.5 overflow-x-auto">
                   {(
                     [
@@ -262,7 +286,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({ isSidebarCollapsed }) => {
                         key={tab.id}
                         type="button"
                         onClick={() => setNotifFilter(tab.id)}
-                        className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 ${
                           active
                             ? 'bg-[#0076F8] text-white'
                             : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
@@ -274,14 +298,14 @@ export const TopHeader: React.FC<TopHeaderProps> = ({ isSidebarCollapsed }) => {
                   })}
                 </div>
 
-                {/* Notification List */}
-                <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
+                {/* Clean Scannable Notification List */}
+                <div className="max-h-[60vh] sm:max-h-80 overflow-y-auto divide-y divide-slate-100">
                   {filteredNotifs.length === 0 ? (
                     <div className="py-10 px-4 text-center">
-                      <Bell size={22} className="mx-auto text-slate-300 mb-2" />
-                      <p className="text-xs font-semibold text-ink-secondary">Belum ada notifikasi</p>
+                      <Bell size={20} className="mx-auto text-slate-300 mb-2" />
+                      <p className="text-xs font-semibold text-ink-secondary">Tidak ada notifikasi</p>
                       <p className="text-[11px] text-ink-muted mt-0.5">
-                        Laporan, dukungan warga, dan donasi baru akan muncul real-time di sini.
+                        Pembaruan real-time untuk akun Anda muncul di sini.
                       </p>
                     </div>
                   ) : (
@@ -291,37 +315,36 @@ export const TopHeader: React.FC<TopHeaderProps> = ({ isSidebarCollapsed }) => {
                         onClick={() => {
                           store.markNotificationAsRead(n.id);
                           setShowNotifMenu(false);
-                          if (n.report_id) {
-                            router.push(`/laporan/${n.report_id}`);
-                          } else if (n.campaign_id) {
-                            router.push(`/donasi/${n.campaign_id}`);
-                          } else if (n.type === 'new_donation' || n.type === 'donasi') {
-                            router.push('/donasi');
-                          } else if (n.news_id) {
-                            router.push(`/berita/${n.news_id}`);
-                          } else if (n.type === 'news') {
-                            router.push('/berita');
-                          }
+                          router.push(resolveNotifHref(n));
                         }}
-                        className={`p-3 flex items-start gap-3 cursor-pointer transition-colors hover:bg-slate-50 ${
-                          n.is_read ? 'bg-white' : 'bg-blue-50/40'
+                        className={`px-3.5 py-2.5 flex items-start gap-2.5 cursor-pointer transition-colors hover:bg-slate-50 ${
+                          n.is_read ? 'bg-white' : 'bg-blue-50/45'
                         }`}
                       >
                         {renderNotifIcon(n.type)}
                         <div className="flex-1 min-w-0">
-                          <div className="flex items-start justify-between gap-2">
-                            <span className={`text-xs leading-snug line-clamp-1 ${n.is_read ? 'font-semibold text-ink-primary' : 'font-bold text-[#0B1F44]'}`}>
-                              {n.title}
+                          <div className="flex items-center justify-between gap-2">
+                            <span
+                              className={`text-[12px] leading-tight truncate ${
+                                n.is_read ? 'font-semibold text-ink-primary' : 'font-bold text-[#0B1F44]'
+                              }`}
+                            >
+                              {cleanNotifTitle(n.title, 38)}
                             </span>
-                            {!n.is_read && (
-                              <span className="w-2 h-2 rounded-full bg-[#0076F8] shrink-0 mt-1" />
-                            )}
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <span className="text-[10px] text-ink-muted tabular-nums">
+                                {formatNotifRelativeTime(n.created_at)}
+                              </span>
+                              {!n.is_read && (
+                                <span className="w-1.5 h-1.5 rounded-full bg-[#0076F8]" />
+                              )}
+                            </div>
                           </div>
-                          <p className="text-[11px] text-ink-secondary leading-relaxed line-clamp-2 mt-0.5">
-                            {n.message}
+                          <p className="text-[11px] text-ink-secondary leading-snug line-clamp-2 mt-0.5">
+                            {cleanNotifMessage(n.message, 86)}
                           </p>
-                          <span className="text-[10px] text-ink-muted mt-1 block">
-                            {formatTimeAgo(n.created_at)}
+                          <span className="inline-block mt-1 text-[9.5px] font-semibold uppercase tracking-wide text-slate-400">
+                            {getNotifBadgeLabel(n.type)}
                           </span>
                         </div>
                       </div>
@@ -336,28 +359,31 @@ export const TopHeader: React.FC<TopHeaderProps> = ({ isSidebarCollapsed }) => {
           <div className="relative" ref={profileRef}>
             <button
               type="button"
-              onClick={() => setShowProfileMenu(!showProfileMenu)}
-              className="flex items-center gap-2.5 p-1.5 pl-2 rounded-xl hover:bg-slate-50 transition-colors border border-transparent hover:border-surface-border"
+              onClick={() => {
+                setShowProfileMenu(!showProfileMenu);
+                setShowNotifMenu(false);
+              }}
+              className="flex items-center gap-2 p-1 sm:p-1.5 sm:pl-2 rounded-xl hover:bg-slate-50 transition-colors border border-transparent hover:border-surface-border"
             >
               <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-[#0076F8] to-[#02D0F8] flex items-center justify-center text-white text-xs font-bold ring-2 ring-blue-100 shrink-0">
                 {adminInitials}
               </div>
               <div className="hidden sm:flex flex-col text-left">
-                <span className="text-xs font-bold text-ink-primary truncate max-w-[175px]">
+                <span className="text-xs font-bold text-ink-primary truncate max-w-[155px]">
                   {adminSession.name}
                 </span>
                 <span className="text-[10px] font-semibold text-primary">
                   {adminSession.adminLevel === 'provinsi' ? 'Super Admin Provinsi' : 'Admin DLH Kab/Kota'}
                 </span>
               </div>
-              <ChevronDown size={14} className="text-ink-muted" />
+              <ChevronDown size={14} className="text-ink-muted hidden sm:block" />
             </button>
 
             {/* Profile Dropdown Menu */}
             {showProfileMenu && (
-              <div className="absolute right-0 mt-2 w-64 bg-white rounded-card shadow-dropdown border border-surface-border p-2 z-50 animate-scaleUp">
+              <div className="absolute right-0 mt-2 w-64 max-w-[calc(100vw-1.5rem)] bg-white rounded-card shadow-dropdown border border-surface-border p-2 z-50 animate-scaleUp">
                 <div className="px-3 py-2 border-b border-surface-border mb-1">
-                  <div className="text-xs font-bold text-ink-primary">{adminSession.name}</div>
+                  <div className="text-xs font-bold text-ink-primary truncate">{adminSession.name}</div>
                   <div className="text-[11px] text-ink-muted truncate">{adminSession.email}</div>
                   <span className={`inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-bold ${
                     adminSession.adminLevel === 'provinsi'

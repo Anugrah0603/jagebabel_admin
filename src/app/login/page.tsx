@@ -76,7 +76,7 @@ export default function LoginPage() {
       <div className="pointer-events-none absolute -top-40 -right-40 w-[480px] h-[480px] rounded-full bg-gradient-to-br from-[#02D0F8]/20 to-[#0076F8]/10 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-48 -left-40 w-[480px] h-[480px] rounded-full bg-gradient-to-tr from-[#0076F8]/10 to-[#02D0F8]/15 blur-3xl" />
 
-      <div className="relative w-full max-w-md bg-white rounded-[24px] p-8 shadow-card border border-surface-border">
+      <div className="relative w-full max-w-md bg-white rounded-[24px] p-5 sm:p-8 shadow-card border border-surface-border">
         {/* Logo & Header */}
         <div className="flex flex-col items-center text-center mb-8">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -122,6 +122,7 @@ export default function LoginPage() {
                 onChange={(e) => setEmail(e.target.value)}
                 className="w-full h-11 pl-10 pr-3 rounded-btn border border-surface-border bg-blue-50/40 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer"
               >
+                <option value="">-- Pilih Akun Instansi DLH --</option>
                 {OFFICIAL_DLH_ACCOUNTS.map((acc) => (
                   <option key={acc.id} value={acc.email}>
                     {acc.adminLevel === 'provinsi' ? '★ [PROVINSI] ' : '• [KAB/KOTA] '}
@@ -186,7 +187,7 @@ export default function LoginPage() {
         {/* Footer info */}
         <div className="mt-8 pt-4 border-t border-surface-border text-center">
           <p className="text-[11px] text-ink-muted">
-            Kepulauan Bangka Belitung &copy; 2026 Dinas Lingkungan Hidup
+            Kepulauan Bangka Belitung &copy; {new Date().getFullYear()} Dinas Lingkungan Hidup
           </p>
         </div>
       </div>

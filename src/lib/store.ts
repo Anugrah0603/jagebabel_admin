@@ -224,6 +224,62 @@ class AppStore {
     } catch {}
   }
 
+  private shouldAdminReceiveNotification(row: any, currentAdmin: ReturnType<typeof getCurrentAdminSession>): boolean {
+    if (!currentAdmin || !currentAdmin.id) return false;
+    const isAdminTarget =
+      row.target_role === 'admin' ||
+      row.type === 'new_report' ||
+      row.type === 'new_donation' ||
+      row.type === 'report_support' ||
+      row.type === 'report_disposition';
+    if (!isAdminTarget) return false;
+
+    // DLH Provinsi melihat semua notifikasi admin se-Provinsi
+    if (currentAdmin.adminLevel === 'provinsi') return true;
+
+    // Notifikasi bertarget user_id spesifik: hanya diterima pemilik akun target
+    if (row.user_id) {
+      return String(row.user_id) === String(currentAdmin.id);
+    }
+
+    // Notifikasi wilayah (tanpa user_id): cocokkan wilayah metadata dengan domisili DLH Kab/Kota
+    const metaRegion = row.metadata?.region ? normalizeRegion(String(row.metadata.region)) : '';
+    const adminRegion = currentAdmin.domicile ? normalizeRegion(currentAdmin.domicile) : '';
+    if (metaRegion && adminRegion) {
+      return metaRegion === adminRegion;
+    }
+    return true;
+  }
+
+  private dispatchEdgePush(record: Record<string, unknown>) {
+    try {
+      void this.supabase.functions.invoke('send-push-notification', {
+        body: { record },
+      });
+    } catch {
+      // Ignore if Edge Function not deployed yet
+    }
+  }
+
+  public pushForegroundNotification(item: NotificationItem) {
+    const currentAdmin = getCurrentAdminSession();
+    if (!this.shouldAdminReceiveNotification(item, currentAdmin)) return;
+    if (this.notifications.some((n) => n.id === item.id)) return;
+
+    const dedupeKey =
+      item.type === 'new_report' && item.report_id
+        ? `new_report:${item.report_id}`
+        : item.type === 'new_donation' && item.campaign_id
+        ? `new_donation:${item.campaign_id}:${Number(item.metadata?.amount || 0)}`
+        : `notif:${item.type}:${item.title}:${item.message}`;
+
+    if (this.isDuplicateNotif(dedupeKey)) return;
+
+    this.notifications = [item, ...this.notifications].slice(0, 50);
+    this.emitLiveNotification(item);
+    this.saveToStorage();
+  }
+
   private async fetchNotifications() {
     if (this.loadingNotifications) return;
     this.loadingNotifications = true;
@@ -239,12 +295,7 @@ class AppStore {
 
       if (!error && Array.isArray(data)) {
         const mapped: NotificationItem[] = data
-          .filter((row: any) => {
-            if (row.type === 'report_disposition' && row.user_id) {
-              return currentAdmin.adminLevel === 'provinsi' || row.user_id === currentAdmin.id;
-            }
-            return true;
-          })
+          .filter((row: any) => this.shouldAdminReceiveNotification(row, currentAdmin))
           .map((row: any) => {
             const idStr = String(row.id);
             return {
@@ -392,13 +443,19 @@ class AppStore {
               const newReport = this.mapRawReport(payload.new);
               if (!this.reports.some(r => r.id === newReport.id)) {
                 this.reports = [newReport, ...this.reports];
+                const currentAdmin = getCurrentAdminSession();
+                const inScope = this.shouldAdminReceiveNotification(
+                  { target_role: 'admin', type: 'new_report', metadata: { region: newReport.region } },
+                  currentAdmin
+                );
                 const dedupeKey = `new_report:${newReport.id}`;
-                if (!this.isDuplicateNotif(dedupeKey)) {
+                if (inScope && !this.isDuplicateNotif(dedupeKey)) {
                   this.addNotification({
                     title: `Laporan Baru #${newReport.report_code}`,
-                    message: `${newReport.reporter_name || 'Warga'} melaporkan "${newReport.title}" di ${newReport.location}`,
+                    message: `${newReport.title.slice(0, 52)} · ${newReport.region}`,
                     type: 'new_report',
                     report_id: newReport.id,
+                    metadata: { region: newReport.region, report_code: newReport.report_code },
                     is_read: false
                   }, true);
                 }
@@ -415,14 +472,19 @@ class AppStore {
                 : [updated, ...this.reports];
 
               if (nextLikes > prevLikes) {
+                const currentAdmin = getCurrentAdminSession();
+                const inScope = this.shouldAdminReceiveNotification(
+                  { target_role: 'admin', type: 'report_support', metadata: { region: updated.region } },
+                  currentAdmin
+                );
                 const dedupeKey = `support:${updated.id}:${nextLikes}`;
-                if (!this.isDuplicateNotif(dedupeKey)) {
+                if (inScope && !this.isDuplicateNotif(dedupeKey)) {
                   this.addNotification({
-                    title: `Dukungan Baru Laporan #${updated.report_code}`,
-                    message: `Laporan "${updated.title}" kini mendapat ${nextLikes} dukungan warga.`,
+                    title: `Dukungan #${updated.report_code}`,
+                    message: `${nextLikes} dukungan warga · ${updated.title.slice(0, 48)}`,
                     type: 'report_support',
                     report_id: updated.id,
-                    metadata: { likes_count: nextLikes },
+                    metadata: { likes_count: nextLikes, region: updated.region },
                     is_read: false
                   }, true);
                 }
@@ -447,15 +509,20 @@ class AppStore {
             const campaignId = String(raw.campaign_id || '');
             const donorName = raw.donor_name || 'Warga Babel';
             const matchedCamp = this.campaigns.find(c => c.id === campaignId);
+            const currentAdmin = getCurrentAdminSession();
+            const inScope = this.shouldAdminReceiveNotification(
+              { target_role: 'admin', type: 'new_donation', metadata: { region: matchedCamp?.region || '' } },
+              currentAdmin
+            );
             const dedupeKey = `new_donation:${campaignId}:${amount}`;
 
-            if (!this.isDuplicateNotif(dedupeKey)) {
+            if (inScope && !this.isDuplicateNotif(dedupeKey)) {
               this.addNotification({
-                title: `Donasi Masuk ${formatRupiah(amount)}`,
-                message: `${donorName} berdonasi untuk "${matchedCamp?.title || campaignId}" via ${raw.payment_method || 'QRIS'}.`,
+                title: `Donasi ${formatRupiah(amount)}`,
+                message: `${donorName} · ${(matchedCamp?.title || campaignId).slice(0, 48)}`,
                 type: 'new_donation',
                 campaign_id: campaignId,
-                metadata: { amount, campaign_id: campaignId },
+                metadata: { amount, campaign_id: campaignId, region: matchedCamp?.region || '' },
                 is_read: false
               }, true);
             }
@@ -520,20 +587,7 @@ class AppStore {
           (payload) => {
             const row = payload.new as any;
             const currentAdmin = getCurrentAdminSession();
-            const isForAdmin =
-              row.target_role === 'admin' ||
-              row.type === 'new_report' ||
-              row.type === 'new_donation' ||
-              row.type === 'report_support' ||
-              row.type === 'report_disposition';
-            if (!isForAdmin) return;
-
-            // Jika notifikasi disposisi khusus ditujukan ke admin kota lain, abaikan untuk admin selain target & Provinsi
-            if (row.type === 'report_disposition' && row.user_id) {
-              if (currentAdmin.adminLevel !== 'provinsi' && row.user_id !== currentAdmin.id) {
-                return;
-              }
-            }
+            if (!this.shouldAdminReceiveNotification(row, currentAdmin)) return;
 
             const id = String(row.id);
             if (this.notifications.some(n => n.id === id)) return;
@@ -690,25 +744,34 @@ class AppStore {
         const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
         if (uuidRegex.test(nextAssignedAdminId)) {
           const dispMsg = updates.disposition_note?.trim()
-            ? `[Instruksi ${currentAdmin.name}] ${updates.disposition_note.trim()}`
-            : `${currentAdmin.name} menugaskan unit Anda menangani laporan "${updatedReport.title}" di ${updatedReport.location}.`;
+            ? updates.disposition_note.trim().slice(0, 96)
+            : `${updatedReport.title.slice(0, 52)} · ${updatedReport.region}`;
 
-          const { error: dispErr } = await this.supabase.from('notifications').insert({
+          const dispPayload = {
             user_id: nextAssignedAdminId,
             target_role: 'admin',
             report_id: updatedReport.id,
             type: 'report_disposition',
-            title: `Disposisi Tugas #${updatedReport.report_code} (${updatedReport.assigned_to || 'Unit Pelaksana'})`,
+            title: `Disposisi #${updatedReport.report_code}`,
             message: dispMsg,
             metadata: {
               assigned_by: currentAdmin.name,
               assigned_to: updatedReport.assigned_to,
               report_code: updatedReport.report_code,
+              region: updatedReport.region,
             },
             is_read: false
-          });
+          };
+
+          const { data: insertedDisp, error: dispErr } = await this.supabase
+            .from('notifications')
+            .insert(dispPayload)
+            .select()
+            .maybeSingle();
           if (dispErr) {
             console.error('[AppStore] Gagal kirim notifikasi disposisi:', dispErr);
+          } else {
+            this.dispatchEdgePush(insertedDisp || dispPayload);
           }
         }
       }
@@ -725,14 +788,14 @@ class AppStore {
           const statusLabel = currentStatus === 'sudah_ditangani'
             ? 'Selesai Dipulihkan'
             : currentStatus === 'sedang_ditangani'
-            ? 'Sedang Ditangani Lapangan'
-            : 'Dalam Pemeriksaan';
+            ? 'Sedang Ditangani'
+            : 'Diverifikasi';
 
           const notifType = currentStatus === 'sudah_ditangani' ? 'selesai' : 'proses';
-          const notifTitle = `Laporan #${updatedReport.report_code}: ${stageName}`;
-          const notifMessage = `Status laporan Anda saat ini "${statusLabel}" (Tahap ${stageNum}: ${stageName}). ${stageConfig?.defaultDesc || 'Petugas terus menindaklanjuti laporan di lapangan.'}`;
+          const notifTitle = `#${updatedReport.report_code} · ${statusLabel}`;
+          const notifMessage = `Tahap ${stageNum}/4 (${stageName}) · ${updatedReport.title.slice(0, 50)}`;
 
-          const { error: notifErr } = await this.supabase.from('notifications').insert({
+          const citizenPayload = {
             user_id: citizenUserId,
             target_role: 'citizen',
             report_id: updatedReport.id,
@@ -740,22 +803,18 @@ class AppStore {
             title: notifTitle,
             message: notifMessage,
             is_read: false
-          });
+          };
+
+          const { data: insertedCit, error: notifErr } = await this.supabase
+            .from('notifications')
+            .insert(citizenPayload)
+            .select()
+            .maybeSingle();
           if (notifErr) {
             console.error('[AppStore] Gagal insert notifications ke Supabase:', notifErr);
+          } else {
+            this.dispatchEdgePush(insertedCit || citizenPayload);
           }
-
-          // Kirim FCM Push via Edge Function (agar perangkat background/tertutup juga menerima)
-          void this.supabase.functions.invoke('send-push-notification', {
-            body: {
-              user_id: citizenUserId,
-              target_role: 'citizen',
-              type: notifType,
-              title: notifTitle,
-              message: notifMessage,
-              report_id: updatedReport.id,
-            },
-          }).catch(() => {});
         }
       }
     } catch (err) {
@@ -1027,7 +1086,7 @@ class AppStore {
         category: article.category || 'Berita',
         status: article.status || 'draft',
         cover_url: article.cover_url || '/assets/cover_detik1.png',
-        author_id: admin.id || 'usr-admin-01',
+        author_id: admin.id || '',
         author_name: article.author_name || admin.name,
         views_count: 0,
         published_at: article.status === 'published' ? new Date().toISOString() : null,

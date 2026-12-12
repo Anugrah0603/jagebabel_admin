@@ -195,13 +195,13 @@ export default function PetaPage() {
   }, []);
 
   return (
-    <div className="relative w-full h-[calc(100vh-104px)] rounded-card overflow-hidden border border-surface-border shadow-subtle flex flex-col">
+    <div className="relative w-full h-[calc(100dvh-100px)] sm:h-[calc(100dvh-116px)] lg:h-[calc(100dvh-128px)] min-h-[520px] rounded-card overflow-hidden border border-surface-border shadow-subtle flex flex-col">
       
       {/* Top Floating Control Bar */}
-      <div className="absolute top-4 left-4 right-4 z-20 flex flex-wrap items-center justify-between gap-3 bg-white/95 p-3 rounded-card border border-surface-border shadow-card">
+      <div className="absolute top-2.5 left-2.5 right-2.5 sm:top-4 sm:left-4 sm:right-4 z-20 flex flex-wrap items-center justify-between gap-2 sm:gap-3 bg-white/95 p-2.5 sm:p-3 rounded-card border border-surface-border shadow-card">
         
         {/* Search */}
-        <div className="relative flex-1 min-w-[220px] max-w-sm">
+        <div className="relative flex-1 min-w-[160px] sm:min-w-[210px] max-w-sm">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
@@ -213,24 +213,26 @@ export default function PetaPage() {
         </div>
 
         {/* Filters (Kategori disembunyikan saat mode Rute aktif agar fokus ke rute) */}
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto max-w-full pb-0.5 sm:pb-0 sm:flex-wrap">
           {!isRouteMode && (
             <select
               value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value)}
-              className="h-9 px-2.5 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent cursor-pointer"
+              className="h-9 px-2.5 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent cursor-pointer shrink-0"
             >
               <option value="all">Semua Kategori</option>
-              {Object.entries(CATEGORY_CONFIG).map(([k, cfg]) => (
-                <option key={k} value={k}>{cfg.label}</option>
-              ))}
+              {Object.entries(CATEGORY_CONFIG)
+                .filter(([k]) => k !== 'lahan')
+                .map(([k, cfg]) => (
+                  <option key={k} value={k}>{cfg.label}</option>
+                ))}
             </select>
           )}
 
           <select
             value={selectedStatus}
             onChange={(e) => setSelectedStatus(e.target.value)}
-            className="h-9 px-2.5 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent cursor-pointer"
+            className="h-9 px-2.5 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent cursor-pointer shrink-0"
           >
             <option value="all">Semua Status</option>
             <option value="belum_ditangani">Menunggu</option>
@@ -241,7 +243,7 @@ export default function PetaPage() {
           <select
             value={selectedRegion}
             onChange={(e) => setSelectedRegion(e.target.value)}
-            className="h-9 px-2.5 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent cursor-pointer"
+            className="h-9 px-2.5 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent cursor-pointer shrink-0"
           >
             <option value="all">7 Wilayah Babel</option>
             {REGIONS.map(r => (
@@ -253,7 +255,7 @@ export default function PetaPage() {
             <button
               type="button"
               onClick={resetFilters}
-              className="p-2 rounded-btn bg-slate-100 hover:bg-slate-200 text-ink-secondary"
+              className="p-2 rounded-btn bg-slate-100 hover:bg-slate-200 text-ink-secondary shrink-0"
               title="Reset Filter"
             >
               <RotateCcw size={14} />
@@ -264,10 +266,11 @@ export default function PetaPage() {
           <button
             type="button"
             onClick={() => setShowLegendModal(true)}
-            className="h-9 px-3 rounded-btn bg-primary/10 hover:bg-primary/20 text-primary text-xs font-bold flex items-center gap-1.5 transition-colors border border-primary/20"
+            className="h-9 px-2.5 sm:px-3 rounded-btn bg-primary/10 hover:bg-primary/20 text-primary text-xs font-bold flex items-center gap-1.5 transition-colors border border-primary/20 whitespace-nowrap shrink-0"
           >
             <Info size={14} />
-            <span>Legenda Peta</span>
+            <span className="hidden sm:inline">Legenda Peta</span>
+            <span className="sm:hidden">Legenda</span>
           </button>
         </div>
 
@@ -289,9 +292,9 @@ export default function PetaPage() {
         />
       </div>
 
-      {/* Slide-in Detail / Route Side Panel (Right) */}
+      {/* Slide-in Detail / Route Panel (Bottom Sheet di Mobile, Side Panel di Desktop/Tablet) */}
       {selectedReport && (
-        <div className="absolute top-[88px] right-4 bottom-4 w-80 sm:w-96 z-30 bg-white rounded-card border border-surface-border shadow-dropdown p-5 flex flex-col justify-between overflow-y-auto animate-slideInRight">
+        <div className="absolute inset-x-2.5 bottom-2.5 max-h-[60%] md:inset-x-auto md:top-[84px] md:right-4 md:bottom-4 md:max-h-none md:w-80 lg:w-96 z-30 bg-white rounded-card border border-surface-border shadow-dropdown p-4 sm:p-5 flex flex-col justify-between overflow-y-auto animate-slideInRight">
           {isRouteMode ? (
             <div className="flex flex-col h-full justify-between">
               <div>

@@ -301,7 +301,9 @@ export default function PengaturanPage() {
               />
               <span>{realtimeStatus === 'connected' ? 'Terhubung Live' : 'Menghubungkan...'}</span>
             </div>
-            <p className="text-[10px] text-ink-muted mt-1 font-mono">niyqeqfatjdgnbfepkzp</p>
+            <p className="text-[10px] text-ink-muted mt-1 font-mono truncate">
+              {(process.env.NEXT_PUBLIC_SUPABASE_URL || '').replace(/^https?:\/\//, '').split('.')[0] || 'supabase'}
+            </p>
           </div>
 
           <div className="p-3.5 rounded-xl bg-slate-50 border border-surface-border">
@@ -315,7 +317,7 @@ export default function PengaturanPage() {
             <div className="font-mono text-[11px] font-bold text-ink-primary truncate">
               {adminId || '-'}
             </div>
-            <p className="text-[10px] text-ink-muted mt-1">{adminEmail}</p>
+            <p className="text-[10px] text-ink-muted mt-1 truncate break-all">{adminEmail}</p>
           </div>
         </div>
       </div>

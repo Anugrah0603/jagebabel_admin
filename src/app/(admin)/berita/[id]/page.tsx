@@ -79,16 +79,16 @@ export default function BeritaDetailPage() {
     <div className="space-y-6">
       {/* Top Action Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 min-w-0 flex-1">
           <Link
             href="/berita"
-            className="w-9 h-9 rounded-xl bg-white border border-surface-border flex items-center justify-center text-ink-secondary hover:text-primary hover:border-blue-200 transition-colors"
+            className="w-9 h-9 rounded-xl bg-white border border-surface-border flex items-center justify-center text-ink-secondary hover:text-primary hover:border-blue-200 transition-colors shrink-0"
             title="Kembali ke Daftar Berita"
           >
             <ArrowLeft size={16} />
           </Link>
-          <div>
-            <div className="flex items-center gap-2">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 text-primary text-[10.5px] font-bold border border-blue-100">
                 <Smartphone size={11} />
                 Pratinjau Warta di Aplikasi
@@ -151,7 +151,7 @@ export default function BeritaDetailPage() {
               }}
             />
             <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-black/20" />
-            <div className="absolute top-4 left-4 flex items-center gap-2">
+            <div className="absolute top-4 left-4 flex flex-wrap items-center gap-2">
               <span className="px-3 py-1 rounded-lg text-[11px] font-bold bg-white/95 text-primary shadow-sm">
                 {article.category}
               </span>
@@ -167,7 +167,7 @@ export default function BeritaDetailPage() {
             </div>
           </div>
 
-          <div className="p-6 sm:p-8 space-y-5">
+          <div className="p-4 sm:p-8 space-y-5">
             <h1 className="text-xl sm:text-2xl font-extrabold text-ink-primary leading-snug">
               {article.title}
             </h1>

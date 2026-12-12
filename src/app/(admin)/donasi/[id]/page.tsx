@@ -248,15 +248,15 @@ export default function DonasiDetailPage() {
     <div className="space-y-6">
       {/* Top Action Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 min-w-0 flex-1">
           <Link
             href="/donasi"
-            className="w-9 h-9 rounded-xl bg-white border border-surface-border flex items-center justify-center text-ink-secondary hover:text-primary hover:border-blue-200 transition-colors"
+            className="w-9 h-9 rounded-xl bg-white border border-surface-border flex items-center justify-center text-ink-secondary hover:text-primary hover:border-blue-200 transition-colors shrink-0"
             title="Kembali ke Daftar Donasi"
           >
             <ArrowLeft size={16} />
           </Link>
-          <div>
+          <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 text-primary text-[10.5px] font-bold border border-blue-100">
                 <Smartphone size={11} />
@@ -341,8 +341,8 @@ export default function DonasiDetailPage() {
                 )}
               </div>
 
-              <div className="absolute bottom-4 left-5 right-5 text-white">
-                <h1 className="text-xl sm:text-2xl font-extrabold leading-snug">
+              <div className="absolute bottom-3 left-4 right-4 sm:bottom-4 sm:left-5 sm:right-5 text-white">
+                <h1 className="text-lg sm:text-2xl font-extrabold leading-snug line-clamp-2">
                   {campaign.title}
                 </h1>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-2 text-xs text-slate-200">
@@ -359,7 +359,7 @@ export default function DonasiDetailPage() {
             </div>
 
             {/* Real Funding Progress Block */}
-            <div className="p-6 space-y-5">
+            <div className="p-4 sm:p-6 space-y-5">
               <div className="p-4 rounded-2xl bg-slate-50 border border-surface-border">
                 <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2">
                   <div>
@@ -387,7 +387,7 @@ export default function DonasiDetailPage() {
                   />
                 </div>
 
-                <div className="grid grid-cols-3 gap-3 mt-4 pt-3 border-t border-slate-200/70">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4 pt-3 border-t border-slate-200/70">
                   <div>
                     <span className="text-[10.5px] text-ink-muted block">Tercapai</span>
                     <span className="text-sm font-extrabold text-primary tabular-nums">
@@ -462,7 +462,7 @@ export default function DonasiDetailPage() {
 
               {/* Linked Report Callout */}
               {linkedReport && (
-                <div className="p-4 rounded-xl bg-blue-50/70 border border-blue-200 flex items-center justify-between gap-3">
+                <div className="p-4 rounded-xl bg-blue-50/70 border border-blue-200 flex flex-wrap items-center justify-between gap-3">
                   <div className="min-w-0">
                     <span className="text-[10.5px] font-bold uppercase tracking-wider text-primary block">
                       Sasaran Laporan Warga #{linkedReport.report_code}
