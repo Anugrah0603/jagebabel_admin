@@ -213,6 +213,8 @@ const FullMap = memo(function FullMap({
     const map = mapRef.current;
     if (map) {
       map.setStyle(buildJageBabelMapStyle(next));
+      const targetPitch = next === 'jalan2d' ? 0 : next === 'medan3d' ? 48 : 24;
+      map.easeTo({ pitch: targetPitch, duration: 450, essential: true });
     }
   };
 
@@ -396,7 +398,7 @@ const FullMap = memo(function FullMap({
         if (map.isStyleLoaded()) {
           applySource();
         } else {
-          map.once('load', applySource);
+          map.once('style.load', applySource);
         }
       } catch {
         if (!cancelled) {
@@ -410,7 +412,7 @@ const FullMap = memo(function FullMap({
       cancelled = true;
       if (routeAnimFrameRef.current) cancelAnimationFrame(routeAnimFrameRef.current);
     };
-  }, [selectedReport, isRouteMode, userCoords]);
+  }, [selectedReport, isRouteMode, userCoords, mapStyleMode]);
 
   const showFloatingTools = !selectedReport || isRouteMode;
   const activeRouteMin = routeInfo

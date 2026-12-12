@@ -9,17 +9,20 @@ export function buildJageBabelMapStyle(
     return {
       version: 8,
       sources: {
-        esriStreet: {
+        roadTiles: {
           type: 'raster',
           tiles: [
-            'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+            'https://mt0.google.com/vt/lyrs=m&hl=id&x={x}&y={y}&z={z}',
+            'https://mt1.google.com/vt/lyrs=m&hl=id&x={x}&y={y}&z={z}',
+            'https://mt2.google.com/vt/lyrs=m&hl=id&x={x}&y={y}&z={z}',
+            'https://mt3.google.com/vt/lyrs=m&hl=id&x={x}&y={y}&z={z}',
           ],
           tileSize: 256,
-          maxzoom: 18,
-          attribution: 'Esri World Street Map',
+          maxzoom: 19,
+          attribution: 'Map data © Google',
         },
       },
-      layers: [{ id: 'esri-street', type: 'raster', source: 'esriStreet' }],
+      layers: [{ id: 'road-tiles', type: 'raster', source: 'roadTiles' }],
     };
   }
 
@@ -27,21 +30,39 @@ export function buildJageBabelMapStyle(
     return {
       version: 8,
       sources: {
-        esriTopo: {
+        terrainTiles: {
           type: 'raster',
           tiles: [
-            'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
+            'https://mt0.google.com/vt/lyrs=p&hl=id&x={x}&y={y}&z={z}',
+            'https://mt1.google.com/vt/lyrs=p&hl=id&x={x}&y={y}&z={z}',
+            'https://mt2.google.com/vt/lyrs=p&hl=id&x={x}&y={y}&z={z}',
+            'https://mt3.google.com/vt/lyrs=p&hl=id&x={x}&y={y}&z={z}',
           ],
           tileSize: 256,
-          maxzoom: 18,
-          attribution: 'Esri World Topo Map',
+          maxzoom: 16,
+          attribution: 'Terrain data © Google',
+        },
+        terrainDem: {
+          type: 'raster-dem',
+          tiles: [
+            'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png',
+          ],
+          encoding: 'terrarium',
+          tileSize: 256,
+          maxzoom: 15,
         },
       },
-      layers: [{ id: 'esri-topo', type: 'raster', source: 'esriTopo' }],
+      terrain: {
+        source: 'terrainDem',
+        exaggeration: 1.5,
+      },
+      layers: [{ id: 'terrain-tiles', type: 'raster', source: 'terrainTiles' }],
     };
   }
 
   // Default: Satelit Hybrid HD (sama persis dengan Aplikasi Mobile)
+  // Batasi maxzoom agar MapLibre melakukan overzoom halus dan tidak memunculkan
+  // tile placeholder "Map data not yet available" di area pedesaan/pesisir Babel.
   return {
     version: 8,
     sources: {
@@ -51,7 +72,7 @@ export function buildJageBabelMapStyle(
           'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
         ],
         tileSize: 256,
-        maxzoom: 18,
+        maxzoom: 17,
         attribution: 'Esri World Imagery',
       },
       esriRoads: {
@@ -60,7 +81,7 @@ export function buildJageBabelMapStyle(
           'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',
         ],
         tileSize: 256,
-        maxzoom: 18,
+        maxzoom: 16,
       },
       esriLabels: {
         type: 'raster',
@@ -68,7 +89,7 @@ export function buildJageBabelMapStyle(
           'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
         ],
         tileSize: 256,
-        maxzoom: 18,
+        maxzoom: 16,
       },
     },
     layers: [
