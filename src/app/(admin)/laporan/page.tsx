@@ -46,7 +46,7 @@ export default function LaporanPage() {
       );
       if (!byId && !byName) return false;
       const isAlreadyHandled =
-        r.status === 'sudah_ditangani' || (r.current_stage || 1) > 4;
+        r.status === 'sudah_ditangani' || (r.current_stage || 1) > 2;
       return !isAlreadyHandled;
     });
     return matched.sort(
@@ -208,7 +208,7 @@ export default function LaporanPage() {
                       </span>
                       <div className="flex items-center gap-1.5">
                         <span className="text-[10px] font-bold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded">
-                          Tahap {task.current_stage || 4}/8
+                          Tahap {task.current_stage || 2}/4
                         </span>
                         <StatusBadge status={task.status} />
                       </div>
@@ -454,7 +454,7 @@ export default function LaporanPage() {
                     <td className="py-3.5 px-4 whitespace-nowrap">
                       <StatusBadge status={rep.status} size="sm" />
                       <span className="block text-[10px] text-slate-500 font-medium mt-0.5">
-                        Tahap {rep.current_stage || (rep.status === 'sudah_ditangani' ? 8 : rep.status === 'sedang_ditangani' ? 6 : 1)} dari 8
+                        Tahap {rep.current_stage || (rep.status === 'sudah_ditangani' ? 4 : rep.status === 'sedang_ditangani' ? 3 : 1)} dari 4
                       </span>
                     </td>
 

@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { Report, DonationCampaign, NewsArticle, Profile, NotificationItem, CategoryKey } from '@/types';
-import { normalizeRegion, getSafeImageUrl, REPORT_STAGES } from './constants';
+import { normalizeRegion, getSafeImageUrl, REPORT_STAGES, normalizeStageNumber } from './constants';
 import { getCurrentAdminSession, canManageCampaign, canManageArticle } from './donationUtils';
 import { createClient } from './supabase/client';
 
@@ -81,7 +81,7 @@ class AppStore {
       photo_url: getSafeImageUrl(raw.photo_url, '/assets/laporan_foto_1.png'),
       after_photo_url: raw.after_photo_url ? getSafeImageUrl(raw.after_photo_url) : null,
       after_photo_url_2: raw.after_photo_url_2 ? getSafeImageUrl(raw.after_photo_url_2) : null,
-      current_stage: raw.current_stage || (raw.status === 'sudah_ditangani' ? 8 : raw.status === 'sedang_ditangani' ? 6 : 1)
+      current_stage: normalizeStageNumber(raw.current_stage, raw.status)
     } as Report;
   }
 
@@ -711,7 +711,7 @@ class AppStore {
       if (updatedReport && citizenUserId) {
         const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
         if (uuidRegex.test(citizenUserId)) {
-          const stageNum = updates.current_stage || updatedReport.current_stage || 1;
+          const stageNum = normalizeStageNumber(updates.current_stage || updatedReport.current_stage, updates.status || updatedReport.status);
           const stageConfig = REPORT_STAGES.find(s => s.number === stageNum);
           const stageName = stageConfig?.title || `Tahap ${stageNum}`;
           const currentStatus = updates.status || updatedReport.status;
@@ -723,7 +723,7 @@ class AppStore {
 
           const notifType = currentStatus === 'sudah_ditangani' ? 'selesai' : 'proses';
           const notifTitle = `Laporan #${updatedReport.report_code}: ${stageName}`;
-          const notifMessage = `Status laporan Anda saat ini "${statusLabel}" (Tahap ${stageNum}: ${stageName}). ${updates.admin_notes || updatedReport.admin_notes || 'Petugas terus menindaklanjuti laporan di lapangan.'}`;
+          const notifMessage = `Status laporan Anda saat ini "${statusLabel}" (Tahap ${stageNum}: ${stageName}). ${stageConfig?.defaultDesc || 'Petugas terus menindaklanjuti laporan di lapangan.'}`;
 
           const { error: notifErr } = await this.supabase.from('notifications').insert({
             user_id: citizenUserId,

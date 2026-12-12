@@ -30,7 +30,7 @@ import {
 } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
 import { createClient } from '@/lib/supabase/client';
-import { CATEGORY_CONFIG, STATUS_CONFIG, REPORT_STAGES, getSafeImageUrl } from '@/lib/constants';
+import { CATEGORY_CONFIG, STATUS_CONFIG, REPORT_STAGES, normalizeStageNumber, getSafeImageUrl } from '@/lib/constants';
 import { OFFICIAL_DLH_ACCOUNTS, getCurrentAdminSession } from '@/lib/donationUtils';
 import { StatusKey } from '@/types';
 import { CategoryBadge } from '@/components/CategoryBadge';
@@ -53,7 +53,6 @@ export default function LaporanDetailPage() {
   const [assignedTo, setAssignedTo] = useState('');
   const [assignedAdminId, setAssignedAdminId] = useState('');
   const [dispositionNote, setDispositionNote] = useState('');
-  const [adminNotes, setAdminNotes] = useState('');
 
   const currentAdmin = getCurrentAdminSession();
   const isProvinsiAdmin = currentAdmin.adminLevel === 'provinsi';
@@ -83,11 +82,22 @@ export default function LaporanDetailPage() {
   const realReporterName = reporterProfile?.full_name || report?.reporter_name || '-';
   const realReporterPhone = reporterProfile?.phone || report?.reporter_phone || '-';
   const realReporterEmail = reporterProfile?.email || report?.reporter_email || '-';
+  const realReporterLocation = reporterProfile?.domicile || '-';
 
-  // Gabungkan akun admin dari Supabase profiles + 8 akun resmi DLH (tanpa duplikat)
+  // Gabungkan akun admin dari Supabase profiles + akun resmi DLH, kecualikan akun DLH sendiri / DLH Provinsi
   const adminUnitOptions = React.useMemo(() => {
+    const currentEmailLower = (currentAdmin.email || '').trim().toLowerCase();
+    const currentNameLower = (currentAdmin.name || '').trim().toLowerCase();
     const map = new Map<string, { id: string; name: string; domicile: string; level: string }>();
+
     OFFICIAL_DLH_ACCOUNTS.forEach((acc) => {
+      const isSelf =
+        acc.id === currentAdmin.id ||
+        acc.email.trim().toLowerCase() === currentEmailLower ||
+        acc.name.trim().toLowerCase() === currentNameLower ||
+        (isProvinsiAdmin && acc.adminLevel === 'provinsi');
+      if (isSelf) return;
+
       map.set(acc.id, {
         id: acc.id,
         name: acc.name,
@@ -95,23 +105,35 @@ export default function LaporanDetailPage() {
         level: acc.adminLevel,
       });
     });
+
     dbAdminProfiles.forEach((p) => {
+      const pLevel = p.admin_level || 'kota';
+      const isSelf =
+        p.id === currentAdmin.id ||
+        (p.email || '').trim().toLowerCase() === currentEmailLower ||
+        (p.full_name || '').trim().toLowerCase() === currentNameLower ||
+        (isProvinsiAdmin && pLevel === 'provinsi');
+      if (isSelf) return;
+
       if (!map.has(p.id)) {
         map.set(p.id, {
           id: p.id,
           name: p.full_name,
           domicile: p.domicile,
-          level: p.admin_level || 'kota',
+          level: pLevel,
         });
       }
     });
+
     return Array.from(map.values());
-  }, [dbAdminProfiles]);
+  }, [dbAdminProfiles, currentAdmin.id, currentAdmin.email, currentAdmin.name, isProvinsiAdmin]);
   
   // Dual After Photos (Maksimal 2 Gambar)
   const [afterPhotoUrl, setAfterPhotoUrl] = useState('');
   const [afterPhotoUrl2, setAfterPhotoUrl2] = useState('');
   const [photoTab, setPhotoTab] = useState<'before' | 'after1' | 'after2'>('before');
+  const [isDragging1, setIsDragging1] = useState(false);
+  const [isDragging2, setIsDragging2] = useState(false);
 
   const [saveToast, setSaveToast] = useState('');
   const [validationError, setValidationError] = useState('');
@@ -125,20 +147,16 @@ export default function LaporanDetailPage() {
   useEffect(() => {
     if (report) {
       setCurrentStatus(report.status);
-      const stage = report.current_stage || (
-        report.status === 'sudah_ditangani' ? 8 :
-        report.status === 'sedang_ditangani' ? 6 : 1
-      );
+      const stage = normalizeStageNumber(report.current_stage, report.status);
       setCurrentStage(stage);
       setAssignedTo(report.assigned_to || '');
       setAssignedAdminId(report.assigned_admin_id || '');
       setDispositionNote(report.disposition_note || '');
-      setAdminNotes(report.admin_notes || '');
       setAfterPhotoUrl(report.after_photo_url || '');
       setAfterPhotoUrl2(report.after_photo_url_2 || '');
 
       if (report.after_photo_url || report.after_photo_url_2) {
-        if (report.status === 'sudah_ditangani' || stage === 8) {
+        if (report.status === 'sudah_ditangani' || stage === 4) {
           setPhotoTab('after1');
         }
       }
@@ -170,7 +188,7 @@ export default function LaporanDetailPage() {
     if (stageCfg) {
       setCurrentStatus(stageCfg.statusGroup);
     }
-    if (stageNum === 8 && (afterPhotoUrl || afterPhotoUrl2)) {
+    if (stageNum === 4 && (afterPhotoUrl || afterPhotoUrl2)) {
       setPhotoTab('after1');
     }
   };
@@ -179,11 +197,11 @@ export default function LaporanDetailPage() {
   const handleSelectStatus = (status: StatusKey) => {
     setCurrentStatus(status);
     if (status === 'sudah_ditangani') {
-      setCurrentStage(8);
+      setCurrentStage(4);
       if (afterPhotoUrl || afterPhotoUrl2) setPhotoTab('after1');
-    } else if (status === 'sedang_ditangani' && (currentStage < 4 || currentStage > 7)) {
-      setCurrentStage(6);
-    } else if (status === 'belum_ditangani' && currentStage > 3) {
+    } else if (status === 'sedang_ditangani' && (currentStage < 2 || currentStage > 3)) {
+      setCurrentStage(2);
+    } else if (status === 'belum_ditangani' && currentStage !== 1) {
       setCurrentStage(1);
     }
   };
@@ -193,22 +211,21 @@ export default function LaporanDetailPage() {
     e.preventDefault();
     setValidationError('');
 
-    // MANDATORY VALIDATION: must upload at least 1 after-photo if status is sudah_ditangani or stage 8
-    if ((currentStatus === 'sudah_ditangani' || currentStage === 8) && !afterPhotoUrl.trim() && !afterPhotoUrl2.trim()) {
-      setValidationError('Wajib melampirkan minimal 1 berkas foto bukti hasil penanganan (after-photos) sebelum status laporan ditutup menjadi Selesai.');
+    // MANDATORY VALIDATION: must upload at least 1 after-photo if status is sudah_ditangani or stage 4
+    if ((currentStatus === 'sudah_ditangani' || currentStage === 4) && !afterPhotoUrl.trim() && !afterPhotoUrl2.trim()) {
+      setValidationError('Wajib melampirkan minimal 1 berkas foto bukti hasil perbaikan (after-photos) sebelum status laporan ditutup menjadi Selesai.');
       return;
     }
 
-    const canDispose = isProvinsiAdmin && currentStage >= 4;
+    const canDispose = isProvinsiAdmin && currentStage === 2;
     store.updateReport(report.id, {
       status: currentStatus,
       current_stage: currentStage,
       assigned_to: canDispose ? (assignedTo || null) : (report.assigned_to ?? null),
       assigned_admin_id: canDispose ? (assignedAdminId || null) : (report.assigned_admin_id ?? null),
       disposition_note: canDispose ? (dispositionNote.trim() || null) : (report.disposition_note ?? null),
-      admin_notes: adminNotes,
-      after_photo_url: (currentStatus === 'sudah_ditangani' || currentStage === 8) && afterPhotoUrl.trim() ? afterPhotoUrl : null,
-      after_photo_url_2: (currentStatus === 'sudah_ditangani' || currentStage === 8) && afterPhotoUrl2.trim() ? afterPhotoUrl2 : null,
+      after_photo_url: (currentStatus === 'sudah_ditangani' || currentStage === 4) && afterPhotoUrl.trim() ? afterPhotoUrl : null,
+      after_photo_url_2: (currentStatus === 'sudah_ditangani' || currentStage === 4) && afterPhotoUrl2.trim() ? afterPhotoUrl2 : null,
       updated_at: new Date().toISOString()
     });
 
@@ -220,18 +237,21 @@ export default function LaporanDetailPage() {
     setTimeout(() => setSaveToast(''), 4500);
   };
 
-  // Upload Photo 1
-  const handleUploadAfterPhoto1 = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  // Shared upload helper for both file picker and drag-and-drop
+  const uploadAfterPhotoFile = async (file: File, slot: 1 | 2) => {
+    if (!file.type.startsWith('image/')) {
+      setValidationError('Format berkas tidak didukung. Harap unggah berkas gambar (JPG, PNG, WEBP).');
+      return;
+    }
 
-    setIsUploading1(true);
+    if (slot === 1) setIsUploading1(true);
+    else setIsUploading2(true);
     setValidationError('');
 
     try {
       const fileExt = file.name.split('.').pop() || 'jpg';
       const cleanCode = report.report_code.replace(/[^a-zA-Z0-9]/g, '_');
-      const fileName = `after1_${Date.now()}_${cleanCode}.${fileExt}`;
+      const fileName = `after${slot}_${Date.now()}_${cleanCode}.${fileExt}`;
       const filePath = `reports/${fileName}`;
 
       const { error } = await supabase.storage
@@ -244,67 +264,59 @@ export default function LaporanDetailPage() {
         .from('report-photos')
         .getPublicUrl(filePath);
 
-      setAfterPhotoUrl(publicData.publicUrl);
-      setPhotoTab('after1');
-      setSaveToast('Foto bukti after 1 berhasil diunggah ke Supabase storage!');
+      if (slot === 1) {
+        setAfterPhotoUrl(publicData.publicUrl);
+        setPhotoTab('after1');
+      } else {
+        setAfterPhotoUrl2(publicData.publicUrl);
+        setPhotoTab('after2');
+      }
+      setSaveToast(`Foto bukti after ${slot} berhasil diunggah ke Supabase storage!`);
       setTimeout(() => setSaveToast(''), 3500);
     } catch (err: any) {
-      console.warn('[Upload 1] Fallback ke local data url:', err);
+      console.warn(`[Upload ${slot}] Fallback ke local data url:`, err);
       const reader = new FileReader();
       reader.onload = (loadEvt) => {
         const result = loadEvt.target?.result as string;
         if (result) {
-          setAfterPhotoUrl(result);
-          setPhotoTab('after1');
+          if (slot === 1) {
+            setAfterPhotoUrl(result);
+            setPhotoTab('after1');
+          } else {
+            setAfterPhotoUrl2(result);
+            setPhotoTab('after2');
+          }
         }
       };
       reader.readAsDataURL(file);
     } finally {
-      setIsUploading1(false);
+      if (slot === 1) setIsUploading1(false);
+      else setIsUploading2(false);
     }
   };
 
-  // Upload Photo 2
+  const handleUploadAfterPhoto1 = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    await uploadAfterPhotoFile(file, 1);
+    e.target.value = '';
+  };
+
   const handleUploadAfterPhoto2 = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    await uploadAfterPhotoFile(file, 2);
+    e.target.value = '';
+  };
 
-    setIsUploading2(true);
-    setValidationError('');
-
-    try {
-      const fileExt = file.name.split('.').pop() || 'jpg';
-      const cleanCode = report.report_code.replace(/[^a-zA-Z0-9]/g, '_');
-      const fileName = `after2_${Date.now()}_${cleanCode}.${fileExt}`;
-      const filePath = `reports/${fileName}`;
-
-      const { error } = await supabase.storage
-        .from('report-photos')
-        .upload(filePath, file, { cacheControl: '3600', upsert: true });
-
-      if (error) throw error;
-
-      const { data: publicData } = supabase.storage
-        .from('report-photos')
-        .getPublicUrl(filePath);
-
-      setAfterPhotoUrl2(publicData.publicUrl);
-      setPhotoTab('after2');
-      setSaveToast('Foto bukti after 2 berhasil diunggah ke Supabase storage!');
-      setTimeout(() => setSaveToast(''), 3500);
-    } catch (err: any) {
-      console.warn('[Upload 2] Fallback ke local data url:', err);
-      const reader = new FileReader();
-      reader.onload = (loadEvt) => {
-        const result = loadEvt.target?.result as string;
-        if (result) {
-          setAfterPhotoUrl2(result);
-          setPhotoTab('after2');
-        }
-      };
-      reader.readAsDataURL(file);
-    } finally {
-      setIsUploading2(false);
+  const handleDropAfterPhoto = async (e: React.DragEvent<HTMLDivElement>, slot: 1 | 2) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (slot === 1) setIsDragging1(false);
+    else setIsDragging2(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) {
+      await uploadAfterPhotoFile(file, slot);
     }
   };
 
@@ -336,7 +348,7 @@ export default function LaporanDetailPage() {
               <StatusBadge status={report.status} />
               <CategoryBadge category={report.category} size="sm" />
               <span className="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
-                Tahap {currentStage}/8
+                Tahap {currentStage}/4
               </span>
             </div>
             <h2 className="text-base font-bold text-ink-primary mt-1">{report.title}</h2>
@@ -366,7 +378,7 @@ export default function LaporanDetailPage() {
       )}
 
       {/* ======================================================== */}
-      {/* KARTU 8 ALUR PENANGANAN LAPORAN KERUSAKAN                */}
+      {/* KARTU 4 ALUR PENANGANAN LAPORAN KERUSAKAN                */}
       {/* ======================================================== */}
       <div className="card-civic p-5 bg-white border border-surface-border">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-3 border-b border-surface-border">
@@ -393,41 +405,30 @@ export default function LaporanDetailPage() {
           </div>
         </div>
 
-        {/* 8-Stage Interactive Grid */}
+        {/* 4-Stage Interactive Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
           {REPORT_STAGES.map((st) => {
             const isDone = currentStatus === 'sudah_ditangani' 
               ? true 
               : st.number < currentStage;
             const isActive = currentStatus !== 'sudah_ditangani' && st.number === currentStage;
-            const isWaiting = currentStatus !== 'sudah_ditangani' && st.number > currentStage;
 
-            // Stage custom description matching requirements
+            // Stage custom description matching 4-stage workflow
             let stageDesc = st.defaultDesc;
             if (st.number === 1) {
-              stageDesc = `${reportDateStr} · Laporan berhasil diterima sistem.`;
+              stageDesc = `${reportDateStr} · Bukti dan lokasi laporan diverifikasi petugas DLH.`;
             } else if (st.number === 2) {
-              stageDesc = `${reportDateStr} · Teridentifikasi sebagai permasalahan ${report.category}.`;
-            } else if (st.number === 3) {
-              stageDesc = `${reportDateStr} · Bukti dan lokasi dinyatakan sesuai.`;
-            } else if (st.number === 4) {
               stageDesc = assignedTo 
                 ? `Diteruskan kepada unit teknis: ${assignedTo}.` 
-                : 'Diteruskan kepada unit teknis terkait.';
-            } else if (st.number === 5) {
-              stageDesc = 'Rencana tindak lanjut disusun oleh tim lapangan.';
-            } else if (st.number === 6) {
+                : 'Diteruskan kepada unit teknis DLH terkait.';
+            } else if (st.number === 3) {
               stageDesc = isDone 
                 ? 'Petugas telah menyelesaikan tindak lanjut lapangan.' 
-                : 'Petugas sedang melakukan tindak lanjut.';
-            } else if (st.number === 7) {
-              stageDesc = isDone 
-                ? 'Pemeriksaan hasil dan mutu pemulihan telah diverifikasi.' 
-                : 'Pemeriksaan hasil tindak lanjut.';
-            } else if (st.number === 8) {
+                : 'Petugas sedang melakukan tindak lanjut di lapangan.';
+            } else if (st.number === 4) {
               stageDesc = isDone 
                 ? 'Laporan ditutup dan dokumentasi bukti after diterbitkan.' 
-                : 'Menunggu penutupan laporan & berkas after.';
+                : 'Menunggu penutupan laporan & foto bukti after perbaikan.';
             }
 
             return (
@@ -721,6 +722,14 @@ export default function LaporanDetailPage() {
                 <span className="font-bold text-ink-primary truncate block">{realReporterEmail}</span>
               </div>
             </div>
+
+            <div className="mt-3 p-3 rounded-lg bg-blue-50/60 border border-blue-100 text-xs flex items-start gap-2">
+              <MapPin size={14} className="text-primary shrink-0 mt-0.5" />
+              <div>
+                <span className="text-[11px] text-ink-muted block mb-0.5">Lokasi GPS Pelapor (Verifikasi Admin)</span>
+                <span className="font-semibold text-ink-primary leading-relaxed">{realReporterLocation}</span>
+              </div>
+            </div>
           </div>
 
         </div>
@@ -763,10 +772,10 @@ export default function LaporanDetailPage() {
                 </select>
               </div>
 
-              {/* 2. Current Stage Selector (8 Tahapan) */}
+              {/* 2. Current Stage Selector (4 Tahapan) */}
               <div>
                 <label className="block text-xs font-semibold text-ink-primary mb-1">
-                  2. Alur Tahapan Penanganan (8 Tahap)
+                  2. Alur Tahapan Penanganan (4 Tahap)
                 </label>
                 <select
                   value={currentStage}
@@ -784,8 +793,8 @@ export default function LaporanDetailPage() {
                 </span>
               </div>
 
-              {/* 3. Disposisi Unit Pelaksana — HANYA UNTUK DLH PROVINSI (UTAMA) di Tahap 4 ke atas */}
-              {isProvinsiAdmin && currentStage >= 4 && (
+              {/* 3. Disposisi Unit Pelaksana — HANYA MUNCUL di Tahap 2 (Disposisi ke Unit) untuk DLH Provinsi */}
+              {isProvinsiAdmin && currentStage === 2 && (
               <div className="p-3.5 rounded-xl bg-indigo-50/40 border border-indigo-100 space-y-2.5 animate-fadeIn">
                 <div className="flex items-center justify-between gap-2">
                   <label className="text-xs font-bold text-ink-primary flex items-center gap-1.5">
@@ -810,8 +819,7 @@ export default function LaporanDetailPage() {
                   <option value="">-- Pilih Instansi / Admin DLH Pelaksana --</option>
                   {adminUnitOptions.map((unit) => (
                     <option key={unit.id} value={unit.id}>
-                      {unit.level === 'provinsi' ? '★ [PROVINSI] ' : '• [WILAYAH] '}
-                      {unit.name} ({unit.domicile})
+                      • [WILAYAH] {unit.name} ({unit.domicile})
                     </option>
                   ))}
                 </select>
@@ -844,12 +852,12 @@ export default function LaporanDetailPage() {
               </div>
               )}
 
-              {/* 4. Dual After Photos Upload — HANYA MUNCUL di Tahap 8 / Status Sudah Ditangani */}
-              {(currentStatus === 'sudah_ditangani' || currentStage === 8) && (
+              {/* 4. Dual After Photos Upload (Drag & Drop) — HANYA MUNCUL di Tahap 4 / Laporan Selesai */}
+              {(currentStatus === 'sudah_ditangani' || currentStage === 4) && (
               <div className="p-3.5 rounded-xl bg-blue-50/50 border border-blue-200 space-y-3 animate-fadeIn">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-bold text-ink-primary">
-                    4. Unggah Bukti After (Maksimal 2 Gambar)
+                    Unggah Bukti After Perbaikan (Drag &amp; Drop)
                   </label>
                   <span className="text-[11px] text-red-600 font-bold">*Wajib minimal 1</span>
                 </div>
@@ -870,7 +878,7 @@ export default function LaporanDetailPage() {
                   onChange={handleUploadAfterPhoto2} 
                 />
 
-                {/* Foto After 1 */}
+                {/* Foto After 1 Dropzone */}
                 <div className="space-y-1.5">
                   <span className="text-[11px] font-semibold text-slate-700 flex items-center justify-between">
                     <span>Foto Bukti After 1 (Utama)</span>
@@ -884,39 +892,52 @@ export default function LaporanDetailPage() {
                       </button>
                     )}
                   </span>
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      value={afterPhotoUrl}
-                      onChange={(e) => setAfterPhotoUrl(e.target.value)}
-                      placeholder="URL foto after 1 / klik pilih berkas..."
-                      className="flex-1 h-8 px-2.5 rounded-btn border border-surface-border bg-white text-xs text-ink-primary focus:outline-none focus:ring-2 focus:ring-primary"
-                    />
-                    <button
-                      type="button"
-                      disabled={isUploading1}
-                      onClick={() => fileInputRef1.current?.click()}
-                      className="px-2.5 py-1 rounded-btn bg-blue-50 hover:bg-blue-100 text-primary border border-blue-200 text-xs font-bold shrink-0 flex items-center gap-1 disabled:opacity-50"
-                    >
-                      {isUploading1 ? (
-                        <>
-                          <Loader2 size={12} className="animate-spin" />
-                          <span>Unggah...</span>
-                        </>
-                      ) : (
-                        <>
-                          <Upload size={12} />
-                          <span>Pilih Foto 1</span>
-                        </>
-                      )}
-                    </button>
+                  <div
+                    onDragOver={(e) => { e.preventDefault(); setIsDragging1(true); }}
+                    onDragLeave={(e) => { e.preventDefault(); setIsDragging1(false); }}
+                    onDrop={(e) => handleDropAfterPhoto(e, 1)}
+                    onClick={() => !isUploading1 && fileInputRef1.current?.click()}
+                    className={`cursor-pointer rounded-xl border-2 border-dashed p-3 transition-all text-center ${
+                      isDragging1
+                        ? 'border-primary bg-blue-100/70 scale-[1.01]'
+                        : afterPhotoUrl
+                        ? 'border-emerald-300 bg-white'
+                        : 'border-blue-300 bg-white/80 hover:bg-blue-50/70 hover:border-primary'
+                    }`}
+                  >
+                    {isUploading1 ? (
+                      <div className="py-3 flex flex-col items-center gap-1.5 text-primary">
+                        <Loader2 size={20} className="animate-spin" />
+                        <span className="text-[11px] font-semibold">Mengunggah Foto After 1...</span>
+                      </div>
+                    ) : afterPhotoUrl ? (
+                      <div className="flex items-center gap-3 text-left">
+                        <img
+                          src={getSafeImageUrl(afterPhotoUrl, '/assets/donasi_foto_1.png')}
+                          alt="Preview After 1"
+                          className="w-16 h-12 rounded-lg object-cover border border-slate-200 shrink-0"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <span className="text-[11px] font-bold text-emerald-700 block">Foto After 1 Terlampir</span>
+                          <span className="text-[10px] text-slate-500 block truncate">Tarik &amp; lepas atau klik untuk mengganti</span>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="py-2 flex flex-col items-center gap-1 text-slate-600">
+                        <Upload size={18} className="text-primary" />
+                        <span className="text-[11px] font-semibold text-ink-primary">
+                          Tarik &amp; lepas foto di sini, atau klik untuk memilih
+                        </span>
+                        <span className="text-[10px] text-ink-muted">Format JPG, PNG, WEBP</span>
+                      </div>
+                    )}
                   </div>
                 </div>
 
-                {/* Foto After 2 */}
+                {/* Foto After 2 Dropzone */}
                 <div className="space-y-1.5">
                   <span className="text-[11px] font-semibold text-slate-700 flex items-center justify-between">
-                    <span>Foto Bukti After 2 (Tambahan)</span>
+                    <span>Foto Bukti After 2 (Tambahan / Opsional)</span>
                     {afterPhotoUrl2 && (
                       <button
                         type="button"
@@ -927,51 +948,50 @@ export default function LaporanDetailPage() {
                       </button>
                     )}
                   </span>
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      value={afterPhotoUrl2}
-                      onChange={(e) => setAfterPhotoUrl2(e.target.value)}
-                      placeholder="URL foto after 2 / klik pilih berkas..."
-                      className="flex-1 h-8 px-2.5 rounded-btn border border-surface-border bg-white text-xs text-ink-primary focus:outline-none focus:ring-2 focus:ring-primary"
-                    />
-                    <button
-                      type="button"
-                      disabled={isUploading2}
-                      onClick={() => fileInputRef2.current?.click()}
-                      className="px-2.5 py-1 rounded-btn bg-blue-50 hover:bg-blue-100 text-primary border border-blue-200 text-xs font-bold shrink-0 flex items-center gap-1 disabled:opacity-50"
-                    >
-                      {isUploading2 ? (
-                        <>
-                          <Loader2 size={12} className="animate-spin" />
-                          <span>Unggah...</span>
-                        </>
-                      ) : (
-                        <>
-                          <Upload size={12} />
-                          <span>Pilih Foto 2</span>
-                        </>
-                      )}
-                    </button>
+                  <div
+                    onDragOver={(e) => { e.preventDefault(); setIsDragging2(true); }}
+                    onDragLeave={(e) => { e.preventDefault(); setIsDragging2(false); }}
+                    onDrop={(e) => handleDropAfterPhoto(e, 2)}
+                    onClick={() => !isUploading2 && fileInputRef2.current?.click()}
+                    className={`cursor-pointer rounded-xl border-2 border-dashed p-3 transition-all text-center ${
+                      isDragging2
+                        ? 'border-primary bg-blue-100/70 scale-[1.01]'
+                        : afterPhotoUrl2
+                        ? 'border-emerald-300 bg-white'
+                        : 'border-slate-300 bg-white/80 hover:bg-blue-50/70 hover:border-primary'
+                    }`}
+                  >
+                    {isUploading2 ? (
+                      <div className="py-3 flex flex-col items-center gap-1.5 text-primary">
+                        <Loader2 size={20} className="animate-spin" />
+                        <span className="text-[11px] font-semibold">Mengunggah Foto After 2...</span>
+                      </div>
+                    ) : afterPhotoUrl2 ? (
+                      <div className="flex items-center gap-3 text-left">
+                        <img
+                          src={getSafeImageUrl(afterPhotoUrl2, '/assets/donasi_foto_2.png')}
+                          alt="Preview After 2"
+                          className="w-16 h-12 rounded-lg object-cover border border-slate-200 shrink-0"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <span className="text-[11px] font-bold text-emerald-700 block">Foto After 2 Terlampir</span>
+                          <span className="text-[10px] text-slate-500 block truncate">Tarik &amp; lepas atau klik untuk mengganti</span>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="py-2 flex flex-col items-center gap-1 text-slate-600">
+                        <Upload size={18} className="text-slate-500" />
+                        <span className="text-[11px] font-semibold text-ink-primary">
+                          Tarik &amp; lepas foto kedua di sini, atau klik untuk memilih
+                        </span>
+                        <span className="text-[10px] text-ink-muted">Opsional — Format JPG, PNG, WEBP</span>
+                      </div>
+                    )}
                   </div>
                 </div>
 
               </div>
               )}
-
-              {/* Catatan Tindak Lanjut DLH */}
-              <div>
-                <label className="block text-xs font-semibold text-ink-primary mb-1">
-                  5. Catatan Tindak Lanjut DLH (Masuk ke Notifikasi Warga)
-                </label>
-                <textarea
-                  rows={3}
-                  value={adminNotes}
-                  onChange={(e) => setAdminNotes(e.target.value)}
-                  placeholder="Contoh: Petugas telah melakukan pengangkutan sampah dan penyemprotan disinfektan di lokasi."
-                  className="w-full p-3 rounded-btn border border-surface-border bg-slate-50 text-xs text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
-                />
-              </div>
 
               {/* Submit CTA */}
               <div className="pt-2">

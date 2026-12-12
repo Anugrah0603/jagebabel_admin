@@ -209,51 +209,41 @@ export interface ReportStageConfig {
 export const REPORT_STAGES: ReportStageConfig[] = [
   {
     number: 1,
-    title: 'Laporan Diterima',
-    defaultDesc: 'Laporan berhasil diterima sistem.',
+    title: 'Verifikasi Laporan',
+    defaultDesc: 'Bukti dan lokasi laporan sedang diverifikasi oleh petugas DLH.',
     statusGroup: 'belum_ditangani'
   },
   {
     number: 2,
-    title: 'Analisis AI',
-    defaultDesc: 'Teridentifikasi sebagai permasalahan lingkungan oleh AI Gemini.',
-    statusGroup: 'belum_ditangani'
+    title: 'Disposisi ke Unit',
+    defaultDesc: 'Laporan diteruskan kepada unit teknis DLH pelaksana terkait.',
+    statusGroup: 'sedang_ditangani'
   },
   {
     number: 3,
-    title: 'Verifikasi Laporan',
-    defaultDesc: 'Bukti dan lokasi dinyatakan sesuai.',
-    statusGroup: 'belum_ditangani'
+    title: 'Penanganan Lapangan',
+    defaultDesc: 'Petugas DLH sedang melakukan tindak lanjut pemulihan di lapangan.',
+    statusGroup: 'sedang_ditangani'
   },
   {
     number: 4,
-    title: 'Disposisi ke Unit',
-    defaultDesc: 'Diteruskan kepada unit teknis terkait.',
-    statusGroup: 'sedang_ditangani'
-  },
-  {
-    number: 5,
-    title: 'Perencanaan Penanganan',
-    defaultDesc: 'Rencana tindak lanjut disusun.',
-    statusGroup: 'sedang_ditangani'
-  },
-  {
-    number: 6,
-    title: 'Penanganan Lapangan',
-    defaultDesc: 'Petugas sedang melakukan tindak lanjut.',
-    statusGroup: 'sedang_ditangani'
-  },
-  {
-    number: 7,
-    title: 'Pemeriksaan Hasil',
-    defaultDesc: 'Pemeriksaan mutu dan verifikasi pemulihan lapangan.',
-    statusGroup: 'sedang_ditangani'
-  },
-  {
-    number: 8,
     title: 'Laporan Selesai',
-    defaultDesc: 'Laporan ditutup dan dokumentasi pemulihan diterbitkan.',
+    defaultDesc: 'Laporan ditutup dan dokumentasi bukti perbaikan diterbitkan.',
     statusGroup: 'sudah_ditangani'
   }
 ];
+
+/**
+ * Normalizes stage number (including legacy 8-stage values) into the 4-stage workflow (1..4).
+ */
+export function normalizeStageNumber(stage?: number | null, status?: StatusKey): number {
+  if (status === 'sudah_ditangani') return 4;
+  if (typeof stage === 'number' && !Number.isNaN(stage)) {
+    if (stage >= 8) return 4;
+    if (stage >= 5) return 3;
+    if (stage >= 1 && stage <= 4) return stage;
+  }
+  if (status === 'sedang_ditangani') return 3;
+  return 1;
+}
 
