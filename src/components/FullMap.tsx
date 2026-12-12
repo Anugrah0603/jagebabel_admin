@@ -3,15 +3,26 @@
 import React, { memo, useEffect, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { Satellite, Map as MapIcon, Mountain, LocateFixed } from 'lucide-react';
+import { Satellite, Map as MapIcon, Mountain, LocateFixed, Compass } from 'lucide-react';
 import { Report } from '@/types';
 import { CATEGORY_CONFIG, STATUS_CONFIG, CATEGORY_ICON_PATHS } from '@/lib/constants';
 import { buildJageBabelMapStyle, JageBabelMapStyleKey } from '@/lib/mapStyles';
 
+const MAP_STYLE_STORAGE_KEY = 'jgb_admin_map_style';
+
+export interface RouteMetrics {
+  distanceKm: number;
+  carMinutes: number;
+  motorMinutes: number;
+}
+
 interface FullMapProps {
   reports: Report[];
   selectedReport: Report | null;
-  onSelectReport: (report: Report) => void;
+  onSelectReport: (report: Report | null) => void;
+  isRouteMode?: boolean;
+  vehicleMode?: 'motor' | 'mobil';
+  onRouteMetricsChange?: (metrics: RouteMetrics | null) => void;
 }
 
 const DEFAULT_CENTER: [number, number] = [106.115, -2.13]; // [lng, lat] Pangkalpinang / Babel
@@ -43,31 +54,64 @@ function createPinElement(category: string, isSelected: boolean): HTMLDivElement
   return el;
 }
 
-const FullMap = memo(function FullMap({ reports, selectedReport, onSelectReport }: FullMapProps) {
+const FullMap = memo(function FullMap({
+  reports,
+  selectedReport,
+  onSelectReport,
+  isRouteMode = false,
+  vehicleMode = 'motor',
+  onRouteMetricsChange,
+}: FullMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const markersRef = useRef<maplibregl.Marker[]>([]);
   const userMarkerRef = useRef<maplibregl.Marker | null>(null);
+  const routeAnimFrameRef = useRef<number | null>(null);
 
   const [userCoords, setUserCoords] = useState<[number, number]>(DEFAULT_CENTER);
   const userCoordsRef = useRef<[number, number]>(DEFAULT_CENTER);
   const selectedReportRef = useRef<Report | null>(selectedReport);
   selectedReportRef.current = selectedReport;
-  const [routeInfo, setRouteInfo] = useState<{ distanceKm: string; durationMin: number } | null>(null);
-  const [mapStyleMode, setMapStyleMode] = useState<JageBabelMapStyleKey>('satelit');
+  const [routeInfo, setRouteInfo] = useState<RouteMetrics | null>(null);
+  const [isCenteredOnUser, setIsCenteredOnUser] = useState(false);
+  const [mapBearing, setMapBearing] = useState(0);
 
-  const flyToAdminGps = (coords: [number, number], zoom = 14.0, duration = 950) => {
+  // Persist jenis peta agar saat pindah halaman dan kembali, mode terakhir tetap aktif
+  const [mapStyleMode, setMapStyleMode] = useState<JageBabelMapStyleKey>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem(MAP_STYLE_STORAGE_KEY);
+      if (saved === 'satelit' || saved === 'jalan2d' || saved === 'medan3d') {
+        return saved;
+      }
+    }
+    return 'satelit';
+  });
+
+  const flyToAdminGps = (coords: [number, number], zoom = 14.2, duration = 850) => {
     const map = mapRef.current;
     if (!map) return;
     map.flyTo({
       center: coords,
       zoom,
-      pitch: 38,
+      pitch: 34,
       bearing: 0,
       duration,
       curve: 1.2,
       essential: true,
     });
+    setIsCenteredOnUser(true);
+  };
+
+  const handleCompassCalibrate = () => {
+    const map = mapRef.current;
+    if (!map) return;
+    const currentBearing = map.getBearing();
+    const currentPitch = map.getPitch();
+    if (Math.abs(currentBearing) > 2 || currentPitch > 5) {
+      map.easeTo({ bearing: 0, pitch: 0, duration: 550, essential: true });
+    } else {
+      map.easeTo({ bearing: 0, pitch: 38, duration: 550, essential: true });
+    }
   };
 
   // Deteksi lokasi GPS admin & otomatis arahkan kamera dengan smooth saat peta dibuka
@@ -94,13 +138,23 @@ const FullMap = memo(function FullMap({ reports, selectedReport, onSelectReport 
     }
   }, []);
 
-  // Init MapLibre GL JS (Satelit Hybrid HD default, buka instan & smooth auto-fly ke titik GPS admin)
+  // Init MapLibre GL JS (gunakan style tersimpan dari localStorage)
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
 
+    const initialStyle: JageBabelMapStyleKey = (() => {
+      if (typeof window !== 'undefined') {
+        const saved = localStorage.getItem(MAP_STYLE_STORAGE_KEY);
+        if (saved === 'satelit' || saved === 'jalan2d' || saved === 'medan3d') {
+          return saved;
+        }
+      }
+      return 'satelit';
+    })();
+
     const map = new maplibregl.Map({
       container: containerRef.current,
-      style: buildJageBabelMapStyle('satelit'),
+      style: buildJageBabelMapStyle(initialStyle),
       center: DEFAULT_CENTER,
       zoom: 8.6,
       pitch: 18,
@@ -118,9 +172,31 @@ const FullMap = memo(function FullMap({ reports, selectedReport, onSelectReport 
         });
       }
     });
+
+    // Klik area kosong peta -> tutup panel detail laporan
+    map.on('click', () => {
+      if (selectedReportRef.current) {
+        onSelectReport(null);
+      }
+    });
+
+    // Pantau posisi kamera & bearing untuk tombol adaptif GPS <-> Kompas
+    const syncCameraState = () => {
+      const c = map.getCenter();
+      const [uLng, uLat] = userCoordsRef.current;
+      const dLat = (c.lat - uLat) * 111320;
+      const dLng = (c.lng - uLng) * 111320 * Math.cos((uLat * Math.PI) / 180);
+      const distMeters = Math.hypot(dLat, dLng);
+      setIsCenteredOnUser(distMeters <= 180);
+      setMapBearing(map.getBearing());
+    };
+    map.on('move', syncCameraState);
+    map.on('rotate', syncCameraState);
+
     mapRef.current = map;
 
     return () => {
+      if (routeAnimFrameRef.current) cancelAnimationFrame(routeAnimFrameRef.current);
       markersRef.current.forEach((m) => m.remove());
       markersRef.current = [];
       userMarkerRef.current?.remove();
@@ -131,29 +207,36 @@ const FullMap = memo(function FullMap({ reports, selectedReport, onSelectReport 
 
   const handleSwitchStyle = (next: JageBabelMapStyleKey) => {
     setMapStyleMode(next);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem(MAP_STYLE_STORAGE_KEY, next);
+    }
     const map = mapRef.current;
     if (map) {
       map.setStyle(buildJageBabelMapStyle(next));
     }
   };
 
-  // Render marker lokasi user
+  // Render marker lokasi user (Dot Biru + Heading Cone arah perangkat)
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
 
     userMarkerRef.current?.remove();
-    const dot = document.createElement('div');
-    dot.style.width = '18px';
-    dot.style.height = '18px';
-    dot.style.borderRadius = '9999px';
-    dot.style.background = '#0076F8';
-    dot.style.border = '3px solid #FFFFFF';
-    dot.style.boxShadow = '0 0 0 6px rgba(0, 118, 248, 0.25)';
+    const wrapper = document.createElement('div');
+    wrapper.style.position = 'relative';
+    wrapper.style.width = '52px';
+    wrapper.style.height = '52px';
+    wrapper.style.display = 'flex';
+    wrapper.style.alignItems = 'center';
+    wrapper.style.justifyContent = 'center';
+    wrapper.innerHTML = `
+      <div style="position:absolute;inset:0;border-radius:9999px;background:conic-gradient(from -32deg, rgba(0,118,248,0.42) 0deg, rgba(2,208,248,0.18) 32deg, rgba(0,118,248,0.42) 64deg, transparent 65deg);pointer-events:none;"></div>
+      <div style="width:16px;height:16px;border-radius:9999px;background:#0076F8;border:3px solid #FFFFFF;box-shadow:0 0 0 6px rgba(0,118,248,0.22);position:relative;z-index:2;"></div>
+    `;
 
-    userMarkerRef.current = new maplibregl.Marker({ element: dot })
+    userMarkerRef.current = new maplibregl.Marker({ element: wrapper })
       .setLngLat(userCoords)
-      .setPopup(new maplibregl.Popup({ offset: 14 }).setHTML('<div class="text-xs font-bold text-slate-900">Lokasi Anda Saat Ini</div>'))
+      .setPopup(new maplibregl.Popup({ offset: 14 }).setHTML('<div class="text-xs font-bold text-slate-900">Lokasi GPS Admin</div>'))
       .addTo(map);
   }, [userCoords]);
 
@@ -198,13 +281,18 @@ const FullMap = memo(function FullMap({ reports, selectedReport, onSelectReport 
     });
   }, [reports, selectedReport, onSelectReport]);
 
-  // Gambar Route 2 Titik (User -> Lokasi Laporan Terpilih) via OSRM
+  // Gambar Route 2 Titik dengan Animasi Progresif (hanya saat isRouteMode aktif)
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
 
     const clearRoute = () => {
+      if (routeAnimFrameRef.current) {
+        cancelAnimationFrame(routeAnimFrameRef.current);
+        routeAnimFrameRef.current = null;
+      }
       setRouteInfo(null);
+      onRouteMetricsChange?.(null);
       if (map.getLayer('jgb-route-line')) map.removeLayer('jgb-route-line');
       if (map.getLayer('jgb-route-halo')) map.removeLayer('jgb-route-halo');
       if (map.getSource('jgb-route')) map.removeSource('jgb-route');
@@ -219,6 +307,12 @@ const FullMap = memo(function FullMap({ reports, selectedReport, onSelectReport 
     const targetLat = Number(selectedReport.latitude);
     if (!Number.isFinite(targetLat) || !Number.isFinite(targetLng)) return;
 
+    if (!isRouteMode) {
+      if (map.isStyleLoaded()) clearRoute();
+      map.flyTo({ center: [targetLng, targetLat], zoom: 14.8, pitch: 40, duration: 680, essential: true });
+      return;
+    }
+
     let cancelled = false;
 
     const drawRoute = async () => {
@@ -230,13 +324,15 @@ const FullMap = memo(function FullMap({ reports, selectedReport, onSelectReport 
 
         let coords: [number, number][] = [userCoords, [targetLng, targetLat]];
         let distKm = 0;
-        let durMin = 1;
+        let carMin = 1;
 
         if (data?.routes?.[0]?.geometry?.coordinates?.length) {
           coords = data.routes[0].geometry.coordinates;
           distKm = (data.routes[0].distance || 0) / 1000;
-          durMin = Math.max(1, Math.round((data.routes[0].duration || 60) / 60));
+          carMin = Math.max(1, Math.round((data.routes[0].duration || 60) / 60));
         }
+        const motorMin = Math.max(1, Math.round(carMin * 0.82));
+        const metrics: RouteMetrics = { distanceKm: distKm, carMinutes: carMin, motorMinutes: motorMin };
 
         const applySource = () => {
           if (cancelled || !mapRef.current) return;
@@ -247,7 +343,7 @@ const FullMap = memo(function FullMap({ reports, selectedReport, onSelectReport 
             data: {
               type: 'Feature',
               properties: {},
-              geometry: { type: 'LineString', coordinates: coords },
+              geometry: { type: 'LineString', coordinates: [coords[0], coords[0]] },
             },
           });
 
@@ -256,7 +352,7 @@ const FullMap = memo(function FullMap({ reports, selectedReport, onSelectReport 
             type: 'line',
             source: 'jgb-route',
             layout: { 'line-join': 'round', 'line-cap': 'round' },
-            paint: { 'line-color': '#FFFFFF', 'line-width': 8, 'line-opacity': 0.9 },
+            paint: { 'line-color': '#FFFFFF', 'line-width': 8.5, 'line-opacity': 0.92 },
           });
 
           map.addLayer({
@@ -264,13 +360,37 @@ const FullMap = memo(function FullMap({ reports, selectedReport, onSelectReport 
             type: 'line',
             source: 'jgb-route',
             layout: { 'line-join': 'round', 'line-cap': 'round' },
-            paint: { 'line-color': '#0076F8', 'line-width': 4.5, 'line-opacity': 0.95 },
+            paint: { 'line-color': '#0076F8', 'line-width': 4.8, 'line-opacity': 0.96 },
           });
 
           const bounds = new maplibregl.LngLatBounds();
           coords.forEach((c) => bounds.extend(c));
-          map.fitBounds(bounds, { padding: 70, pitch: 50, maxZoom: 15.5, duration: 900 });
-          setRouteInfo({ distanceKm: distKm.toFixed(1), durationMin: durMin });
+          map.fitBounds(bounds, { padding: 80, pitch: 46, maxZoom: 15.5, duration: 850 });
+          setRouteInfo(metrics);
+          onRouteMetricsChange?.(metrics);
+
+          // Smooth progressive polyline draw animation (900ms easeInOutCubic)
+          const startTime = performance.now();
+          const animDuration = 900;
+          const animateStep = (now: number) => {
+            if (cancelled || !mapRef.current) return;
+            const rawT = Math.min(1, (now - startTime) / animDuration);
+            const eased = rawT < 0.5 ? 4 * rawT * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 3) / 2;
+            const endIdx = Math.max(2, Math.ceil(coords.length * eased));
+            const slice = coords.slice(0, endIdx);
+            const src = map.getSource('jgb-route') as maplibregl.GeoJSONSource | undefined;
+            if (src) {
+              src.setData({
+                type: 'Feature',
+                properties: {},
+                geometry: { type: 'LineString', coordinates: slice },
+              });
+            }
+            if (rawT < 1) {
+              routeAnimFrameRef.current = requestAnimationFrame(animateStep);
+            }
+          };
+          routeAnimFrameRef.current = requestAnimationFrame(animateStep);
         };
 
         if (map.isStyleLoaded()) {
@@ -280,7 +400,7 @@ const FullMap = memo(function FullMap({ reports, selectedReport, onSelectReport 
         }
       } catch {
         if (!cancelled) {
-          map.flyTo({ center: [targetLng, targetLat], zoom: 15, pitch: 52, duration: 900 });
+          map.flyTo({ center: [targetLng, targetLat], zoom: 15, pitch: 50, duration: 800 });
         }
       }
     };
@@ -288,15 +408,27 @@ const FullMap = memo(function FullMap({ reports, selectedReport, onSelectReport 
     void drawRoute();
     return () => {
       cancelled = true;
+      if (routeAnimFrameRef.current) cancelAnimationFrame(routeAnimFrameRef.current);
     };
-  }, [selectedReport, userCoords]);
+  }, [selectedReport, isRouteMode, userCoords]);
+
+  const showFloatingTools = !selectedReport || isRouteMode;
+  const activeRouteMin = routeInfo
+    ? vehicleMode === 'motor'
+      ? routeInfo.motorMinutes
+      : routeInfo.carMinutes
+    : 0;
 
   return (
     <div className="w-full h-full min-h-[500px] relative overflow-hidden">
       <div ref={containerRef} className="absolute inset-0 w-full h-full" />
 
-      {/* Switcher Jenis Peta dengan Ikon (Konsisten dengan Aplikasi Mobile) */}
-      <div className="absolute bottom-4 left-4 z-20 flex items-center gap-1 p-1.5 rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-lg">
+      {/* Switcher Jenis Peta (Hilang mulus saat panel detail terbuka, muncul saat normal & rute) */}
+      <div
+        className={`absolute bottom-4 left-4 z-20 flex items-center gap-1 p-1.5 rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-lg transition-all duration-300 ${
+          showFloatingTools ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'
+        }`}
+      >
         {(
           [
             { key: 'satelit', label: 'Satelit HD', Icon: Satellite },
@@ -323,27 +455,40 @@ const FullMap = memo(function FullMap({ reports, selectedReport, onSelectReport 
         })}
       </div>
 
-      {/* Tombol Fokus GPS Admin Cepat (di atas NavigationControl kanan bawah) */}
+      {/* Tombol Adaptif GPS <-> Kompas (berubah otomatis sesuai posisi kamera) */}
       <button
         type="button"
-        onClick={() => flyToAdminGps(userCoordsRef.current, 14.2, 800)}
-        title="Fokus ke Lokasi GPS Admin"
-        className="absolute bottom-[114px] right-2.5 z-20 w-[30px] h-[30px] rounded-md bg-white/95 hover:bg-blue-50 text-[#0076F8] border border-slate-200 shadow-md flex items-center justify-center transition-colors"
+        onClick={() =>
+          isCenteredOnUser
+            ? handleCompassCalibrate()
+            : flyToAdminGps(userCoordsRef.current, 14.4, 750)
+        }
+        title={isCenteredOnUser ? 'Kalibrasi Kompas / Reset Utara' : 'Fokus ke Lokasi GPS Admin'}
+        className={`absolute bottom-[114px] right-2.5 z-20 w-[32px] h-[32px] rounded-lg bg-white/95 hover:bg-blue-50 text-[#0076F8] border border-slate-200 shadow-md flex items-center justify-center transition-all duration-300 ${
+          showFloatingTools ? 'opacity-100 scale-100' : 'opacity-0 scale-75 pointer-events-none'
+        }`}
       >
-        <LocateFixed size={15} />
+        {isCenteredOnUser ? (
+          <Compass
+            size={16}
+            style={{ transform: `rotate(${-mapBearing}deg)`, transition: 'transform 220ms ease-out' }}
+          />
+        ) : (
+          <LocateFixed size={15} />
+        )}
       </button>
 
-      {/* Route Info Pill — diposisikan di bawah bar pencarian & filter agar tidak menutupi tombol cari */}
-      {selectedReport && routeInfo && (
-        <div className="absolute top-[88px] left-4 z-20 px-3.5 py-2 rounded-xl bg-white/95 backdrop-blur-md border border-blue-200 shadow-lg flex items-center gap-3 text-xs">
+      {/* Route Info Pill */}
+      {selectedReport && isRouteMode && routeInfo && (
+        <div className="absolute top-[88px] left-4 z-20 px-3.5 py-2 rounded-xl bg-white/95 backdrop-blur-md border border-blue-200 shadow-lg flex items-center gap-3 text-xs animate-fadeIn">
           <div className="w-2.5 h-2.5 rounded-full bg-[#0076F8] animate-pulse shrink-0" />
           <div>
             <div className="font-bold text-slate-900">
-              Rute ke #{selectedReport.report_code}
+              Rute {vehicleMode === 'motor' ? 'Motor' : 'Mobil'} ke #{selectedReport.report_code}
             </div>
             <div className="text-[11px] text-slate-600">
-              Jarak <b className="text-[#0076F8]">{routeInfo.distanceKm} km</b> · Estimasi{' '}
-              <b>{routeInfo.durationMin} menit</b>
+              Jarak <b className="text-[#0076F8]">{routeInfo.distanceKm.toFixed(1)} km</b> · Estimasi{' '}
+              <b>{activeRouteMin} menit</b>
             </div>
           </div>
         </div>

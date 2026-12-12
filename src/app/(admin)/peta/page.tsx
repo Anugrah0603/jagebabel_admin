@@ -12,13 +12,18 @@ import {
   RotateCcw,
   Wrench,
   CheckCircle2,
-  AlertCircle
+  AlertCircle,
+  Navigation,
+  Car,
+  Bike,
+  ArrowLeft
 } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
 import { REGIONS, CATEGORY_CONFIG, STATUS_CONFIG, CATEGORY_ICON_PATHS, matchRegion, getSafeImageUrl } from '@/lib/constants';
 import { CategoryKey, Report } from '@/types';
 import { CategoryBadge } from '@/components/CategoryBadge';
 import { StatusBadge } from '@/components/StatusBadge';
+import type { RouteMetrics } from '@/components/FullMap';
 
 const FullMap = dynamic(() => import('@/components/FullMap'), {
   ssr: false,
@@ -143,8 +148,11 @@ export default function PetaPage() {
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
   const [selectedRegion, setSelectedRegion] = useState<string>('all');
   
-  // Slide-in detail panel
+  // Slide-in detail & route panel
   const [selectedReport, setSelectedReport] = useState<Report | null>(null);
+  const [isRouteMode, setIsRouteMode] = useState(false);
+  const [vehicleMode, setVehicleMode] = useState<'motor' | 'mobil'>('motor');
+  const [routeMetrics, setRouteMetrics] = useState<RouteMetrics | null>(null);
 
   // Modal Legenda Peta state
   const [showLegendModal, setShowLegendModal] = useState(false);
@@ -176,6 +184,8 @@ export default function PetaPage() {
     setSelectedStatus('all');
     setSelectedRegion('all');
     setSelectedReport(null);
+    setIsRouteMode(false);
+    setRouteMetrics(null);
   };
 
   return (
@@ -196,18 +206,20 @@ export default function PetaPage() {
           />
         </div>
 
-        {/* Filters */}
+        {/* Filters (Kategori disembunyikan saat mode Rute aktif agar fokus ke rute) */}
         <div className="flex items-center gap-2 flex-wrap">
-          <select
-            value={selectedCategory}
-            onChange={(e) => setSelectedCategory(e.target.value)}
-            className="h-9 px-2.5 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent cursor-pointer"
-          >
-            <option value="all">Semua Kategori</option>
-            {Object.entries(CATEGORY_CONFIG).map(([k, cfg]) => (
-              <option key={k} value={k}>{cfg.label}</option>
-            ))}
-          </select>
+          {!isRouteMode && (
+            <select
+              value={selectedCategory}
+              onChange={(e) => setSelectedCategory(e.target.value)}
+              className="h-9 px-2.5 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent cursor-pointer"
+            >
+              <option value="all">Semua Kategori</option>
+              {Object.entries(CATEGORY_CONFIG).map(([k, cfg]) => (
+                <option key={k} value={k}>{cfg.label}</option>
+              ))}
+            </select>
+          )}
 
           <select
             value={selectedStatus}
@@ -264,79 +276,195 @@ export default function PetaPage() {
         <FullMap 
           reports={filteredReports} 
           selectedReport={selectedReport} 
-          onSelectReport={(rep) => setSelectedReport(rep)} 
+          isRouteMode={isRouteMode}
+          vehicleMode={vehicleMode}
+          onRouteMetricsChange={setRouteMetrics}
+          onSelectReport={(rep) => {
+            setSelectedReport(rep);
+            setIsRouteMode(false);
+            if (!rep) setRouteMetrics(null);
+          }} 
         />
       </div>
 
-      {/* Slide-in Detail Side Panel (Right) */}
+      {/* Slide-in Detail / Route Side Panel (Right) */}
       {selectedReport && (
         <div className="absolute top-[88px] right-4 bottom-4 w-80 sm:w-96 z-30 bg-white rounded-card border border-surface-border shadow-dropdown p-5 flex flex-col justify-between overflow-y-auto animate-slideInRight">
-          
-          <div>
-            {/* Panel Header */}
-            <div className="flex items-start justify-between pb-3 mb-3 border-b border-surface-border">
+          {isRouteMode ? (
+            <div className="flex flex-col h-full justify-between">
               <div>
-                <span className="font-mono text-xs font-bold text-primary tabular-nums">
-                  {selectedReport.report_code}
-                </span>
-                <div className="flex items-center gap-1.5 mt-1">
-                  <StatusBadge status={selectedReport.status} size="sm" />
-                  <CategoryBadge category={selectedReport.category} size="sm" />
+                <div className="flex items-center justify-between pb-3 mb-4 border-b border-surface-border">
+                  <button
+                    type="button"
+                    onClick={() => setIsRouteMode(false)}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-ink-secondary hover:text-primary"
+                  >
+                    <ArrowLeft size={15} />
+                    <span>Kembali ke Detail</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsRouteMode(false);
+                      setSelectedReport(null);
+                      setRouteMetrics(null);
+                    }}
+                    className="p-1 rounded-md text-ink-secondary hover:text-ink-primary hover:bg-slate-100"
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+
+                <div className="mb-4">
+                  <span className="font-mono text-[11px] font-bold text-primary bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
+                    {selectedReport.report_code}
+                  </span>
+                  <h3 className="text-base font-extrabold text-ink-primary mt-2">
+                    {routeMetrics
+                      ? `${routeMetrics.distanceKm.toFixed(1)} km · ${
+                          vehicleMode === 'motor'
+                            ? routeMetrics.motorMinutes
+                            : routeMetrics.carMinutes
+                        } menit`
+                      : 'Mengkalibrasi rute...'}
+                  </h3>
+                  <p className="text-xs text-ink-secondary mt-1 line-clamp-2">
+                    Menuju {selectedReport.title}
+                  </p>
+                </div>
+
+                {/* Pilihan Kendaraan: Motor / Mobil */}
+                <div className="grid grid-cols-2 gap-2.5 mb-4">
+                  <button
+                    type="button"
+                    onClick={() => setVehicleMode('motor')}
+                    className={`p-3 rounded-xl border text-left transition-all flex items-center gap-2.5 ${
+                      vehicleMode === 'motor'
+                        ? 'bg-blue-50 border-primary text-primary shadow-sm'
+                        : 'bg-slate-50 border-surface-border text-ink-secondary hover:bg-white'
+                    }`}
+                  >
+                    <Bike size={18} />
+                    <div>
+                      <div className="text-xs font-bold">Motor</div>
+                      <div className="text-[11px]">
+                        {routeMetrics ? `${routeMetrics.motorMinutes} mnt` : '—'}
+                      </div>
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setVehicleMode('mobil')}
+                    className={`p-3 rounded-xl border text-left transition-all flex items-center gap-2.5 ${
+                      vehicleMode === 'mobil'
+                        ? 'bg-blue-50 border-primary text-primary shadow-sm'
+                        : 'bg-slate-50 border-surface-border text-ink-secondary hover:bg-white'
+                    }`}
+                  >
+                    <Car size={18} />
+                    <div>
+                      <div className="text-xs font-bold">Mobil</div>
+                      <div className="text-[11px]">
+                        {routeMetrics ? `${routeMetrics.carMinutes} mnt` : '—'}
+                      </div>
+                    </div>
+                  </button>
+                </div>
+
+                <div className="p-3 rounded-xl bg-slate-50 border border-surface-border text-xs space-y-1.5">
+                  <div className="flex items-start gap-2">
+                    <MapPin size={14} className="text-red-500 shrink-0 mt-0.5" />
+                    <span className="text-ink-primary">{selectedReport.region} — {selectedReport.location}</span>
+                  </div>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setSelectedReport(null)}
-                className="p-1 rounded-md text-ink-secondary hover:text-ink-primary hover:bg-slate-100"
-              >
-                <X size={16} />
-              </button>
-            </div>
 
-            {/* Photo Thumbnail */}
-            <div className="relative aspect-video w-full rounded-lg overflow-hidden border border-surface-border mb-3 bg-slate-900">
-              <img 
-                src={getSafeImageUrl(selectedReport.photo_url, '/assets/laporan_foto_1.png')} 
-                alt="" 
-                className="w-full h-full object-cover"
-                onError={(e) => { (e.target as HTMLImageElement).src = '/assets/laporan_foto_1.png'; }}
-              />
-            </div>
-
-            {/* Title & Description */}
-            <h3 className="text-sm font-bold text-ink-primary mb-1 leading-snug">
-              {selectedReport.title}
-            </h3>
-            <p className="text-xs text-ink-secondary leading-relaxed mb-3">
-              {selectedReport.description}
-            </p>
-
-            {/* Location & Reporter */}
-            <div className="space-y-2 text-xs bg-slate-50 p-3 rounded-lg border border-surface-border mb-4">
-              <div className="flex items-start gap-2">
-                <MapPin size={14} className="text-red-500 shrink-0 mt-0.5" />
-                <span className="text-ink-primary">{selectedReport.region} — {selectedReport.location}</span>
-              </div>
-              <div className="text-[11px] text-ink-muted">
-                Pelapor: <b className="text-ink-primary">{selectedReport.is_anonymous ? 'Warga Babel (Anonim)' : selectedReport.reporter_name}</b>
-              </div>
-              <div className="text-[11px] text-ink-muted">
-                Tanggal: {new Date(selectedReport.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
+              <div className="pt-3 border-t border-surface-border space-y-2">
+                <Link
+                  href={`/laporan/${selectedReport.id}`}
+                  className="w-full h-10 rounded-btn btn-primary-gradient text-xs font-bold shadow-sm flex items-center justify-center gap-1.5"
+                >
+                  <span>Buka Detail &amp; Tindak Lanjut</span>
+                  <ChevronRight size={14} />
+                </Link>
               </div>
             </div>
-          </div>
+          ) : (
+            <>
+              <div>
+                {/* Panel Header */}
+                <div className="flex items-start justify-between pb-3 mb-3 border-b border-surface-border">
+                  <div>
+                    <span className="font-mono text-xs font-bold text-primary tabular-nums">
+                      {selectedReport.report_code}
+                    </span>
+                    <div className="flex items-center gap-1.5 mt-1">
+                      <StatusBadge status={selectedReport.status} size="sm" />
+                      <CategoryBadge category={selectedReport.category} size="sm" />
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedReport(null)}
+                    className="p-1 rounded-md text-ink-secondary hover:text-ink-primary hover:bg-slate-100"
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
 
-          {/* Action Link to Full Detail */}
-          <div className="pt-3 border-t border-surface-border">
-            <Link
-              href={`/laporan/${selectedReport.id}`}
-              className="w-full h-10 rounded-btn btn-primary-gradient text-xs font-bold shadow-sm flex items-center justify-center gap-1.5"
-            >
-              <span>Buka Detail &amp; Tindak Lanjut</span>
-              <ChevronRight size={14} />
-            </Link>
-          </div>
+                {/* Photo Thumbnail */}
+                <div className="relative aspect-video w-full rounded-lg overflow-hidden border border-surface-border mb-3 bg-slate-900">
+                  <img 
+                    src={getSafeImageUrl(selectedReport.photo_url, '/assets/laporan_foto_1.png')} 
+                    alt="" 
+                    className="w-full h-full object-cover"
+                    onError={(e) => { (e.target as HTMLImageElement).src = '/assets/laporan_foto_1.png'; }}
+                  />
+                </div>
 
+                {/* Title & Description */}
+                <h3 className="text-sm font-bold text-ink-primary mb-1 leading-snug">
+                  {selectedReport.title}
+                </h3>
+                <p className="text-xs text-ink-secondary leading-relaxed mb-3">
+                  {selectedReport.description}
+                </p>
+
+                {/* Location & Reporter */}
+                <div className="space-y-2 text-xs bg-slate-50 p-3 rounded-lg border border-surface-border mb-4">
+                  <div className="flex items-start gap-2">
+                    <MapPin size={14} className="text-red-500 shrink-0 mt-0.5" />
+                    <span className="text-ink-primary">{selectedReport.region} — {selectedReport.location}</span>
+                  </div>
+                  <div className="text-[11px] text-ink-muted">
+                    Pelapor: <b className="text-ink-primary">{selectedReport.is_anonymous ? 'Warga Babel (Anonim)' : selectedReport.reporter_name}</b>
+                  </div>
+                  <div className="text-[11px] text-ink-muted">
+                    Tanggal: {new Date(selectedReport.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
+                  </div>
+                </div>
+              </div>
+
+              {/* Action Buttons: Rute & Detail */}
+              <div className="pt-3 border-t border-surface-border space-y-2">
+                <button
+                  type="button"
+                  onClick={() => setIsRouteMode(true)}
+                  className="w-full h-10 rounded-btn bg-blue-50 hover:bg-blue-100 text-primary border border-blue-200 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <Navigation size={14} />
+                  <span>Rute ke Lokasi</span>
+                </button>
+                <Link
+                  href={`/laporan/${selectedReport.id}`}
+                  className="w-full h-10 rounded-btn btn-primary-gradient text-xs font-bold shadow-sm flex items-center justify-center gap-1.5"
+                >
+                  <span>Buka Detail &amp; Tindak Lanjut</span>
+                  <ChevronRight size={14} />
+                </Link>
+              </div>
+            </>
+          )}
         </div>
       )}
 
