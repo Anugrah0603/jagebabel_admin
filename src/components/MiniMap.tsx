@@ -39,6 +39,7 @@ const MiniMap = memo(function MiniMap({ reports }: MiniMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const markersRef = useRef<maplibregl.Marker[]>([]);
+  const lastSignatureRef = useRef<string>('');
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
@@ -48,7 +49,9 @@ const MiniMap = memo(function MiniMap({ reports }: MiniMapProps) {
       style: buildJageBabelMapStyle('satelit'),
       center: BABEL_CENTER,
       zoom: 7.8,
-      pitch: 18,
+      pitch: 0,
+      maxPitch: 0,
+      pitchWithRotate: false,
       bearing: 0,
       fadeDuration: 0,
       attributionControl: false,
@@ -70,15 +73,22 @@ const MiniMap = memo(function MiniMap({ reports }: MiniMapProps) {
     const map = mapRef.current;
     if (!map) return;
 
-    markersRef.current.forEach((m) => m.remove());
-    markersRef.current = [];
-
     const valid = reports.filter(
       (r) =>
         Number.isFinite(Number(r.latitude)) &&
         Number.isFinite(Number(r.longitude)) &&
         (Number(r.latitude) !== 0 || Number(r.longitude) !== 0)
     );
+
+    const signature = valid
+      .slice(0, 50)
+      .map((r) => `${r.id}:${r.status}:${r.category}:${r.latitude}:${r.longitude}`)
+      .join('|');
+    if (signature === lastSignatureRef.current) return;
+    lastSignatureRef.current = signature;
+
+    markersRef.current.forEach((m) => m.remove());
+    markersRef.current = [];
 
     valid.slice(0, 50).forEach((rep) => {
       const lat = Number(rep.latitude);
@@ -106,9 +116,9 @@ const MiniMap = memo(function MiniMap({ reports }: MiniMapProps) {
       if (valid.length === 1) {
         map.flyTo({
           center: [Number(valid[0].longitude), Number(valid[0].latitude)],
-          zoom: 15.0,
-          pitch: 42,
-          duration: 900,
+          zoom: 14.5,
+          pitch: 0,
+          duration: 600,
           easing: easeOutCubic,
           essential: true,
         });
@@ -118,8 +128,8 @@ const MiniMap = memo(function MiniMap({ reports }: MiniMapProps) {
         map.fitBounds(bounds, {
           padding: 36,
           maxZoom: 13.5,
-          pitch: 36,
-          duration: 950,
+          pitch: 0,
+          duration: 650,
           easing: easeOutCubic,
           essential: true,
         });

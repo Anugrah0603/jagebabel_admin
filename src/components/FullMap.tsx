@@ -3,7 +3,7 @@
 import React, { memo, useEffect, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { Satellite, Map as MapIcon, Mountain, LocateFixed, Compass } from 'lucide-react';
+import { Satellite, Map as MapIcon, LocateFixed, Compass } from 'lucide-react';
 import { Report } from '@/types';
 import { CATEGORY_CONFIG, STATUS_CONFIG, CATEGORY_ICON_PATHS } from '@/lib/constants';
 import { buildJageBabelMapStyle, JageBabelMapStyleKey } from '@/lib/mapStyles';
@@ -72,6 +72,8 @@ const FullMap = memo(function FullMap({
   const userCoordsRef = useRef<[number, number]>(DEFAULT_CENTER);
   const selectedReportRef = useRef<Report | null>(selectedReport);
   selectedReportRef.current = selectedReport;
+  const onSelectReportRef = useRef(onSelectReport);
+  onSelectReportRef.current = onSelectReport;
   const [routeInfo, setRouteInfo] = useState<RouteMetrics | null>(null);
   const [isCenteredOnUser, setIsCenteredOnUser] = useState(false);
   const [mapBearing, setMapBearing] = useState(0);
@@ -80,23 +82,26 @@ const FullMap = memo(function FullMap({
   const [mapStyleMode, setMapStyleMode] = useState<JageBabelMapStyleKey>(() => {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem(MAP_STYLE_STORAGE_KEY);
-      if (saved === 'satelit' || saved === 'jalan2d' || saved === 'medan3d') {
+      if (saved === 'satelit' || saved === 'jalan2d') {
         return saved;
+      }
+      if (saved === 'medan3d') {
+        localStorage.setItem(MAP_STYLE_STORAGE_KEY, 'satelit');
       }
     }
     return 'satelit';
   });
 
-  const flyToAdminGps = (coords: [number, number], zoom = 14.2, duration = 850) => {
+  const flyToAdminGps = (coords: [number, number], zoom = 14.2, duration = 650) => {
     const map = mapRef.current;
     if (!map) return;
     map.flyTo({
       center: coords,
       zoom,
-      pitch: 34,
+      pitch: 0,
       bearing: 0,
       duration,
-      curve: 1.2,
+      curve: 1.15,
       essential: true,
     });
     setIsCenteredOnUser(true);
@@ -105,13 +110,7 @@ const FullMap = memo(function FullMap({
   const handleCompassCalibrate = () => {
     const map = mapRef.current;
     if (!map) return;
-    const currentBearing = map.getBearing();
-    const currentPitch = map.getPitch();
-    if (Math.abs(currentBearing) > 2 || currentPitch > 5) {
-      map.easeTo({ bearing: 0, pitch: 0, duration: 550, essential: true });
-    } else {
-      map.easeTo({ bearing: 0, pitch: 38, duration: 550, essential: true });
-    }
+    map.easeTo({ bearing: 0, pitch: 0, duration: 400, essential: true });
   };
 
   // Deteksi lokasi GPS admin & otomatis arahkan kamera dengan smooth saat peta dibuka
@@ -145,7 +144,7 @@ const FullMap = memo(function FullMap({
     const initialStyle: JageBabelMapStyleKey = (() => {
       if (typeof window !== 'undefined') {
         const saved = localStorage.getItem(MAP_STYLE_STORAGE_KEY);
-        if (saved === 'satelit' || saved === 'jalan2d' || saved === 'medan3d') {
+        if (saved === 'satelit' || saved === 'jalan2d') {
           return saved;
         }
       }
@@ -157,18 +156,20 @@ const FullMap = memo(function FullMap({
       style: buildJageBabelMapStyle(initialStyle),
       center: DEFAULT_CENTER,
       zoom: 8.6,
-      pitch: 18,
+      pitch: 0,
+      maxPitch: 0,
+      pitchWithRotate: false,
       bearing: 0,
       fadeDuration: 0,
       attributionControl: false,
     });
 
-    map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
+    map.addControl(new maplibregl.NavigationControl({ visualizePitch: false }), 'bottom-right');
     map.on('load', () => {
       map.resize();
       if (!selectedReportRef.current) {
         requestAnimationFrame(() => {
-          flyToAdminGps(userCoordsRef.current, 13.6, 1050);
+          flyToAdminGps(userCoordsRef.current, 13.6, 750);
         });
       }
     });
@@ -176,22 +177,24 @@ const FullMap = memo(function FullMap({
     // Klik area kosong peta -> tutup panel detail laporan
     map.on('click', () => {
       if (selectedReportRef.current) {
-        onSelectReport(null);
+        onSelectReportRef.current(null);
       }
     });
 
-    // Pantau posisi kamera & bearing untuk tombol adaptif GPS <-> Kompas
+    // Pantau posisi kamera setelah selesai digeser/diputar (hindari 60fps React re-render)
     const syncCameraState = () => {
       const c = map.getCenter();
       const [uLng, uLat] = userCoordsRef.current;
       const dLat = (c.lat - uLat) * 111320;
       const dLng = (c.lng - uLng) * 111320 * Math.cos((uLat * Math.PI) / 180);
       const distMeters = Math.hypot(dLat, dLng);
-      setIsCenteredOnUser(distMeters <= 180);
-      setMapBearing(map.getBearing());
+      const centered = distMeters <= 180;
+      const nextBearing = Math.round(map.getBearing());
+      setIsCenteredOnUser((prev) => (prev === centered ? prev : centered));
+      setMapBearing((prev) => (prev === nextBearing ? prev : nextBearing));
     };
-    map.on('move', syncCameraState);
-    map.on('rotate', syncCameraState);
+    map.on('moveend', syncCameraState);
+    map.on('rotateend', syncCameraState);
 
     mapRef.current = map;
 
@@ -213,8 +216,6 @@ const FullMap = memo(function FullMap({
     const map = mapRef.current;
     if (map) {
       map.setStyle(buildJageBabelMapStyle(next));
-      const targetPitch = next === 'jalan2d' ? 0 : next === 'medan3d' ? 48 : 24;
-      map.easeTo({ pitch: targetPitch, duration: 450, essential: true });
     }
   };
 
@@ -259,7 +260,7 @@ const FullMap = memo(function FullMap({
       const el = createPinElement(rep.category, isSelected);
       el.addEventListener('click', (e) => {
         e.stopPropagation();
-        onSelectReport(rep);
+        onSelectReportRef.current(rep);
       });
 
       const statusCfg = STATUS_CONFIG[rep.status];
@@ -281,7 +282,7 @@ const FullMap = memo(function FullMap({
 
       markersRef.current.push(marker);
     });
-  }, [reports, selectedReport, onSelectReport]);
+  }, [reports, selectedReport]);
 
   // Gambar Route 2 Titik dengan Animasi Progresif (hanya saat isRouteMode aktif)
   useEffect(() => {
@@ -311,7 +312,7 @@ const FullMap = memo(function FullMap({
 
     if (!isRouteMode) {
       if (map.isStyleLoaded()) clearRoute();
-      map.flyTo({ center: [targetLng, targetLat], zoom: 14.8, pitch: 40, duration: 680, essential: true });
+      map.flyTo({ center: [targetLng, targetLat], zoom: 14.8, pitch: 0, duration: 550, essential: true });
       return;
     }
 
@@ -367,7 +368,7 @@ const FullMap = memo(function FullMap({
 
           const bounds = new maplibregl.LngLatBounds();
           coords.forEach((c) => bounds.extend(c));
-          map.fitBounds(bounds, { padding: 80, pitch: 46, maxZoom: 15.5, duration: 850 });
+          map.fitBounds(bounds, { padding: 80, pitch: 0, maxZoom: 15.5, duration: 650 });
           setRouteInfo(metrics);
           onRouteMetricsChange?.(metrics);
 
@@ -402,7 +403,7 @@ const FullMap = memo(function FullMap({
         }
       } catch {
         if (!cancelled) {
-          map.flyTo({ center: [targetLng, targetLat], zoom: 15, pitch: 50, duration: 800 });
+          map.flyTo({ center: [targetLng, targetLat], zoom: 15, pitch: 0, duration: 600 });
         }
       }
     };
@@ -425,9 +426,9 @@ const FullMap = memo(function FullMap({
     <div className="w-full h-full min-h-[500px] relative overflow-hidden">
       <div ref={containerRef} className="absolute inset-0 w-full h-full" />
 
-      {/* Switcher Jenis Peta (Hilang mulus saat panel detail terbuka, muncul saat normal & rute) */}
+      {/* Switcher Jenis Peta (2 mode ringan: Satelit HD & Jalan 2D) */}
       <div
-        className={`absolute bottom-4 left-4 z-20 flex items-center gap-1 p-1.5 rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-lg transition-all duration-300 ${
+        className={`absolute bottom-4 left-4 z-20 flex items-center gap-1 p-1.5 rounded-2xl bg-white/95 border border-slate-200/90 shadow-lg transition-all duration-200 ${
           showFloatingTools ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'
         }`}
       >
@@ -435,7 +436,6 @@ const FullMap = memo(function FullMap({
           [
             { key: 'satelit', label: 'Satelit HD', Icon: Satellite },
             { key: 'jalan2d', label: 'Jalan 2D', Icon: MapIcon },
-            { key: 'medan3d', label: 'Relief 3D', Icon: Mountain },
           ] as { key: JageBabelMapStyleKey; label: string; Icon: React.ComponentType<{ size?: number }> }[]
         ).map(({ key, label, Icon }) => {
           const active = mapStyleMode === key;
@@ -482,7 +482,7 @@ const FullMap = memo(function FullMap({
 
       {/* Route Info Pill */}
       {selectedReport && isRouteMode && routeInfo && (
-        <div className="absolute top-[88px] left-4 z-20 px-3.5 py-2 rounded-xl bg-white/95 backdrop-blur-md border border-blue-200 shadow-lg flex items-center gap-3 text-xs animate-fadeIn">
+        <div className="absolute top-[88px] left-4 z-20 px-3.5 py-2 rounded-xl bg-white/95 border border-blue-200 shadow-lg flex items-center gap-3 text-xs animate-fadeIn">
           <div className="w-2.5 h-2.5 rounded-full bg-[#0076F8] animate-pulse shrink-0" />
           <div>
             <div className="font-bold text-slate-900">

@@ -27,6 +27,8 @@ function formatRupiah(amount: number): string {
 
 class AppStore {
   private reports: Report[] = [];
+  private activeReportsSourceRef: Report[] | null = null;
+  private activeReportsCache: Report[] = [];
   private campaigns: DonationCampaign[] = [];
   private news: NewsArticle[] = [];
   private profiles: Profile[] = [];
@@ -626,7 +628,12 @@ class AppStore {
   // ===== REPORTS =====
   public getReports(includeArchived = false) {
     this.ensureReportsLoaded();
-    return includeArchived ? this.reports : this.reports.filter(r => !r.is_archived);
+    if (includeArchived) return this.reports;
+    if (this.activeReportsSourceRef !== this.reports) {
+      this.activeReportsSourceRef = this.reports;
+      this.activeReportsCache = this.reports.filter(r => !r.is_archived);
+    }
+    return this.activeReportsCache;
   }
 
   public getReportById(id: string) {

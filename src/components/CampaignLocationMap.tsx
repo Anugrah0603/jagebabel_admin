@@ -57,12 +57,15 @@ export default function CampaignLocationMap({
       style: buildJageBabelMapStyle('satelit'),
       center: [safeLng, safeLat],
       zoom: 14.8,
-      pitch: 30,
+      pitch: 0,
+      maxPitch: 0,
+      pitchWithRotate: false,
       bearing: 0,
+      fadeDuration: 0,
       attributionControl: false,
     });
 
-    map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
+    map.addControl(new maplibregl.NavigationControl({ visualizePitch: false }), 'bottom-right');
     map.on('load', () => map.resize());
 
     if (interactive) {
@@ -106,7 +109,7 @@ export default function CampaignLocationMap({
 
     const timer = window.setTimeout(() => {
       map.resize();
-      map.flyTo({ center: [safeLng, safeLat], zoom: 15, pitch: 50, duration: 600 });
+      map.flyTo({ center: [safeLng, safeLat], zoom: 15, pitch: 0, duration: 500 });
     }, 60);
 
     return () => window.clearTimeout(timer);
@@ -116,7 +119,7 @@ export default function CampaignLocationMap({
     <div className={`w-full ${heightClass} rounded-xl overflow-hidden relative border border-surface-border`}>
       <div ref={containerRef} className="absolute inset-0 w-full h-full" />
       <div className="absolute bottom-2 left-2 z-20 px-2 py-0.5 rounded bg-slate-900/75 text-white text-[9.5px] font-bold pointer-events-none">
-        OpenStreetMap 3D
+        Satelit HD
       </div>
     </div>
   );

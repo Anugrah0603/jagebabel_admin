@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { 
@@ -188,11 +188,17 @@ export default function PetaPage() {
     setRouteMetrics(null);
   };
 
+  const handleSelectReport = useCallback((rep: Report | null) => {
+    setSelectedReport(rep);
+    setIsRouteMode(false);
+    if (!rep) setRouteMetrics(null);
+  }, []);
+
   return (
     <div className="relative w-full h-[calc(100vh-104px)] rounded-card overflow-hidden border border-surface-border shadow-subtle flex flex-col">
       
       {/* Top Floating Control Bar */}
-      <div className="absolute top-4 left-4 right-4 z-20 flex flex-wrap items-center justify-between gap-3 bg-white/95 backdrop-blur-md p-3 rounded-card border border-surface-border shadow-card">
+      <div className="absolute top-4 left-4 right-4 z-20 flex flex-wrap items-center justify-between gap-3 bg-white/95 p-3 rounded-card border border-surface-border shadow-card">
         
         {/* Search */}
         <div className="relative flex-1 min-w-[220px] max-w-sm">
@@ -279,11 +285,7 @@ export default function PetaPage() {
           isRouteMode={isRouteMode}
           vehicleMode={vehicleMode}
           onRouteMetricsChange={setRouteMetrics}
-          onSelectReport={(rep) => {
-            setSelectedReport(rep);
-            setIsRouteMode(false);
-            if (!rep) setRouteMetrics(null);
-          }} 
+          onSelectReport={handleSelectReport}
         />
       </div>
 
