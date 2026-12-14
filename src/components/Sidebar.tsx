@@ -9,6 +9,8 @@ import {
   Map,
   HeartHandshake,
   Newspaper,
+  Megaphone,
+  MessageSquareText,
   Users,
   Settings,
   LogOut,
@@ -57,6 +59,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { label: 'Peta Monitoring', href: '/peta', icon: Map },
     { label: 'Program Donasi', href: '/donasi', icon: HeartHandshake },
     { label: 'Berita', href: '/berita', icon: Newspaper },
+    { label: 'Aspirasi Warga', href: '/aspirasi', icon: Megaphone },
+    { label: 'Inbox Bantuan', href: '/bantuan-ai', icon: MessageSquareText },
     { label: 'Pengguna', href: '/pengguna', icon: Users },
     { label: 'Pengaturan', href: '/pengaturan', icon: Settings },
   ];
@@ -134,12 +138,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src="/assets/jagebabel-app-icon.png"
+                  src="/assets/logo 2.png"
                   alt="Buka Menu Sidebar"
                   width={34}
                   height={34}
                   decoding="async"
-                  className="shrink-0 rounded-[10px] shadow-sm transition-transform duration-200 group-hover:shadow-md"
+                  className="shrink-0 object-contain transition-transform duration-200"
                   style={{ width: 34, height: 34 }}
                 />
 

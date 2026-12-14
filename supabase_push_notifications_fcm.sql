@@ -265,31 +265,7 @@ EXCEPTION WHEN OTHERS THEN
 END;
 $$;
 
--- 4. AUTO-DISPATCH PUSH EDGE FUNCTION INSTAN (ZERO DELAY) VIA PG_NET
--- Pastikan Edge Function `send-push-notification` sudah di-deploy di Supabase.
-CREATE OR REPLACE FUNCTION public.dispatch_fcm_push_on_notification()
-RETURNS TRIGGER
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public
-AS $$
-DECLARE
-    v_edge_url TEXT := 'https://niyqeqfatjdgnbfepkzp.supabase.co/functions/v1/send-push-notification';
-BEGIN
-    PERFORM net.http_post(
-        url := v_edge_url,
-        headers := jsonb_build_object('Content-Type', 'application/json'),
-        body := jsonb_build_object('record', to_jsonb(NEW)),
-        timeout_milliseconds := 5000
-    );
-    RETURN NEW;
-EXCEPTION WHEN OTHERS THEN
-    -- Jangan pernah menggagalkan transaksi insert notifikasi jika pg_net belum aktif
-    RETURN NEW;
-END;
-$$;
-
+-- 4. BERSIHKAN TRIGGER PG_NET DUPLIKAT (Pengiriman dipicu 1x oleh Database Webhook di Dashboard Supabase)
 DROP TRIGGER IF EXISTS on_notification_inserted_dispatch_push ON public.notifications;
-CREATE TRIGGER on_notification_inserted_dispatch_push
-    AFTER INSERT ON public.notifications
-    FOR EACH ROW EXECUTE FUNCTION public.dispatch_fcm_push_on_notification();
+DROP FUNCTION IF EXISTS public.dispatch_fcm_push_on_notification();
+

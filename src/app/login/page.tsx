@@ -81,15 +81,14 @@ export default function LoginPage() {
         <div className="flex flex-col items-center text-center mb-8">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/assets/jagebabel-app-icon.png"
+            src="/assets/logo 2.png"
             alt="Logo JageBabel"
-            width={64}
-            height={64}
-            className="w-16 h-16 rounded-2xl shadow-md mb-3"
+            width={60}
+            height={60}
+            className="w-15 h-15 object-contain mb-3"
           />
-          <h1 className="font-display text-2xl font-extrabold tracking-tight">
-            <span className="text-navy">JAGE</span>
-            <span className="text-primary-accent">BABEL</span>
+          <h1 className="font-display text-3xl font-extrabold tracking-tight text-navy">
+            Jage<span className="text-primary">Babel</span>
           </h1>
           <p className="text-xs text-ink-secondary mt-1.5 max-w-xs leading-relaxed">
             Portal Admin Pengaduan &amp; Pemulihan Kerusakan Lingkungan Hidup Bangka Belitung

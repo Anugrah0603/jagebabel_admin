@@ -17,19 +17,18 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
   <div className={`flex items-center gap-2.5 min-w-0 ${className}`}>
     {/* eslint-disable-next-line @next/next/no-img-element */}
     <img
-      src="/assets/jagebabel-app-icon.png"
+      src="/assets/logo 2.png"
       alt="JageBabel"
       width={size}
       height={size}
       decoding="async"
-      className="shrink-0 rounded-[10px] shadow-sm"
+      className="shrink-0 object-contain"
       style={{ width: size, height: size }}
     />
     {showWordmark && (
       <div className="flex flex-col min-w-0 leading-tight">
-        <span className="font-display font-extrabold text-[15px] tracking-tight truncate">
-          <span className="text-navy">JAGE</span>
-          <span className="text-primary-accent">BABEL</span>
+        <span className="font-display font-extrabold text-[17px] tracking-tight truncate text-navy">
+          Jage<span className="text-primary">Babel</span>
         </span>
         {subtitle && (
           <span className="text-[10px] text-ink-muted uppercase tracking-wider font-semibold truncate">
