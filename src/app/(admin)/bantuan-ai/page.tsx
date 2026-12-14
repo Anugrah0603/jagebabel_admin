@@ -82,6 +82,44 @@ export default function InboxBantuanAiPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filter]);
 
+  // Auto-refresh real-time (Supabase Realtime + fallback polling 4 detik) tanpa perlu refresh manual
+  useEffect(() => {
+    const supabase = createClient();
+    const channel = supabase
+      .channel('admin-ai-chat-realtime')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'ai_chat_sessions' },
+        () => {
+          loadSessions();
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'ai_chat_messages' },
+        () => {
+          if (activeSession) {
+            selectSession(activeSession);
+          }
+          loadSessions();
+        }
+      )
+      .subscribe();
+
+    const interval = setInterval(() => {
+      if (activeSession) {
+        selectSession(activeSession);
+      }
+      loadSessions();
+    }, 4000);
+
+    return () => {
+      clearInterval(interval);
+      supabase.removeChannel(channel);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeSession?.id, filter]);
+
   const handleSendReply = async () => {
     const text = reply.trim();
     if (!activeSession || !text || sending) return;

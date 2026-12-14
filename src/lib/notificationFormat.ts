@@ -36,6 +36,18 @@ export function formatNotifRelativeTime(iso: string): string {
 }
 
 export function resolveNotifHref(item: NotificationItem): string {
+  const text = `${item.title || ''} ${item.message || ''}`.toLowerCase();
+  if (
+    text.includes('eskalasi') ||
+    text.includes('chat warga') ||
+    text.includes('balasan admin') ||
+    text.includes('bantuan ai')
+  ) {
+    return '/bantuan-ai';
+  }
+  if (text.includes('aspirasi')) {
+    return '/aspirasi';
+  }
   if (item.report_id) return `/laporan/${item.report_id}`;
   if (item.campaign_id) return `/donasi/${item.campaign_id}`;
   if (item.type === 'new_donation' || item.type === 'donasi') return '/donasi';
