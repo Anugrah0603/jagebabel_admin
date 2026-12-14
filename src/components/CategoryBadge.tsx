@@ -27,7 +27,7 @@ export const CategoryBadge: React.FC<CategoryBadgeProps> = ({
   const config = CATEGORY_CONFIG[category] || CATEGORY_CONFIG.lainnya;
 
   const renderIcon = () => {
-    const iconProps = { size: size === 'sm' ? 12 : 14, color: config.color, className: 'shrink-0' };
+    const iconProps = { size: size === 'sm' ? 12 : 14, color: '#0076F8', className: 'shrink-0' };
     switch (config.iconName) {
       case 'Trash2': return <Trash2 {...iconProps} />;
       case 'FlaskConical': return <FlaskConical {...iconProps} />;
@@ -43,14 +43,9 @@ export const CategoryBadge: React.FC<CategoryBadgeProps> = ({
 
   return (
     <span 
-      className={`inline-flex items-center gap-1.5 font-medium rounded-md border ${
-        size === 'sm' ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-1 text-xs'
+      className={`inline-flex items-center gap-1.5 font-semibold rounded-lg bg-[#EAF4FF] text-[#0076F8] ${
+        size === 'sm' ? 'px-2.5 py-0.5 text-[11px]' : 'px-2.5 py-1 text-xs'
       }`}
-      style={{
-        backgroundColor: config.bgSoft,
-        borderColor: `${config.color}33`,
-        color: config.color
-      }}
     >
       {showIcon && renderIcon()}
       <span>{config.label}</span>

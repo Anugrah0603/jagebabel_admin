@@ -16,6 +16,16 @@ export interface RouteMetrics {
   motorMinutes: number;
 }
 
+export interface MapSearchPlace {
+  name: string;
+  displayName: string;
+  lat: number;
+  lng: number;
+  isArea: boolean;
+  geojson?: GeoJSON.Geometry | null;
+  bounds?: [[number, number], [number, number]] | null;
+}
+
 interface FullMapProps {
   reports: Report[];
   selectedReport: Report | null;
@@ -23,6 +33,7 @@ interface FullMapProps {
   isRouteMode?: boolean;
   vehicleMode?: 'motor' | 'mobil';
   onRouteMetricsChange?: (metrics: RouteMetrics | null) => void;
+  searchPlace?: MapSearchPlace | null;
 }
 
 const DEFAULT_CENTER: [number, number] = [106.115, -2.13]; // [lng, lat] Pangkalpinang / Babel
@@ -61,6 +72,7 @@ const FullMap = memo(function FullMap({
   isRouteMode = false,
   vehicleMode = 'motor',
   onRouteMetricsChange,
+  searchPlace = null,
 }: FullMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -225,6 +237,111 @@ const FullMap = memo(function FullMap({
       map.setStyle(buildJageBabelMapStyle(next));
     }
   };
+
+  // Render garis batas wilayah (polygon) atau titik lokasi pencarian alamat (selaras 1:1 dengan Mobile)
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    const applySearchOverlay = () => {
+      const areaSrcId = 'jgb-web-search-area';
+      const pinSrcId = 'jgb-web-search-pin';
+      const emptyFc: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
+
+      const areaFc: GeoJSON.FeatureCollection =
+        searchPlace?.isArea && searchPlace.geojson
+          ? {
+              type: 'FeatureCollection',
+              features: [
+                {
+                  type: 'Feature',
+                  properties: { name: searchPlace.name },
+                  geometry: searchPlace.geojson,
+                },
+              ],
+            }
+          : emptyFc;
+
+      const pinFc: GeoJSON.FeatureCollection =
+        searchPlace && !searchPlace.isArea
+          ? {
+              type: 'FeatureCollection',
+              features: [
+                {
+                  type: 'Feature',
+                  properties: { name: searchPlace.name },
+                  geometry: {
+                    type: 'Point',
+                    coordinates: [searchPlace.lng, searchPlace.lat],
+                  },
+                },
+              ],
+            }
+          : emptyFc;
+
+      const existingArea = map.getSource(areaSrcId) as maplibregl.GeoJSONSource | undefined;
+      if (existingArea) {
+        existingArea.setData(areaFc);
+      } else {
+        map.addSource(areaSrcId, { type: 'geojson', data: areaFc });
+        map.addLayer({
+          id: 'jgb-web-search-area-fill',
+          type: 'fill',
+          source: areaSrcId,
+          paint: { 'fill-color': '#0076F8', 'fill-opacity': 0.12 },
+        });
+        map.addLayer({
+          id: 'jgb-web-search-area-line',
+          type: 'line',
+          source: areaSrcId,
+          paint: { 'line-color': '#0076F8', 'line-width': 2.8, 'line-opacity': 0.92 },
+        });
+      }
+
+      const existingPin = map.getSource(pinSrcId) as maplibregl.GeoJSONSource | undefined;
+      if (existingPin) {
+        existingPin.setData(pinFc);
+      } else {
+        map.addSource(pinSrcId, { type: 'geojson', data: pinFc });
+        map.addLayer({
+          id: 'jgb-web-search-pin-halo',
+          type: 'circle',
+          source: pinSrcId,
+          paint: { 'circle-radius': 14, 'circle-color': '#0076F8', 'circle-opacity': 0.22 },
+        });
+        map.addLayer({
+          id: 'jgb-web-search-pin-dot',
+          type: 'circle',
+          source: pinSrcId,
+          paint: {
+            'circle-radius': 7.5,
+            'circle-color': '#0076F8',
+            'circle-stroke-width': 2.5,
+            'circle-stroke-color': '#FFFFFF',
+          },
+        });
+      }
+
+      if (searchPlace) {
+        if (searchPlace.isArea && searchPlace.bounds) {
+          map.fitBounds(searchPlace.bounds, { padding: 70, duration: 700, maxZoom: 13.5 });
+        } else {
+          map.flyTo({
+            center: [searchPlace.lng, searchPlace.lat],
+            zoom: searchPlace.isArea ? 12.6 : 16.2,
+            duration: 650,
+            essential: true,
+          });
+        }
+      }
+    };
+
+    if (map.isStyleLoaded()) {
+      applySearchOverlay();
+    } else {
+      map.once('styledata', applySearchOverlay);
+    }
+  }, [searchPlace, mapStyleMode]);
 
   // Render marker lokasi user (Dot Biru + Heading Cone arah perangkat)
   useEffect(() => {

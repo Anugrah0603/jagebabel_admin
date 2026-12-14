@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { 
@@ -16,14 +16,15 @@ import {
   Navigation,
   Car,
   Bike,
-  ArrowLeft
+  ArrowLeft,
+  Map as MapIcon
 } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
 import { REGIONS, CATEGORY_CONFIG, STATUS_CONFIG, CATEGORY_ICON_PATHS, matchRegion, getSafeImageUrl } from '@/lib/constants';
 import { CategoryKey, Report } from '@/types';
 import { CategoryBadge } from '@/components/CategoryBadge';
 import { StatusBadge } from '@/components/StatusBadge';
-import type { RouteMetrics } from '@/components/FullMap';
+import type { RouteMetrics, MapSearchPlace } from '@/components/FullMap';
 
 const FullMap = dynamic(() => import('@/components/FullMap'), {
   ssr: false,
@@ -178,6 +179,63 @@ export default function PetaPage() {
     });
   }, [allReports, searchQuery, selectedCategory, selectedStatus, selectedRegion]);
 
+  const [placeSuggestions, setPlaceSuggestions] = useState<MapSearchPlace[]>([]);
+  const [activeSearchPlace, setActiveSearchPlace] = useState<MapSearchPlace | null>(null);
+  const [showPlaceDropdown, setShowPlaceDropdown] = useState(false);
+
+  useEffect(() => {
+    const q = searchQuery.trim();
+    if (q.length < 2) {
+      setPlaceSuggestions([]);
+      return;
+    }
+    const timer = setTimeout(async () => {
+      try {
+        const hasRegionHint = /bangka|belitung|pangkalpinang|pangkal pinang/i.test(q);
+        const queryStr = hasRegionHint ? q : `${q}, Bangka Belitung`;
+        const resp = await fetch(
+          `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(queryStr)}&format=jsonv2&addressdetails=1&polygon_geojson=1&countrycodes=id&viewbox=105.0,-1.3,109.0,-3.6&bounded=1&limit=5`,
+          { headers: { 'Accept-Language': 'id' } }
+        );
+        if (!resp.ok) return;
+        const raw = await resp.json();
+        if (!Array.isArray(raw)) return;
+        const isExplicitStreet = /\b(jl\.?|jalan|gg\.?|gang|rt\.?|rw\.?|no\.?|nomor|km\.?)\b/i.test(q);
+        const areaTypes = new Set([
+          'administrative', 'city', 'town', 'village', 'suburb', 'municipality',
+          'county', 'state', 'island', 'archipelago', 'hamlet', 'quarter', 'neighbourhood', 'district', 'regency'
+        ]);
+        const mapped: MapSearchPlace[] = [];
+        for (const item of raw) {
+          const lat = parseFloat(item.lat);
+          const lng = parseFloat(item.lon);
+          if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+          const gj = item.geojson;
+          const hasPoly = gj && (gj.type === 'Polygon' || gj.type === 'MultiPolygon');
+          const cat = String(item.category || item.class || '').toLowerCase();
+          const typ = String(item.type || '').toLowerCase();
+          const isArea = !isExplicitStreet && hasPoly && (cat === 'boundary' || cat === 'place' || areaTypes.has(typ));
+          const bb = Array.isArray(item.boundingbox) && item.boundingbox.length >= 4
+            ? ([[parseFloat(item.boundingbox[2]), parseFloat(item.boundingbox[0])], [parseFloat(item.boundingbox[3]), parseFloat(item.boundingbox[1])]] as [[number, number], [number, number]])
+            : null;
+          mapped.push({
+            name: String(item.name || String(item.display_name || '').split(',')[0] || q),
+            displayName: String(item.display_name || '').replace(/,?\s*Indonesia$/i, '').trim(),
+            lat,
+            lng,
+            isArea,
+            geojson: isArea ? gj : null,
+            bounds: bb,
+          });
+        }
+        setPlaceSuggestions(mapped);
+      } catch {
+        // Ignore network errors
+      }
+    }, 420);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
   const resetFilters = () => {
     setSearchQuery('');
     setSelectedCategory('all');
@@ -186,6 +244,9 @@ export default function PetaPage() {
     setSelectedReport(null);
     setIsRouteMode(false);
     setRouteMetrics(null);
+    setActiveSearchPlace(null);
+    setPlaceSuggestions([]);
+    setShowPlaceDropdown(false);
   };
 
   const handleSelectReport = useCallback((rep: Report | null) => {
@@ -200,16 +261,62 @@ export default function PetaPage() {
       {/* Top Floating Control Bar */}
       <div className="absolute top-2.5 left-2.5 right-2.5 sm:top-4 sm:left-4 sm:right-4 z-20 flex flex-wrap items-center justify-between gap-2 sm:gap-3 bg-white/95 p-2.5 sm:p-3 rounded-card border border-surface-border shadow-card">
         
-        {/* Search */}
+        {/* Search Wilayah (Polygon) & Alamat/Tiket */}
         <div className="relative flex-1 min-w-[160px] sm:min-w-[210px] max-w-sm">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Cari lokasi kejadian atau tiket..."
-            className="w-full h-9 pl-9 pr-3 rounded-btn border border-surface-border bg-slate-50 text-xs text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+            onFocus={() => setShowPlaceDropdown(true)}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              setShowPlaceDropdown(true);
+              if (!e.target.value.trim()) setActiveSearchPlace(null);
+            }}
+            placeholder="Cari wilayah, jalan, atau kode JGB-..."
+            className="w-full h-9 pl-9 pr-8 rounded-btn border border-surface-border bg-slate-50 text-xs text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
           />
+          {(searchQuery || activeSearchPlace) && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery('');
+                setActiveSearchPlace(null);
+                setPlaceSuggestions([]);
+                setShowPlaceDropdown(false);
+              }}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+            >
+              <X size={14} />
+            </button>
+          )}
+          {showPlaceDropdown && placeSuggestions.length > 0 && (
+            <div className="absolute left-0 right-0 top-11 z-40 bg-white rounded-xl shadow-dropdown border border-surface-border overflow-hidden max-h-64 overflow-y-auto">
+              {placeSuggestions.map((p, idx) => (
+                <button
+                  key={`${p.name}-${idx}`}
+                  type="button"
+                  onClick={() => {
+                    setActiveSearchPlace(p);
+                    setSearchQuery(p.name);
+                    setShowPlaceDropdown(false);
+                    setSelectedReport(null);
+                  }}
+                  className="w-full text-left px-3 py-2.5 hover:bg-blue-50/70 flex items-center gap-2.5 border-b border-slate-100 last:border-b-0 cursor-pointer"
+                >
+                  <span className="w-7 h-7 rounded-lg bg-[#EAF4FF] text-[#0076F8] flex items-center justify-center shrink-0">
+                    {p.isArea ? <MapIcon size={14} /> : <MapPin size={14} />}
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-ink-primary truncate">{p.name}</div>
+                    <div className="text-[10.5px] text-ink-secondary truncate">
+                      {p.isArea ? 'Batas Wilayah' : 'Titik Lokasi'} • {p.displayName}
+                    </div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Filters (Kategori disembunyikan saat mode Rute aktif agar fokus ke rute) */}
@@ -289,6 +396,7 @@ export default function PetaPage() {
           vehicleMode={vehicleMode}
           onRouteMetricsChange={setRouteMetrics}
           onSelectReport={handleSelectReport}
+          searchPlace={activeSearchPlace}
         />
       </div>
 

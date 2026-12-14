@@ -102,6 +102,8 @@ export const TopHeader: React.FC<TopHeaderProps> = ({ isSidebarCollapsed, onOpen
     if (pathname.startsWith('/donasi')) return 'Program Donasi Restorasi';
     if (pathname.startsWith('/berita/')) return 'Detail Warta Babel';
     if (pathname.startsWith('/berita')) return 'Manajemen Berita & Edukasi';
+    if (pathname.startsWith('/aspirasi')) return 'Aspirasi Warga Babel';
+    if (pathname.startsWith('/bantuan-ai')) return 'Inbox Bantuan & Eskalasi AI';
     if (pathname.startsWith('/pengguna')) return 'Manajemen Pengguna';
     if (pathname.startsWith('/pengaturan')) return 'Pengaturan Sistem DLH';
     return 'JageBabel Admin';

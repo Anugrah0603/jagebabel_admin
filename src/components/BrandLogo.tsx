@@ -27,8 +27,8 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
     />
     {showWordmark && (
       <div className="flex flex-col min-w-0 leading-tight">
-        <span className="font-display font-extrabold text-[17px] tracking-tight truncate text-navy">
-          Jage<span className="text-primary">Babel</span>
+        <span className="font-sans italic font-medium text-[19px] tracking-[-0.02em] truncate text-[#0A0F1A]">
+          JageBabel
         </span>
         {subtitle && (
           <span className="text-[10px] text-ink-muted uppercase tracking-wider font-semibold truncate">

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -41,6 +41,27 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const store = useAppStore();
   const activeReports = store.getReports(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
+  const [escalatedCount, setEscalatedCount] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    const loadEscalated = async () => {
+      try {
+        const supabase = createClient();
+        const { count } = await supabase
+          .from('ai_chat_sessions')
+          .select('id', { count: 'exact', head: true })
+          .eq('status', 'escalated_admin');
+        if (active && typeof count === 'number') setEscalatedCount(count);
+      } catch {
+        // Ignore
+      }
+    };
+    loadEscalated();
+    return () => {
+      active = false;
+    };
+  }, [pathname]);
 
   // Badge dinamis 100% dari database (jumlah laporan berstatus Menunggu / belum_ditangani)
   const pendingCount = useMemo(
@@ -60,7 +81,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { label: 'Program Donasi', href: '/donasi', icon: HeartHandshake },
     { label: 'Berita', href: '/berita', icon: Newspaper },
     { label: 'Aspirasi Warga', href: '/aspirasi', icon: Megaphone },
-    { label: 'Inbox Bantuan', href: '/bantuan-ai', icon: MessageSquareText },
+    {
+      label: 'Inbox Bantuan',
+      href: '/bantuan-ai',
+      icon: MessageSquareText,
+      badge: escalatedCount > 0 ? String(escalatedCount > 99 ? '99+' : escalatedCount) : undefined,
+    },
     { label: 'Pengguna', href: '/pengguna', icon: Users },
     { label: 'Pengaturan', href: '/pengaturan', icon: Settings },
   ];

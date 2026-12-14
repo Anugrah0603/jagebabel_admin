@@ -5,6 +5,7 @@ import { Poppins, Plus_Jakarta_Sans } from 'next/font/google';
 const poppins = Poppins({
   subsets: ['latin'],
   weight: ['400', '500', '600', '700', '800'],
+  style: ['normal', 'italic'],
   display: 'swap',
   variable: '--font-poppins',
 });
