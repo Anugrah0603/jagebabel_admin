@@ -113,7 +113,16 @@ export default function PengaturanPage() {
         password: newPassword,
       });
       if (error) {
-        setErrorMsg(`Gagal memperbarui kata sandi: ${error.message}`);
+        const raw = (error.message || '').toLowerCase();
+        if (raw.includes('different from the old password') || raw.includes('same_password')) {
+          setErrorMsg('Kata sandi baru harus berbeda dari kata sandi sebelumnya.');
+        } else if (raw.includes('weak') || raw.includes('at least')) {
+          setErrorMsg('Kata sandi terlalu lemah. Gunakan minimal 8 karakter kombinasi huruf dan angka.');
+        } else if (raw.includes('rate limit') || raw.includes('too many')) {
+          setErrorMsg('Terlalu banyak percobaan. Mohon tunggu sebentar lalu coba lagi.');
+        } else {
+          setErrorMsg('Gagal memperbarui kata sandi. Silakan coba lagi.');
+        }
       } else {
         setNewPassword('');
         setConfirmPassword('');
