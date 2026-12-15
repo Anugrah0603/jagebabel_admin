@@ -79,8 +79,8 @@ export async function POST(req: NextRequest) {
           body: JSON.stringify({
             contents: [{ role: 'user', parts: [{ text: fullPrompt }] }],
             generationConfig: {
-              temperature: 0.4,
-              maxOutputTokens: 512,
+              temperature: 0.45,
+              maxOutputTokens: 1024,
             },
           }),
           signal: controller.signal,
