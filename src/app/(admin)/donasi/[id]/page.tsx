@@ -30,6 +30,7 @@ import { createClient } from '@/lib/supabase/client';
 import { getSafeImageUrl } from '@/lib/constants';
 import { getCampaignTimeState, canManageCampaign, isPaidDonationStatus } from '@/lib/donationUtils';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { PhotoDropzone } from '@/components/PhotoDropzone';
 
 const CampaignLocationMap = dynamic(
   () => import('@/components/CampaignLocationMap'),
@@ -75,6 +76,7 @@ export default function DonasiDetailPage() {
   const [showLogForm, setShowLogForm] = useState(false);
   const [logDesc, setLogDesc] = useState('');
   const [logAmount, setLogAmount] = useState('');
+  const [logProof, setLogProof] = useState('');
   const [logDate, setLogDate] = useState(() =>
     new Date().toLocaleDateString('id-ID', {
       day: 'numeric',
@@ -207,10 +209,11 @@ export default function DonasiDetailPage() {
       date: logDate,
       description: logDesc.trim(),
       amount: numericAmount,
-      proof_url: campaign.cover_url,
+      proof_url: logProof || campaign.cover_url,
     });
     setLogDesc('');
     setLogAmount('');
+    setLogProof('');
     setShowLogForm(false);
     showToastMsg('Log transparansi penyaluran dana berhasil disimpan ke Supabase.');
   };
@@ -555,6 +558,15 @@ export default function DonasiDetailPage() {
                     className="w-full h-9 px-3 rounded-btn border border-surface-border bg-white text-xs"
                   />
                 </div>
+                <PhotoDropzone
+                  value={logProof || campaign.cover_url}
+                  onChange={setLogProof}
+                  bucket="campaign-covers"
+                  folder="transparency"
+                  label="Unggah Bukti Nota / Foto Penyaluran"
+                  defaultFallback={campaign.cover_url || '/assets/donasi_foto_1.png'}
+                  compact
+                />
                 <div className="flex justify-end gap-2">
                   <button
                     type="button"
@@ -641,9 +653,28 @@ export default function DonasiDetailPage() {
                       className="p-3.5 rounded-xl bg-slate-50 border border-surface-border flex items-start justify-between gap-3"
                     >
                       <div className="flex items-start gap-3 min-w-0">
-                        <div className="w-8 h-8 rounded-lg bg-blue-50 text-primary flex items-center justify-center shrink-0 mt-0.5">
-                          <ShieldCheck size={15} />
-                        </div>
+                        {log.proof_url ? (
+                          <a
+                            href={getSafeImageUrl(log.proof_url, '/assets/donasi_foto_1.png')}
+                            target="_blank"
+                            rel="noreferrer"
+                            title="Lihat bukti foto"
+                            className="shrink-0"
+                          >
+                            <img
+                              src={getSafeImageUrl(log.proof_url, '/assets/donasi_foto_1.png')}
+                              alt="Bukti penyaluran"
+                              className="w-10 h-10 rounded-lg object-cover border border-surface-border"
+                              onError={(e) => {
+                                (e.target as HTMLImageElement).src = '/assets/donasi_foto_1.png';
+                              }}
+                            />
+                          </a>
+                        ) : (
+                          <div className="w-8 h-8 rounded-lg bg-blue-50 text-primary flex items-center justify-center shrink-0 mt-0.5">
+                            <ShieldCheck size={15} />
+                          </div>
+                        )}
                         <div className="min-w-0">
                           <p className="text-xs font-bold text-ink-primary">
                             {log.description}

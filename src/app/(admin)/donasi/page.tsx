@@ -29,6 +29,7 @@ import { REGIONS, getSafeImageUrl, normalizeRegion, matchRegion } from '@/lib/co
 import { getCampaignTimeState, getCurrentAdminSession, canManageCampaign } from '@/lib/donationUtils';
 import { DonationCampaign, RegionKey, TransparencyLog } from '@/types';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { PhotoDropzone } from '@/components/PhotoDropzone';
 
 const CampaignLocationMap = dynamic(
   () => import('@/components/CampaignLocationMap'),
@@ -690,23 +691,15 @@ export default function DonasiPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-ink-primary mb-1">
-                  Foto Sampul (Folder public-media/donations/)
-                </label>
-                <div className="flex gap-2 items-center">
-                  <img 
-                    src={campCover} 
-                    alt="" 
-                    className="w-12 h-9 rounded object-cover border border-surface-border shrink-0" 
-                  />
-                  <input
-                    type="text"
-                    required
-                    value={campCover}
-                    onChange={(e) => setCampCover(e.target.value)}
-                    className="flex-1 h-9 px-3 rounded-btn border border-surface-border bg-slate-50 text-xs text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
-                  />
-                </div>
+                <PhotoDropzone
+                  value={campCover}
+                  onChange={setCampCover}
+                  bucket="campaign-covers"
+                  folder="covers"
+                  label="Foto Sampul Program Donasi"
+                  defaultFallback="/assets/donasi_foto_1.png"
+                  compact
+                />
               </div>
 
               <div>
@@ -808,15 +801,14 @@ export default function DonasiPage() {
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-ink-secondary mb-1">
-                    Unggah Bukti Nota / Foto (public-media/transparency/)
-                  </label>
-                  <input
-                    type="text"
-                    required
+                  <PhotoDropzone
                     value={logProof}
-                    onChange={(e) => setLogProof(e.target.value)}
-                    className="w-full h-8 px-2.5 rounded-btn border border-surface-border bg-white text-xs text-ink-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                    onChange={setLogProof}
+                    bucket="campaign-covers"
+                    folder="transparency"
+                    label="Unggah Bukti Nota / Foto Penyaluran"
+                    defaultFallback="/assets/donasi_foto_1.png"
+                    compact
                   />
                 </div>
 
@@ -840,11 +832,20 @@ export default function DonasiPage() {
                     {activeCampaignForLogs.transparency_logs.map(log => (
                       <div key={log.id} className="p-3 rounded-lg border border-surface-border bg-white flex flex-wrap items-center justify-between gap-3 text-xs">
                         <div className="flex items-center gap-3 min-w-0 flex-1">
-                          <img 
-                            src={log.proof_url} 
-                            alt="" 
-                            className="w-10 h-10 rounded object-cover border border-surface-border shrink-0" 
-                          />
+                          <a
+                            href={getSafeImageUrl(log.proof_url, '/assets/donasi_foto_1.png')}
+                            target="_blank"
+                            rel="noreferrer"
+                            title="Lihat bukti foto ukuran penuh"
+                            className="shrink-0"
+                          >
+                            <img 
+                              src={getSafeImageUrl(log.proof_url, '/assets/donasi_foto_1.png')} 
+                              alt="Bukti penyaluran" 
+                              className="w-11 h-11 rounded-lg object-cover border border-surface-border hover:opacity-90 transition-opacity" 
+                              onError={(e) => { (e.target as HTMLImageElement).src = '/assets/donasi_foto_1.png'; }}
+                            />
+                          </a>
                           <div>
                             <div className="font-semibold text-ink-primary">{log.description}</div>
                             <div className="text-[11px] text-ink-muted">{log.date}</div>
