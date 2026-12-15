@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { Report, DonationCampaign, NewsArticle, Profile, NotificationItem, CategoryKey } from '@/types';
 import { normalizeRegion, getSafeImageUrl, REPORT_STAGES, normalizeStageNumber } from './constants';
-import { getCurrentAdminSession, canManageCampaign, canManageArticle } from './donationUtils';
+import { getCurrentAdminSession, canManageCampaign, canManageArticle, isPaidDonationStatus } from './donationUtils';
 import { createClient } from './supabase/client';
 
 type LiveNotifListener = (item: NotificationItem) => void;
@@ -47,6 +47,8 @@ class AppStore {
   private loadingProfiles = false;
   private loadedNotifications = false;
   private loadingNotifications = false;
+  private loadedDonationAggregates = false;
+  private donationAggregates = new Map<string, { collected_amount: number; donor_count: number }>();
   private realtimeInitialized = false;
   private realtimeStatus: 'connecting' | 'connected' | 'disconnected' = 'connecting';
   private recentNotifKeys: Map<string, number> = new Map();
@@ -88,8 +90,17 @@ class AppStore {
   }
 
   private mapRawCampaign(c: any): DonationCampaign {
+    const agg = this.loadedDonationAggregates
+      ? this.donationAggregates.get(String(c.id))
+      : undefined;
     return {
       ...c,
+      collected_amount: this.loadedDonationAggregates
+        ? (agg?.collected_amount ?? 0)
+        : Number(c.collected_amount || 0),
+      donor_count: this.loadedDonationAggregates
+        ? (agg?.donor_count ?? 0)
+        : Number(c.donor_count || 0),
       region: normalizeRegion(c.region),
       cover_url: getSafeImageUrl(c.cover_url, '/assets/donasi_foto_1.png'),
       transparency_logs: Array.isArray(c.transparency_logs) ? c.transparency_logs : []
@@ -127,15 +138,65 @@ class AppStore {
     }
   }
 
+  private async fetchDonationAggregates(): Promise<boolean> {
+    try {
+      const nextAgg = new Map<string, { collected_amount: number; donor_count: number }>();
+      const pageSize = 1000;
+      let offset = 0;
+
+      while (true) {
+        const { data, error } = await this.supabase
+          .from('donations')
+          .select('campaign_id, amount, payment_status')
+          .range(offset, offset + pageSize - 1);
+
+        if (error || !Array.isArray(data)) {
+          return false;
+        }
+
+        for (const row of data) {
+          if (!isPaidDonationStatus(row.payment_status)) continue;
+          const campaignId = String(row.campaign_id || '');
+          if (!campaignId) continue;
+          const prev = nextAgg.get(campaignId) || { collected_amount: 0, donor_count: 0 };
+          prev.collected_amount += Number(row.amount || 0);
+          prev.donor_count += 1;
+          nextAgg.set(campaignId, prev);
+        }
+
+        if (data.length < pageSize) break;
+        offset += pageSize;
+      }
+
+      this.donationAggregates = nextAgg;
+      this.loadedDonationAggregates = true;
+      return true;
+    } catch (e) {
+      console.warn('[AppStore] Donation aggregates fetch fallback:', e);
+      return false;
+    }
+  }
+
+  private async refreshCampaignAggregates() {
+    const ok = await this.fetchDonationAggregates();
+    if (ok && this.campaigns.length > 0) {
+      this.campaigns = this.campaigns.map(c => this.mapRawCampaign(c));
+      this.notify();
+    }
+  }
+
   private async fetchCampaigns() {
     if (this.loadingCampaigns) return;
     this.loadingCampaigns = true;
     try {
-      const { data: supaCamps, error: campError } = await this.supabase
-        .from('donation_campaigns')
-        .select('*')
-        .order('created_at', { ascending: false })
-        .range(0, 49);
+      const [{ data: supaCamps, error: campError }] = await Promise.all([
+        this.supabase
+          .from('donation_campaigns')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .range(0, 49),
+        this.fetchDonationAggregates(),
+      ]);
 
       if (!campError && Array.isArray(supaCamps)) {
         this.campaigns = supaCamps.map(c => this.mapRawCampaign(c));
@@ -499,35 +560,47 @@ class AppStore {
             }
           }
         )
-        // 2. DONATIONS: transaksi donasi baru dari user mobile
+        // 2. DONATIONS: transaksi donasi baru / update status / hapus dari user mobile
         .on(
           'postgres_changes',
-          { event: 'INSERT', schema: 'public', table: 'donations' },
+          { event: '*', schema: 'public', table: 'donations' },
           (payload) => {
-            const raw = payload.new as any;
-            const amount = Number(raw.amount || 0);
-            const campaignId = String(raw.campaign_id || '');
-            const donorName = raw.donor_name || 'Warga Babel';
-            const matchedCamp = this.campaigns.find(c => c.id === campaignId);
-            const currentAdmin = getCurrentAdminSession();
-            const inScope = this.shouldAdminReceiveNotification(
-              { target_role: 'admin', type: 'new_donation', metadata: { region: matchedCamp?.region || '' } },
-              currentAdmin
-            );
-            const dedupeKey = `new_donation:${campaignId}:${amount}`;
+            const raw = (payload.new || {}) as any;
+            const prev = (payload.old || {}) as any;
+            const isNowPaid =
+              payload.eventType !== 'DELETE' && isPaidDonationStatus(raw.payment_status);
+            const becamePaid =
+              payload.eventType === 'INSERT'
+                ? isNowPaid
+                : payload.eventType === 'UPDATE' &&
+                  isNowPaid &&
+                  !isPaidDonationStatus(prev.payment_status);
 
-            if (inScope && !this.isDuplicateNotif(dedupeKey)) {
-              this.addNotification({
-                title: `Donasi ${formatRupiah(amount)}`,
-                message: `${donorName} · ${(matchedCamp?.title || campaignId).slice(0, 48)}`,
-                type: 'new_donation',
-                campaign_id: campaignId,
-                metadata: { amount, campaign_id: campaignId, region: matchedCamp?.region || '' },
-                is_read: false
-              }, true);
+            if (becamePaid) {
+              const amount = Number(raw.amount || 0);
+              const campaignId = String(raw.campaign_id || '');
+              const donorName = raw.donor_name || 'Warga Babel';
+              const matchedCamp = this.campaigns.find(c => c.id === campaignId);
+              const currentAdmin = getCurrentAdminSession();
+              const inScope = this.shouldAdminReceiveNotification(
+                { target_role: 'admin', type: 'new_donation', metadata: { region: matchedCamp?.region || '' } },
+                currentAdmin
+              );
+              const dedupeKey = `new_donation:${campaignId}:${amount}`;
+
+              if (inScope && !this.isDuplicateNotif(dedupeKey)) {
+                this.addNotification({
+                  title: `Donasi ${formatRupiah(amount)}`,
+                  message: `${donorName} · ${(matchedCamp?.title || campaignId).slice(0, 48)}`,
+                  type: 'new_donation',
+                  campaign_id: campaignId,
+                  metadata: { amount, campaign_id: campaignId, region: matchedCamp?.region || '' },
+                  is_read: false
+                }, true);
+              }
             }
-            // Refresh campaign aggregates agar nominal akurat dengan trigger DB
-            void this.fetchCampaigns();
+            // Refresh agregat real dari tabel donations agar daftar & detail 100% sinkron
+            void this.refreshCampaignAggregates();
           }
         )
         // 3. DONATION CAMPAIGNS: update nominal terkumpul / kampanye baru

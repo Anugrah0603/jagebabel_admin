@@ -13,18 +13,20 @@ UPDATE public.donation_campaigns
 SET end_date = created_at + (GREATEST(COALESCE(days_left, 30), 1) || ' days')::interval
 WHERE end_date IS NULL;
 
--- 2. Rekonsiliasi 100% DATA REAL: samakan collected_amount & donor_count dengan baris nyata di public.donations
+-- 2. Rekonsiliasi 100% DATA REAL: samakan collected_amount & donor_count dengan baris nyata yang lunas ('completed' / 'verified') di public.donations
 UPDATE public.donation_campaigns c
 SET
     collected_amount = COALESCE((
         SELECT SUM(d.amount)
         FROM public.donations d
-        WHERE d.campaign_id = c.id AND COALESCE(d.payment_status, 'completed') = 'completed'
+        WHERE d.campaign_id = c.id
+          AND COALESCE(NULLIF(btrim(d.payment_status), ''), 'completed') IN ('completed', 'verified')
     ), 0),
     donor_count = COALESCE((
         SELECT COUNT(*)
         FROM public.donations d
-        WHERE d.campaign_id = c.id AND COALESCE(d.payment_status, 'completed') = 'completed'
+        WHERE d.campaign_id = c.id
+          AND COALESCE(NULLIF(btrim(d.payment_status), ''), 'completed') IN ('completed', 'verified')
     ), 0);
 
 -- 3. Trigger akurat: hitung ulang SUM(amount) & COUNT(*) setiap INSERT/UPDATE/DELETE di public.donations
@@ -37,6 +39,8 @@ AS $$
 DECLARE
     v_campaign_id TEXT;
     v_camp_title TEXT;
+    v_is_now_paid BOOLEAN := false;
+    v_was_paid BOOLEAN := false;
 BEGIN
     v_campaign_id := COALESCE(NEW.campaign_id, OLD.campaign_id);
 
@@ -46,18 +50,25 @@ BEGIN
             SELECT SUM(d.amount)
             FROM public.donations d
             WHERE d.campaign_id = v_campaign_id
-              AND COALESCE(d.payment_status, 'completed') = 'completed'
+              AND COALESCE(NULLIF(btrim(d.payment_status), ''), 'completed') IN ('completed', 'verified')
         ), 0),
         donor_count = COALESCE((
             SELECT COUNT(*)
             FROM public.donations d
             WHERE d.campaign_id = v_campaign_id
-              AND COALESCE(d.payment_status, 'completed') = 'completed'
+              AND COALESCE(NULLIF(btrim(d.payment_status), ''), 'completed') IN ('completed', 'verified')
         ), 0)
     WHERE c.id = v_campaign_id
     RETURNING title INTO v_camp_title;
 
-    IF TG_OP = 'INSERT' THEN
+    IF TG_OP IN ('INSERT', 'UPDATE') THEN
+        v_is_now_paid := COALESCE(NULLIF(btrim(NEW.payment_status), ''), 'completed') IN ('completed', 'verified');
+    END IF;
+    IF TG_OP = 'UPDATE' THEN
+        v_was_paid := COALESCE(NULLIF(btrim(OLD.payment_status), ''), 'completed') IN ('completed', 'verified');
+    END IF;
+
+    IF (TG_OP = 'INSERT' AND v_is_now_paid) OR (TG_OP = 'UPDATE' AND v_is_now_paid AND NOT v_was_paid) THEN
         INSERT INTO public.notifications (user_id, target_role, type, title, message, campaign_id, metadata)
         VALUES (
             NULL,

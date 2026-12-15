@@ -28,7 +28,7 @@ import {
 import { useAppStore } from '@/lib/store';
 import { createClient } from '@/lib/supabase/client';
 import { getSafeImageUrl } from '@/lib/constants';
-import { getCampaignTimeState, canManageCampaign } from '@/lib/donationUtils';
+import { getCampaignTimeState, canManageCampaign, isPaidDonationStatus } from '@/lib/donationUtils';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 
 const CampaignLocationMap = dynamic(
@@ -164,10 +164,8 @@ export default function DonasiDetailPage() {
     );
   }
 
-  // 100% DATA REAL dari tabel public.donations
-  const completedTx = donations.filter(
-    (d) => (d.payment_status || 'completed') === 'completed'
-  );
+  // 100% DATA REAL dari tabel public.donations (status lunas: 'completed' & 'verified')
+  const completedTx = donations.filter((d) => isPaidDonationStatus(d.payment_status));
   const realDonorCount = loadingTx ? campaign.donor_count : completedTx.length;
   const realCollected = loadingTx
     ? campaign.collected_amount

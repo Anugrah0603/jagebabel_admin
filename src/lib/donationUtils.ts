@@ -142,6 +142,17 @@ export function isProvinceSuperAdmin(admin?: AdminSessionInfo): boolean {
   return current.adminLevel === 'provinsi';
 }
 
+const PAID_DONATION_STATUSES = new Set(['completed', 'verified']);
+
+/**
+ * Status transaksi donasi yang dihitung sebagai dana masuk terverifikasi
+ * ('completed' dari donasi langsung, 'verified' dari QRIS Midtrans).
+ */
+export function isPaidDonationStatus(status?: string | null): boolean {
+  const normalized = (status ?? 'completed').trim().toLowerCase();
+  return normalized === '' || PAID_DONATION_STATUSES.has(normalized);
+}
+
 /**
  * RBAC Donasi: DLH Provinsi bisa ubah/hapus semua; DLH Kab/Kota hanya bisa ubah/hapus milik akunnya sendiri.
  */
