@@ -10,6 +10,7 @@ import {
   AlertCircle,
   Save,
   Building2,
+  Users,
 } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
 import { createClient } from '@/lib/supabase/client';
@@ -320,6 +321,41 @@ export default function PengaturanPage() {
             <p className="text-[10px] text-ink-muted mt-1 truncate break-all">{adminEmail}</p>
           </div>
         </div>
+      </div>
+
+      {/* Tentang Aplikasi & Tim Pengembang JageBabel */}
+      <div className="card-civic p-5">
+        <div className="flex items-center gap-2 pb-3 mb-4 border-b border-surface-border">
+          <Users size={16} className="text-primary" />
+          <h3 className="text-sm font-bold text-ink-primary">
+            Tentang Aplikasi &amp; Tim Pengembang JageBabel
+          </h3>
+        </div>
+
+        <p className="text-xs text-ink-secondary leading-relaxed mb-4">
+          <strong className="text-ink-primary">JageBabel</strong> adalah platform pelaporan, pemantauan geospasial, dan pemulihan lingkungan Kepulauan Bangka Belitung. Seluruh dokumen digital (PDF/CSV) diterbitkan langsung atas nama aplikasi JageBabel.
+        </p>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+          {['Sandi', 'Akbar', 'Roni'].map((member) => (
+            <div
+              key={member}
+              className="p-3 rounded-xl bg-blue-50/70 flex items-center gap-2.5"
+            >
+              <div className="w-8 h-8 rounded-full bg-primary text-white text-xs font-bold flex items-center justify-center shrink-0">
+                {member[0]}
+              </div>
+              <div>
+                <div className="text-xs font-bold text-ink-primary">{member}</div>
+                <div className="text-[10px] text-primary font-semibold">Tim Pengembang JageBabel</div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <p className="text-[11px] text-ink-muted">
+          Syarat &amp; Ketentuan serta Kebijakan Privasi dikelola oleh Tim Pengembang JageBabel (Sandi, Akbar, Roni). JageBabel menjunjung tinggi privasi pengguna dan tidak mengumpulkan NIK.
+        </p>
       </div>
     </div>
   );

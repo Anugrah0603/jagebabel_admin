@@ -80,7 +80,7 @@ function drawAppHeader(
   doc.setFontSize(8);
   doc.setTextColor(71, 85, 105);
   doc.text(
-    'Platform Monitoring & Pelaporan Lingkungan Kepulauan Bangka Belitung',
+    'Platform Pelaporan & Pemulihan Lingkungan Bangka Belitung',
     27,
     20.4
   );
@@ -89,11 +89,11 @@ function drawAppHeader(
   doc.setFillColor(239, 246, 255);
   doc.setDrawColor(191, 219, 254);
   doc.setLineWidth(0.3);
-  doc.roundedRect(pageWidth - 58, 12.2, 44, 7.5, 1.8, 1.8, 'FD');
+  doc.roundedRect(pageWidth - 62, 12.2, 48, 7.5, 1.8, 1.8, 'FD');
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7);
+  doc.setFontSize(6.8);
   doc.setTextColor(0, 118, 248);
-  doc.text('DOKUMEN RESMI APLIKASI', pageWidth - 36, 17, { align: 'center' });
+  doc.text('DOKUMEN APLIKASI JAGEBABEL', pageWidth - 38, 17, { align: 'center' });
 
   // Garis aksen biru aplikasi
   doc.setDrawColor(0, 118, 248);
@@ -130,7 +130,7 @@ function drawAppFooter(
   doc.setFontSize(7.2);
   doc.setTextColor(100, 116, 139);
   doc.text(
-    `© ${new Date().getFullYear()} JageBabel App  •  Dokumen Digital Aplikasi  •  Dicetak ${printDate}`,
+    `JageBabel App  •  Tim Pengembang: Sandi, Akbar, Roni  •  Dicetak ${printDate}`,
     14,
     y
   );
@@ -343,8 +343,8 @@ export async function exportReportsRecapPdf({
     sigY + 12.5
   );
 
-  // Cap Digital Aplikasi (kanan)
-  const stampW = 62;
+  // Kartu Identitas Dokumen Aplikasi (kanan)
+  const stampW = 64;
   const stampH = 20;
   const stampX = pageWidth - 14 - stampW;
   doc.setFillColor(239, 246, 255);
@@ -353,18 +353,19 @@ export async function exportReportsRecapPdf({
   doc.roundedRect(stampX, sigY - 2, stampW, stampH, 2.5, 2.5, 'FD');
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.5);
+  doc.setFontSize(7.8);
   doc.setTextColor(0, 118, 248);
-  doc.text('TERVERIFIKASI SISTEM JAGEBABEL', stampX + stampW / 2, sigY + 3.8, { align: 'center' });
+  doc.text('JAGEBABEL APP', stampX + stampW / 2, sigY + 3.8, { align: 'center' });
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(6.6);
   doc.setTextColor(51, 65, 85);
   doc.text(`Dicetak: ${printDate}`, stampX + stampW / 2, sigY + 8.4, { align: 'center' });
-  doc.text(`Operator: ${currentAdmin.name}`, stampX + stampW / 2, sigY + 12.2, { align: 'center' });
-  doc.setFontSize(6.2);
-  doc.setTextColor(100, 116, 139);
-  doc.text(`Hak Cipta © ${now.getFullYear()} JageBabel App`, stampX + stampW / 2, sigY + 15.8, { align: 'center' });
+  doc.text(`Operator: ${currentAdmin.name}`, stampX + stampW / 2, sigY + 12.0, { align: 'center' });
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(6.3);
+  doc.setTextColor(71, 85, 105);
+  doc.text('Tim Pengembang: Sandi, Akbar, Roni', stampX + stampW / 2, sigY + 15.8, { align: 'center' });
 
   // Terapkan Header (halaman 2+) & Footer Aplikasi di SEMUA halaman
   const totalPages = doc.getNumberOfPages();
