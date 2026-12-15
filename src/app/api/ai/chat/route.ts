@@ -66,7 +66,7 @@ export async function POST(req: NextRequest) {
       : `Anda adalah Asisten AI resmi JageBabel (Dinas Lingkungan Hidup Provinsi Kepulauan Bangka Belitung). Jawab ramah, singkat, akurat, dalam Bahasa Indonesia baku.\n\nPertanyaan warga: ${prompt}`;
 
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 12_000);
+    const timeoutId = setTimeout(() => controller.abort(), 16_000);
 
     try {
       const geminiRes = await fetch(
@@ -79,8 +79,8 @@ export async function POST(req: NextRequest) {
           body: JSON.stringify({
             contents: [{ role: 'user', parts: [{ text: fullPrompt }] }],
             generationConfig: {
-              temperature: 0.45,
-              maxOutputTokens: 1024,
+              temperature: 0.4,
+              maxOutputTokens: 1536,
             },
           }),
           signal: controller.signal,
