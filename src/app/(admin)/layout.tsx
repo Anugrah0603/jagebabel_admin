@@ -1,11 +1,14 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { Sidebar } from '@/components/Sidebar';
 import { TopHeader } from '@/components/TopHeader';
 import { AdminNotificationToast } from '@/components/AdminNotificationToast';
 import { syncAdminWebPush } from '@/lib/webPush';
+import { createClient } from '@/lib/supabase/client';
+
+const ADMIN_SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 jam
 
 export default function AdminLayout({
   children,
@@ -22,30 +25,74 @@ export default function AdminLayout({
     setIsMobileMenuOpen(false);
   }, [pathname]);
 
-  useEffect(() => {
-    // Wajib login: jika tidak ada sesi admin valid, arahkan ke /login
-    if (typeof window !== 'undefined') {
-      const raw = localStorage.getItem('jgb_admin_session');
-      if (!raw) {
-        router.replace('/login');
-        return;
-      }
-      try {
-        const parsed = JSON.parse(raw);
-        if (!parsed || !parsed.email || parsed.role !== 'admin') {
-          localStorage.removeItem('jgb_admin_session');
-          router.replace('/login');
-          return;
-        }
-      } catch {
+  const verifyAdminSession = useCallback(async (isInitial: boolean) => {
+    if (typeof window === 'undefined') return;
+    const raw = localStorage.getItem('jgb_admin_session');
+    if (!raw) {
+      router.replace('/login');
+      return;
+    }
+    try {
+      const parsed = JSON.parse(raw);
+      if (!parsed || !parsed.email || parsed.role !== 'admin') {
         localStorage.removeItem('jgb_admin_session');
         router.replace('/login');
         return;
       }
+
+      const now = Date.now();
+      if (typeof parsed.expiresAt === 'number' && now > parsed.expiresAt) {
+        localStorage.removeItem('jgb_admin_session');
+        try {
+          const supabase = createClient();
+          await supabase.auth.signOut();
+        } catch {}
+        router.replace('/login?expired=1');
+        return;
+      }
+
+      // Migrasi sesi lama yang belum memiliki expiresAt -> beri batas 12 jam
+      if (typeof parsed.expiresAt !== 'number') {
+        parsed.loginAt = parsed.loginAt || now;
+        parsed.expiresAt = now + ADMIN_SESSION_TTL_MS;
+        localStorage.setItem('jgb_admin_session', JSON.stringify(parsed));
+      }
+    } catch {
+      localStorage.removeItem('jgb_admin_session');
+      router.replace('/login');
+      return;
+    }
+
+    if (isInitial) {
       setIsAuthChecking(false);
       void syncAdminWebPush(false);
     }
   }, [router]);
+
+  useEffect(() => {
+    void verifyAdminSession(true);
+
+    const intervalId = window.setInterval(() => {
+      void verifyAdminSession(false);
+    }, 60_000);
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void verifyAdminSession(false);
+      }
+    };
+    const handleFocus = () => {
+      void verifyAdminSession(false);
+    };
+
+    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('focus', handleFocus);
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('focus', handleFocus);
+    };
+  }, [verifyAdminSession]);
 
   if (isAuthChecking) {
     return (

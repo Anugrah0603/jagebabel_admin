@@ -1,17 +1,31 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Lock, Mail, AlertCircle, ShieldCheck, Building2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { OFFICIAL_DLH_ACCOUNTS, findOfficialAccountByEmail } from '@/lib/donationUtils';
+
+const ADMIN_SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 jam
 
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+  const [sessionExpiredMsg, setSessionExpiredMsg] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('expired') === '1') {
+        setSessionExpiredMsg(
+          'Sesi login admin Anda telah berakhir (batas 12 jam). Silakan masuk kembali demi keamanan akun.'
+        );
+      }
+    }
+  }, []);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -53,13 +67,16 @@ export default function LoginPage() {
         official?.adminLevel ||
         (email.toLowerCase().includes('provinsi') ? 'provinsi' : 'kota');
 
+      const now = Date.now();
       localStorage.setItem('jgb_admin_session', JSON.stringify({
         id: data.user.id,
         role: 'admin',
         adminLevel: resolvedLevel,
         domicile: profile.domicile || official?.domicile || 'Kota Pangkalpinang',
         email: data.user.email || email.trim(),
-        name: profile.full_name || official?.name || 'Admin DLH Babel'
+        name: profile.full_name || official?.name || 'Admin DLH Babel',
+        loginAt: now,
+        expiresAt: now + ADMIN_SESSION_TTL_MS,
       }));
 
       router.push('/');
@@ -98,6 +115,14 @@ export default function LoginPage() {
             <span>Akses Khusus Administrator DLH</span>
           </div>
         </div>
+
+        {/* Session Expired Notice */}
+        {sessionExpiredMsg && !errorMsg && (
+          <div className="mb-6 p-3 rounded-lg bg-amber-50 border border-amber-200 flex items-start gap-2.5 text-xs text-amber-800 animate-fadeIn">
+            <AlertCircle size={16} className="shrink-0 mt-0.5 text-amber-600" />
+            <div className="leading-relaxed font-medium">{sessionExpiredMsg}</div>
+          </div>
+        )}
 
         {/* Error Alert */}
         {errorMsg && (
