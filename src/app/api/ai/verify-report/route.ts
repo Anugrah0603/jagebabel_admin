@@ -391,9 +391,14 @@ export async function POST(req: NextRequest) {
     }
     parts.push({ text: contextLines });
 
-    const modelsToTry = ['gemini-2.5-flash', 'gemini-2.5-flash-lite'];
+    const modelsToTry = [
+      'gemini-flash-lite-latest',
+      'gemini-3.5-flash-lite',
+      'gemini-flash-latest',
+    ];
     let parsed: any = null;
     let usedModel = '';
+    let lastErrorDetail = '';
 
     for (const modelName of modelsToTry) {
       for (const apiKey of keys) {
@@ -410,13 +415,17 @@ export async function POST(req: NextRequest) {
                   temperature: 0.2,
                   responseMimeType: 'application/json',
                   responseSchema: RESPONSE_SCHEMA_GEO_VERIFIKASI,
+                  thinkingConfig: { thinkingBudget: 0 },
                 },
               }),
-              signal: AbortSignal.timeout(30000),
+              signal: AbortSignal.timeout(25000),
             }
           );
 
-          if (!res.ok) continue;
+          if (!res.ok) {
+            lastErrorDetail = `${modelName} HTTP ${res.status}: ${(await res.text()).slice(0, 180)}`;
+            continue;
+          }
           const resData = await res.json();
           const candidateText = resData?.candidates?.[0]?.content?.parts
             ?.map((p: any) => p.text)
@@ -427,8 +436,8 @@ export async function POST(req: NextRequest) {
             usedModel = modelName;
             break;
           }
-        } catch {
-          // Coba key/model berikutnya
+        } catch (e: any) {
+          lastErrorDetail = `${modelName}: ${e?.message || String(e)}`;
         }
       }
       if (parsed) break;
@@ -436,7 +445,7 @@ export async function POST(req: NextRequest) {
 
     if (!parsed) {
       return NextResponse.json(
-        { error: 'Verifikasi AI tidak tersedia saat ini.' },
+        { error: 'Verifikasi AI tidak tersedia saat ini.', detail: lastErrorDetail },
         { status: 502, headers: corsHeaders }
       );
     }

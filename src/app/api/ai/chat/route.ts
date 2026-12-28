@@ -273,7 +273,7 @@ export async function POST(req: NextRequest) {
       }
       const probe = await callGeminiWithFailover({
         keys: [userByokKey],
-        models: ['gemini-2.5-flash', 'gemini-2.5-flash-lite'],
+        models: ['gemini-flash-lite-latest', 'gemini-3.5-flash-lite', 'gemini-flash-latest'],
         systemInstruction: 'Balas tepat satu kata: OK',
         contents: [{ role: 'user', parts: [{ text: 'Tes koneksi' }] }],
         maxOutputTokens: 16,
@@ -353,7 +353,7 @@ export async function POST(req: NextRequest) {
 
     const result = await callGeminiWithFailover({
       keys,
-      models: ['gemini-2.5-flash', 'gemini-2.5-flash-lite'],
+      models: ['gemini-flash-lite-latest', 'gemini-3.5-flash-lite', 'gemini-flash-latest'],
       systemInstruction,
       contents,
       maxOutputTokens: 1536,
