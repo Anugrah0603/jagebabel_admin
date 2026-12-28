@@ -141,17 +141,17 @@ export default function AspirasiAdminPage() {
       </div>
 
       {/* Filter & Search */}
-      <div className="bg-white rounded-2xl border border-surface-border p-4 flex flex-col md:flex-row gap-3 md:items-center justify-between">
-        <div className="relative flex-1 max-w-md">
+      <div className="bg-white rounded-2xl border border-surface-border p-4 flex flex-col md:flex-row gap-2.5 md:items-center">
+        <div className="relative flex-1 min-w-0">
           <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#0076F8]" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Cari judul aspirasi, wilayah, atau pengusul..."
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:border-primary"
+            className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:outline-none focus:border-[#0076F8]"
           />
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 shrink-0">
           {(['all', 'diajukan', 'ditinjau', 'dijadwalkan', 'direalisasikan'] as const).map((st) => (
             <button
               key={st}

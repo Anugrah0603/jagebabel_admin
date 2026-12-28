@@ -245,10 +245,10 @@ export default function PetaPage() {
     <div className="relative w-full h-[calc(100dvh-100px)] sm:h-[calc(100dvh-116px)] lg:h-[calc(100dvh-128px)] min-h-[520px] rounded-card overflow-hidden border border-surface-border shadow-subtle flex flex-col">
       
       {/* Top Floating Control Bar */}
-      <div className="absolute top-2.5 left-2.5 right-2.5 sm:top-4 sm:left-4 sm:right-4 z-20 flex flex-wrap items-center justify-between gap-2 sm:gap-3 bg-white/95 p-2.5 sm:p-3 rounded-card border border-surface-border shadow-card">
+      <div className="absolute top-2.5 left-2.5 right-2.5 sm:top-4 sm:left-4 sm:right-4 z-20 flex flex-wrap items-center gap-2 sm:gap-2.5 bg-white/95 p-2.5 sm:p-3 rounded-card border border-surface-border shadow-card">
         
         {/* Search Wilayah (Polygon) & Alamat/Tiket */}
-        <div className="relative flex-1 min-w-[160px] sm:min-w-[210px] max-w-sm">
+        <div className="relative flex-1 min-w-[180px]">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#0076F8]" />
           <input
             type="text"

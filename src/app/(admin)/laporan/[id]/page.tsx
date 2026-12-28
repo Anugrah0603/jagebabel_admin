@@ -575,7 +575,7 @@ export default function LaporanDetailPage() {
                     src={getSafeImageUrl(afterPhotoUrl2, '/assets/placeholder.svg')} 
                     alt="Foto Hasil Penanganan 2" 
                     className="w-full h-full object-contain"
-                    onError={(e) => { (e.target as HTMLImageElement).src = '/assets/donasi_foto_2.png'; }}
+                    onError={(e) => { (e.target as HTMLImageElement).src = '/assets/placeholder.svg'; }}
                   />
                 ) : (
                   <div className="p-8 text-center text-slate-400">

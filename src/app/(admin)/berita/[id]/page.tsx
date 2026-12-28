@@ -143,11 +143,11 @@ export default function BeritaDetailPage() {
         <article className="lg:col-span-2 card-civic overflow-hidden">
           <div className="relative w-full h-64 sm:h-80 bg-slate-900 overflow-hidden">
             <img
-              src={getSafeImageUrl(article.cover_url, '/assets/cover_detik1.png')}
+              src={getSafeImageUrl(article.cover_url, '/assets/placeholder.svg')}
               alt={article.title}
               className="w-full h-full object-cover object-center"
               onError={(e) => {
-                (e.target as HTMLImageElement).src = '/assets/cover_detik1.png';
+                (e.target as HTMLImageElement).src = '/assets/placeholder.svg';
               }}
             />
             <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-black/20" />
@@ -252,11 +252,11 @@ export default function BeritaDetailPage() {
                   className="flex items-start gap-3 p-2 rounded-xl hover:bg-slate-50 transition-colors group"
                 >
                   <img
-                    src={getSafeImageUrl(rel.cover_url, '/assets/cover_detik1.png')}
+                    src={getSafeImageUrl(rel.cover_url, '/assets/placeholder.svg')}
                     alt={rel.title}
                     className="w-14 h-12 rounded-lg object-cover border border-surface-border shrink-0"
                     onError={(e) => {
-                      (e.target as HTMLImageElement).src = '/assets/cover_detik1.png';
+                      (e.target as HTMLImageElement).src = '/assets/placeholder.svg';
                     }}
                   />
                   <div className="min-w-0">

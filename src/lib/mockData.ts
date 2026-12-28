@@ -296,7 +296,7 @@ export const INITIAL_CAMPAIGNS: DonationCampaign[] = [
         date: '2026-11-20',
         description: 'Biaya ajir bambu penyangga dan tali tambang pengikat bibit',
         amount: 3500000,
-        proof_url: '/assets/donasi_foto_2.png',
+        proof_url: '/assets/placeholder.svg',
         created_at: '2026-11-20T14:30:00Z'
       }
     ],
@@ -312,7 +312,7 @@ export const INITIAL_CAMPAIGNS: DonationCampaign[] = [
     status: 'active',
     region: 'Kab. Bangka Tengah',
     location: 'Desa Kurau, Kab. Bangka Tengah',
-    cover_url: '/assets/donasi_foto_2.png',
+    cover_url: '/assets/placeholder.svg',
     report_id: 'rep-002',
     transparency_logs: [
       {
@@ -320,7 +320,7 @@ export const INITIAL_CAMPAIGNS: DonationCampaign[] = [
         date: '2026-11-15',
         description: 'Sewa alat berat mini ekskavator untuk perataan tanggul kolong rawan longsor',
         amount: 14000000,
-        proof_url: '/assets/donasi_foto_2.png',
+        proof_url: '/assets/placeholder.svg',
         created_at: '2026-11-15T09:00:00Z'
       }
     ],
@@ -336,7 +336,7 @@ export const INITIAL_CAMPAIGNS: DonationCampaign[] = [
     status: 'active',
     region: 'Kab. Belitung',
     location: 'Perairan Pulau Lengkuas, Sijuk, Kab. Belitung',
-    cover_url: '/assets/cover_detik1.png',
+    cover_url: '/assets/placeholder.svg',
     report_id: 'rep-004',
     transparency_logs: [
       {
@@ -344,7 +344,7 @@ export const INITIAL_CAMPAIGNS: DonationCampaign[] = [
         date: '2026-11-18',
         description: 'Fabrikasi 15 unit kerangka besi meja transplantasi karang ramah lingkungan',
         amount: 12000000,
-        proof_url: '/assets/cover_detik1.png',
+        proof_url: '/assets/placeholder.svg',
         created_at: '2026-11-18T11:00:00Z'
       }
     ],
@@ -388,7 +388,7 @@ export const INITIAL_NEWS: NewsArticle[] = [
     content: 'Koba - Dinas Lingkungan Hidup bersama akademisi universitas di Bangka Belitung menguji coba metode fitoremediasi kolong bekas tambang untuk menetralkan pH air agar aman dimanfaatkan budidaya ikan lokal seperti gabus dan lele.',
     category: 'Edukasi',
     status: 'draft',
-    cover_url: '/assets/donasi_foto_2.png',
+    cover_url: '/assets/placeholder.svg',
     author_id: 'usr-admin-01',
     author_name: 'Ir. Rizky Firmansyah, M.Env',
     views_count: 0,

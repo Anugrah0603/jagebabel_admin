@@ -110,7 +110,7 @@ class AppStore {
   private mapRawNews(n: any): NewsArticle {
     return {
       ...n,
-      cover_url: getSafeImageUrl(n.cover_url, '/assets/cover_detik1.png'),
+      cover_url: getSafeImageUrl(n.cover_url, '/assets/placeholder.svg'),
       slug: n.slug || (n.title ? n.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') : n.id),
       published_at: n.published_at || n.created_at
     } as NewsArticle;
@@ -1158,7 +1158,7 @@ class AppStore {
         content: article.content || '',
         category: article.category || 'Berita',
         status: article.status || 'draft',
-        cover_url: article.cover_url || '/assets/cover_detik1.png',
+        cover_url: article.cover_url || '/assets/placeholder.svg',
         author_id: admin.id || '',
         author_name: article.author_name || admin.name,
         views_count: 0,
