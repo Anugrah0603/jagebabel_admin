@@ -5,7 +5,7 @@ import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { Satellite, Map as MapIcon, LocateFixed, Compass } from '@/components/icons';
 import { Report } from '@/types';
-import { CATEGORY_CONFIG, STATUS_CONFIG } from '@/lib/constants';
+import { CATEGORY_CONFIG, STATUS_CONFIG, CLEAN_TRASH_SVG_PATH } from '@/lib/constants';
 import { buildJageBabelMapStyle, JageBabelMapStyleKey } from '@/lib/mapStyles';
 
 const MAP_STYLE_STORAGE_KEY = 'jgb_admin_map_style';
@@ -54,6 +54,12 @@ function createPinElement(category: string, isSelected: boolean): HTMLDivElement
   el.style.filter = isSelected
     ? 'drop-shadow(0 6px 12px rgba(15,23,42,0.34))'
     : 'drop-shadow(0 3px 6px rgba(15,23,42,0.24))';
+  const glyphFill = cfg.materialFilled ? 1 : 0;
+  const innerGlyphHtml =
+    normCat === 'sampah'
+      ? `<svg width="${glyphSize}" height="${glyphSize}" viewBox="0 0 24 24" fill="#FFFFFF" style="position:absolute;left:50%;top:${glyphTop}px;transform:translateX(-50%);pointer-events:none;"><path fill-rule="evenodd" clip-rule="evenodd" d="${CLEAN_TRASH_SVG_PATH}"/></svg>`
+      : `<span class="material-symbols-rounded" style="position:absolute;left:50%;top:${glyphTop}px;transform:translateX(-50%);font-size:${glyphSize}px;width:${glyphSize}px;height:${glyphSize}px;color:#FFFFFF;pointer-events:none;font-variation-settings:'FILL' ${glyphFill},'wght' 400,'GRAD' 0,'opsz' 24;">${cfg.materialGlyph}</span>`;
+
   // Geometri pin 1:1 sama dengan _PinPainter di APK (highlight dalam putih transparan 0.22 + border putih 2px)
   el.innerHTML = `
     <svg width="${w}" height="${h}" viewBox="-2 -2 38 46" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;">
@@ -61,7 +67,7 @@ function createPinElement(category: string, isSelected: boolean): HTMLDivElement
             fill="${cfg.color}" stroke="#FFFFFF" stroke-width="${isSelected ? '2.4' : '2.0'}" stroke-linejoin="round"/>
       <circle cx="17" cy="14.7" r="11.8" fill="rgba(255,255,255,0.22)"/>
     </svg>
-    <span class="material-symbols-rounded" style="position:absolute;left:50%;top:${glyphTop}px;transform:translateX(-50%);font-size:${glyphSize}px;width:${glyphSize}px;height:${glyphSize}px;color:#FFFFFF;pointer-events:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24;">${cfg.materialGlyph}</span>
+    ${innerGlyphHtml}
   `;
   return el;
 }

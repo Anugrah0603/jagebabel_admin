@@ -1,11 +1,16 @@
 import { CategoryKey, StatusKey, RegionKey } from '@/types';
 
+/** Path resmi Material Icons `delete_outline_rounded` (bersih tanpa garis vertikal) */
+export const CLEAN_TRASH_SVG_PATH =
+  'M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V9c0-1.1-.9-2-2-2H8c-1.1 0-2 .9-2 2v10zm3-10h6c.55 0 1 .45 1 1v8c0 .55-.45 1-1 1H9c-.55 0-1-.45-1-1v-8c0-.55.45-1 1-1zm6.5-5l-.71-.71c-.18-.18-.44-.29-.7-.29H9.91c-.26 0-.52.11-.7.29L8.5 4H6c-.55 0-1 .45-1 1s.45 1 1 1h12c.55 0 1-.45 1-1s-.45-1-1-1h-2.5z';
+
 export const CATEGORY_CONFIG: Record<CategoryKey, {
   label: string;
   color: string;
   bgSoft: string;
   iconName: string;
   materialGlyph: string;
+  materialFilled?: boolean;
   desc: string;
 }> = {
   sampah: {
@@ -70,6 +75,7 @@ export const CATEGORY_CONFIG: Record<CategoryKey, {
     bgSoft: '#FEF3C7',
     iconName: 'Mountain',
     materialGlyph: 'terrain',
+    materialFilled: true,
     desc: 'Galian tambang timah ilegal (TI sebar) dan kolong eks tambang terbengkalai.'
   },
   drainase: {

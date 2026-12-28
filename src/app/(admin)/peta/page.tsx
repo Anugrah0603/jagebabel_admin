@@ -19,6 +19,7 @@ import {
   ArrowLeft,
   Map as MapIcon,
   MaterialIcon,
+  Trash2,
   Clock,
   Sparkles,
   FileText
@@ -98,6 +99,7 @@ const LEGEND_CATEGORIES = [
     color: CATEGORY_CONFIG.tambang.color,
     desc: CATEGORY_CONFIG.tambang.desc,
     glyph: CATEGORY_CONFIG.tambang.materialGlyph,
+    filled: true,
   },
   {
     key: 'drainase',
@@ -803,13 +805,24 @@ export default function PetaPage() {
                           />
                           <circle cx="17" cy="14.7" r="11.8" fill="rgba(255,255,255,0.22)"/>
                         </svg>
-                        <MaterialIcon
-                          name={cat.glyph}
-                          size={15}
-                          color="#FFFFFF"
-                          style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}
-                          className="absolute top-[8px] left-1/2 -translate-x-1/2 pointer-events-none"
-                        />
+                        {cat.key === 'sampah' ? (
+                          <Trash2
+                            size={15}
+                            color="#FFFFFF"
+                            className="absolute top-[8px] left-1/2 -translate-x-1/2 pointer-events-none"
+                          />
+                        ) : (
+                          <MaterialIcon
+                            name={cat.glyph}
+                            size={15}
+                            color="#FFFFFF"
+                            filled={Boolean((cat as { filled?: boolean }).filled)}
+                            style={{
+                              fontVariationSettings: `'FILL' ${(cat as { filled?: boolean }).filled ? 1 : 0}, 'wght' 400, 'GRAD' 0, 'opsz' 24`,
+                            }}
+                            className="absolute top-[8px] left-1/2 -translate-x-1/2 pointer-events-none"
+                          />
+                        )}
                       </div>
 
                       {/* Info */}

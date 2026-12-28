@@ -64,13 +64,37 @@ function makeMaterialIcon(glyph: string, defaultFilled = false) {
 // ============================================================================
 
 // Kategori Lingkungan (identik 1:1 dengan map_screen.dart & report_screen.dart)
-export const Trash2 = makeMaterialIcon('delete');
+// Trash2 memakai path resmi Material Icons `delete_outline_rounded` (badan bersih tanpa garis vertikal)
+export const Trash2: React.FC<AppIconProps> = ({
+  size = 18,
+  color = 'currentColor',
+  className = '',
+  style,
+  'aria-hidden': ariaHidden = true,
+}) => (
+  <svg
+    aria-hidden={ariaHidden}
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill={color}
+    className={`shrink-0 inline-block ${className}`}
+    style={style}
+  >
+    <path
+      fillRule="evenodd"
+      clipRule="evenodd"
+      d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V9c0-1.1-.9-2-2-2H8c-1.1 0-2 .9-2 2v10zm3-10h6c.55 0 1 .45 1 1v8c0 .55-.45 1-1 1H9c-.55 0-1-.45-1-1v-8c0-.55.45-1 1-1zm6.5-5l-.71-.71c-.18-.18-.44-.29-.7-.29H9.91c-.26 0-.52.11-.7.29L8.5 4H6c-.55 0-1 .45-1 1s.45 1 1 1h12c.55 0 1-.45 1-1s-.45-1-1-1h-2.5z"
+    />
+  </svg>
+);
 export const FlaskConical = makeMaterialIcon('science');
 export const Droplet = makeMaterialIcon('water_drop');
 export const Wind = makeMaterialIcon('air');
 export const Trees = makeMaterialIcon('forest');
 export const Leaf = makeMaterialIcon('eco');
-export const Mountain = makeMaterialIcon('terrain');
+// Mountain memakai `terrain` filled (identik 1:1 dengan Icons.terrain_rounded di APK)
+export const Mountain = makeMaterialIcon('terrain', true);
 export const Waves = makeMaterialIcon('waves');
 export const AlertCircle = makeMaterialIcon('error');
 
