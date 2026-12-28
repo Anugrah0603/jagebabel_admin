@@ -9,7 +9,6 @@ import {
   X, 
   ChevronRight, 
   Info,
-  RotateCcw,
   Wrench,
   CheckCircle2,
   AlertCircle,
@@ -236,19 +235,6 @@ export default function PetaPage() {
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  const resetFilters = () => {
-    setSearchQuery('');
-    setSelectedCategory('all');
-    setSelectedStatus('all');
-    setSelectedRegion('all');
-    setSelectedReport(null);
-    setIsRouteMode(false);
-    setRouteMetrics(null);
-    setActiveSearchPlace(null);
-    setPlaceSuggestions([]);
-    setShowPlaceDropdown(false);
-  };
-
   const handleSelectReport = useCallback((rep: Report | null) => {
     setSelectedReport(rep);
     setIsRouteMode(false);
@@ -357,17 +343,6 @@ export default function PetaPage() {
               <option key={r} value={r}>{r}</option>
             ))}
           </select>
-
-          {(searchQuery || selectedCategory !== 'all' || selectedStatus !== 'all' || selectedRegion !== 'all') && (
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="p-2 rounded-btn bg-[#EAF4FF] hover:bg-blue-100 text-[#0076F8] shrink-0 transition-colors"
-              title="Reset Filter"
-            >
-              <RotateCcw size={14} />
-            </button>
-          )}
 
           {/* Quick Trigger Button for Legenda */}
           <button
