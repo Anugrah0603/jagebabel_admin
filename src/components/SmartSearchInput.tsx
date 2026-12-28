@@ -56,6 +56,7 @@ export const SmartSearchInput: React.FC<SmartSearchInputProps> = ({
   const [recent, setRecent] = useState<string[]>([]);
   const [activeIdx, setActiveIdx] = useState(-1);
   const containerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const popular = useMemo(
     () => popularTerms || POPULAR_SEARCHES_BY_SCOPE[scope] || POPULAR_SEARCHES_BY_SCOPE.global,
@@ -67,13 +68,17 @@ export const SmartSearchInput: React.FC<SmartSearchInputProps> = ({
   }, [scope]);
 
   useEffect(() => {
-    const handleOutside = (e: MouseEvent) => {
+    const handleOutside = (e: Event) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setIsOpen(false);
       }
     };
-    document.addEventListener('mousedown', handleOutside);
-    return () => document.removeEventListener('mousedown', handleOutside);
+    document.addEventListener('pointerdown', handleOutside, true);
+    document.addEventListener('focusin', handleOutside, true);
+    return () => {
+      document.removeEventListener('pointerdown', handleOutside, true);
+      document.removeEventListener('focusin', handleOutside, true);
+    };
   }, []);
 
   const trimmed = value.trim();
@@ -106,11 +111,13 @@ export const SmartSearchInput: React.FC<SmartSearchInputProps> = ({
       onChange(nextVal);
     }
     setIsOpen(false);
+    inputRef.current?.blur();
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Escape') {
       setIsOpen(false);
+      inputRef.current?.blur();
       return;
     }
     if (!isOpen && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
@@ -135,6 +142,7 @@ export const SmartSearchInput: React.FC<SmartSearchInputProps> = ({
       } else if (trimmed.length >= 2) {
         setRecent(addRecentSearch(scope, trimmed));
         setIsOpen(false);
+        inputRef.current?.blur();
       }
     }
   };
@@ -147,9 +155,11 @@ export const SmartSearchInput: React.FC<SmartSearchInputProps> = ({
     <div ref={containerRef} className={className}>
       <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#0076F8] pointer-events-none" />
       <input
+        ref={inputRef}
         type="text"
         value={value}
         onFocus={() => setIsOpen(true)}
+        onClick={() => setIsOpen(true)}
         onChange={(e) => {
           onChange(e.target.value);
           setIsOpen(true);
@@ -163,7 +173,8 @@ export const SmartSearchInput: React.FC<SmartSearchInputProps> = ({
           type="button"
           onClick={() => {
             onChange('');
-            setIsOpen(true);
+            setIsOpen(false);
+            inputRef.current?.blur();
           }}
           aria-label="Hapus pencarian"
           className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#0076F8] hover:opacity-75 transition-opacity"

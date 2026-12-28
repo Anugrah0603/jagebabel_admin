@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useCallback, useEffect } from 'react';
+import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { 
@@ -192,9 +192,25 @@ export default function PetaPage() {
   const [activeSearchPlace, setActiveSearchPlace] = useState<MapSearchPlace | null>(null);
   const [showPlaceDropdown, setShowPlaceDropdown] = useState(false);
   const [recentMapSearches, setRecentMapSearches] = useState<string[]>([]);
+  const searchBoxRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setRecentMapSearches(getRecentSearches('peta'));
+  }, []);
+
+  useEffect(() => {
+    const handleOutside = (e: Event) => {
+      if (searchBoxRef.current && !searchBoxRef.current.contains(e.target as Node)) {
+        setShowPlaceDropdown(false);
+      }
+    };
+    document.addEventListener('pointerdown', handleOutside, true);
+    document.addEventListener('focusin', handleOutside, true);
+    return () => {
+      document.removeEventListener('pointerdown', handleOutside, true);
+      document.removeEventListener('focusin', handleOutside, true);
+    };
   }, []);
 
   const mapDidYouMean = useMemo(() => {
@@ -269,17 +285,23 @@ export default function PetaPage() {
       <div className="absolute top-2.5 left-2.5 right-2.5 sm:top-4 sm:left-4 sm:right-4 z-20 flex flex-wrap items-center gap-2 sm:gap-2.5 bg-white/95 p-2.5 sm:p-3 rounded-card border border-surface-border shadow-card">
         
         {/* Search Wilayah (Polygon) & Alamat/Tiket */}
-        <div className="relative flex-1 min-w-[180px]">
-          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#0076F8]" />
+        <div ref={searchBoxRef} className="relative flex-1 min-w-[180px]">
+          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#0076F8] pointer-events-none" />
           <input
+            ref={searchInputRef}
             type="text"
             value={searchQuery}
             onFocus={() => setShowPlaceDropdown(true)}
+            onClick={() => setShowPlaceDropdown(true)}
             onKeyDown={(e) => {
-              if (e.key === 'Escape') setShowPlaceDropdown(false);
+              if (e.key === 'Escape') {
+                setShowPlaceDropdown(false);
+                searchInputRef.current?.blur();
+              }
               if (e.key === 'Enter' && searchQuery.trim().length >= 2) {
                 setRecentMapSearches(addRecentSearch('peta', searchQuery.trim()));
                 setShowPlaceDropdown(false);
+                searchInputRef.current?.blur();
               }
             }}
             onChange={(e) => {
@@ -298,6 +320,7 @@ export default function PetaPage() {
                 setActiveSearchPlace(null);
                 setPlaceSuggestions([]);
                 setShowPlaceDropdown(false);
+                searchInputRef.current?.blur();
               }}
               className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#0076F8] hover:opacity-75 cursor-pointer"
             >
