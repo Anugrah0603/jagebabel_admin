@@ -394,6 +394,7 @@ export async function POST(req: NextRequest) {
     const modelsToTry = [
       'gemini-flash-lite-latest',
       'gemini-3.5-flash-lite',
+      'gemini-3.1-flash-lite',
       'gemini-flash-latest',
     ];
     let parsed: any = null;
@@ -415,7 +416,6 @@ export async function POST(req: NextRequest) {
                   temperature: 0.2,
                   responseMimeType: 'application/json',
                   responseSchema: RESPONSE_SCHEMA_GEO_VERIFIKASI,
-                  thinkingConfig: { thinkingBudget: 0 },
                 },
               }),
               signal: AbortSignal.timeout(25000),
