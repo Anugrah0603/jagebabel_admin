@@ -15,11 +15,13 @@ import {
   RotateCcw,
   Activity,
   Calendar,
-  Layers
+  Layers,
+  MaterialIcon,
+  Trash2
 } from '@/components/icons';
 import { useAppStore } from '@/lib/store';
 import { REGIONS, CATEGORY_CONFIG, matchRegion, getSafeImageUrl } from '@/lib/constants';
-import { CategoryKey, RegionKey } from '@/types';
+import { CategoryKey } from '@/types';
 import { CategoryBadge } from '@/components/CategoryBadge';
 import { StatusBadge } from '@/components/StatusBadge';
 import { PredictiveHotspotCard } from '@/components/PredictiveHotspotCard';
@@ -28,6 +30,8 @@ import {
   Area, 
   BarChart, 
   Bar, 
+  PieChart,
+  Pie,
   XAxis, 
   YAxis, 
   CartesianGrid, 
@@ -55,6 +59,8 @@ export default function DashboardPage() {
   // Filters state ('all' menampilkan seluruh data DB aktif secara default; chip rentang memfilter riil berdasar timestamp)
   const [timeRange, setTimeRange] = useState<'7' | '30' | '365' | 'all'>('all');
   const [selectedRegion, setSelectedRegion] = useState<string>('all');
+  const [trendView, setTrendView] = useState<'time' | 'region'>('time');
+  const [categoryView, setCategoryView] = useState<'ranked' | 'donut'>('ranked');
 
   // Filter berdasarkan wilayah terlebih dahulu untuk metrik mingguan
   const regionReports = useMemo(() => {
@@ -142,7 +148,54 @@ export default function DashboardPage() {
       });
     }
 
-    // Rentang '365' (tahun berjalan) atau 'all' (6 bulan terakhir sampai bulan berjalan)
+    // Rentang '365' atau 'all': adaptif terhadap rentang tanggal riil agar grafik tidak kosong melompong
+    const validTimestamps = filteredReports
+      .map((r) => new Date(r.created_at).getTime())
+      .filter((ts) => Number.isFinite(ts));
+
+    if (timeRange === 'all' && validTimestamps.length > 0) {
+      const minTs = Math.min(...validTimestamps);
+      const maxTs = Math.max(...validTimestamps, now.getTime());
+      const spanDays = Math.max(1, Math.ceil((maxTs - minTs) / 86400000));
+
+      // Jika seluruh laporan terkonsentrasi dalam <= 60 hari, bagi menjadi 6 periode kronologis aktif
+      if (spanDays <= 60) {
+        const bucketCount = 6;
+        const startAnchor = new Date(minTs);
+        startAnchor.setHours(0, 0, 0, 0);
+        const endAnchor = new Date(maxTs);
+        endAnchor.setHours(23, 59, 59, 999);
+        const totalSpanMs = Math.max(bucketCount * 86400000, endAnchor.getTime() - startAnchor.getTime() + 1);
+        const stepMs = totalSpanMs / bucketCount;
+
+        return Array.from({ length: bucketCount }, (_, i) => {
+          const start = startAnchor.getTime() + i * stepMs;
+          const end = start + stepMs;
+          const labelDate = new Date(start);
+          let masuk = 0;
+          let diproses = 0;
+          let selesai = 0;
+          for (const r of filteredReports) {
+            const createdTs = new Date(r.created_at).getTime();
+            if (createdTs >= start && createdTs < end) {
+              masuk += 1;
+              if (r.status === 'sedang_ditangani') diproses += 1;
+            }
+            if (r.status === 'sudah_ditangani') {
+              const doneTs = new Date(r.updated_at || r.created_at).getTime();
+              if (doneTs >= start && doneTs < end) selesai += 1;
+            }
+          }
+          return {
+            name: `${labelDate.getDate()} ${monthNames[labelDate.getMonth()]}`,
+            masuk,
+            diproses,
+            selesai,
+          };
+        });
+      }
+    }
+
     const monthsToShow = timeRange === '365' ? now.getMonth() + 1 : 6;
     const count = Math.max(6, monthsToShow);
     return Array.from({ length: count }, (_, i) => {
@@ -150,20 +203,52 @@ export default function DashboardPage() {
       const start = d.getTime();
       const end = new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime();
       let masuk = 0;
+      let diproses = 0;
       let selesai = 0;
       for (const r of filteredReports) {
         const createdTs = new Date(r.created_at).getTime();
-        if (createdTs >= start && createdTs < end) masuk += 1;
+        if (createdTs >= start && createdTs < end) {
+          masuk += 1;
+          if (r.status === 'sedang_ditangani') diproses += 1;
+        }
         if (r.status === 'sudah_ditangani') {
           const doneTs = new Date(r.updated_at || r.created_at).getTime();
           if (doneTs >= start && doneTs < end) selesai += 1;
         }
       }
-      return { name: `${monthNames[d.getMonth()]} '${String(d.getFullYear()).slice(-2)}`, masuk, selesai };
+      return {
+        name: `${monthNames[d.getMonth()]} '${String(d.getFullYear()).slice(-2)}`,
+        masuk,
+        diproses,
+        selesai,
+      };
     });
   }, [filteredReports, timeRange]);
 
-  // Category distribution data for Horizontal Bar Chart
+  // Agregasi per 7 Kabupaten/Kota Babel untuk mode "Per Wilayah"
+  const regionChartData = useMemo(() => {
+    const shortNames: Record<string, string> = {
+      'Kota Pangkalpinang': 'PGK',
+      'Kab. Bangka': 'Bangka',
+      'Kab. Bangka Barat': 'Babar',
+      'Kab. Bangka Tengah': 'Bateng',
+      'Kab. Bangka Selatan': 'Basel',
+      'Kab. Belitung': 'Belitung',
+      'Kab. Belitung Timur': 'Beltim',
+    };
+    return REGIONS.map((reg) => {
+      const items = filteredReports.filter((r) => matchRegion(r.region, reg));
+      return {
+        name: shortNames[reg] || reg,
+        fullName: reg,
+        masuk: items.length,
+        diproses: items.filter((r) => r.status === 'sedang_ditangani').length,
+        selesai: items.filter((r) => r.status === 'sudah_ditangani').length,
+      };
+    });
+  }, [filteredReports]);
+
+  // Category distribution data (9 Kategori Baku lengkap dengan ikon & persentase)
   const categoryData = useMemo(() => {
     const counts: Record<string, number> = {
       sampah: 0,
@@ -184,15 +269,25 @@ export default function DashboardPage() {
       counts[cat] = (counts[cat] || 0) + 1;
     });
 
+    const total = Math.max(1, filteredReports.length);
     return Object.entries(counts).map(([catKey, count]) => {
       const cfg = CATEGORY_CONFIG[catKey as CategoryKey] || CATEGORY_CONFIG.lainnya;
       return {
+        key: catKey,
         name: cfg.label,
-        count: count,
-        color: cfg.color
+        count,
+        percent: Math.round((count / total) * 100),
+        color: cfg.color,
+        bgSoft: cfg.bgSoft,
+        materialGlyph: cfg.materialGlyph,
+        materialFilled: Boolean(cfg.materialFilled),
       };
     }).sort((a, b) => b.count - a.count);
   }, [filteredReports]);
+
+  const activeCategoryData = useMemo(() => categoryData.filter((c) => c.count > 0), [categoryData]);
+  const emptyCategoryNames = useMemo(() => categoryData.filter((c) => c.count === 0).map((c) => c.name), [categoryData]);
+  const maxCategoryCount = useMemo(() => Math.max(1, ...categoryData.map((c) => c.count)), [categoryData]);
 
   // Aktivitas Tindak Lanjut Riil dari DB (Laporan + Notifikasi + Log Transparansi Donasi)
   const recentActivities = useMemo(() => {
@@ -424,93 +519,422 @@ export default function DashboardPage() {
 
       </div>
 
-      {/* 2 Analytics Charts */}
+      {/* 2 Modern Analytics Cards */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
         
-        {/* Left: Trend Laporan (Area Chart #0076F8 & #02D0F8) */}
-        <div className="card-civic p-4 sm:p-5 min-w-0">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+        {/* Left: Tren Laporan & Penanganan (Dual Mode: Tren Waktu + Per 7 Wilayah Babel) */}
+        <div className="card-civic p-5 sm:p-6 min-w-0 flex flex-col">
+          <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
             <div className="min-w-0">
-              <h3 className="text-sm font-bold text-ink-primary">Tren Laporan Masuk &amp; Penanganan</h3>
-              <p className="text-xs text-ink-secondary">Agregasi riil laporan warga vs kasus dipulihkan DLH Babel</p>
+              <h3 className="text-[15px] font-bold text-ink-primary tracking-tight">
+                Tren Laporan Masuk &amp; Penanganan
+              </h3>
+              <p className="text-xs text-ink-secondary mt-0.5">
+                {trendView === 'time'
+                  ? 'Dinamika laporan masuk vs pemulihan kasus secara kronologis'
+                  : 'Perbandingan volume laporan & pemulihan di 7 wilayah Babel'}
+              </p>
             </div>
-            <div className="flex items-center gap-3 text-[11px] font-semibold shrink-0">
-              <span className="inline-flex items-center gap-1.5 text-primary">
-                <span className="w-2.5 h-2.5 rounded-full bg-primary" /> Masuk
-              </span>
-              <span className="inline-flex items-center gap-1.5 text-primary-accent">
-                <span className="w-2.5 h-2.5 rounded-full bg-primary-accent" /> Dipulihkan
-              </span>
+            <div className="inline-flex items-center p-1 rounded-xl bg-slate-100 shrink-0">
+              <button
+                type="button"
+                onClick={() => setTrendView('time')}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${
+                  trendView === 'time'
+                    ? 'bg-white text-[#0076F8] shadow-sm'
+                    : 'text-ink-secondary hover:text-ink-primary'
+                }`}
+              >
+                Tren Waktu
+              </button>
+              <button
+                type="button"
+                onClick={() => setTrendView('region')}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${
+                  trendView === 'region'
+                    ? 'bg-white text-[#0076F8] shadow-sm'
+                    : 'text-ink-secondary hover:text-ink-primary'
+                }`}
+              >
+                Per Wilayah
+              </button>
             </div>
           </div>
 
-          <div className="h-60 sm:h-64 w-full">
+          {/* Mini Executive Summary Strip */}
+          <div className="grid grid-cols-3 gap-2 mb-4 p-2.5 rounded-2xl bg-[#F8FAFC]">
+            <div className="px-2 py-1">
+              <div className="flex items-center gap-1.5 text-[10.5px] font-semibold text-ink-secondary">
+                <span className="w-2 h-2 rounded-full bg-[#0076F8]" />
+                <span>Masuk</span>
+              </div>
+              <div className="text-base font-extrabold text-ink-primary tabular-nums mt-0.5">
+                {totalCount}
+                <span className="text-[10.5px] font-medium text-ink-muted ml-1">kasus</span>
+              </div>
+            </div>
+            <div className="px-2 py-1 border-l border-slate-200/70">
+              <div className="flex items-center gap-1.5 text-[10.5px] font-semibold text-ink-secondary">
+                <span className="w-2 h-2 rounded-full bg-[#0284C7]" />
+                <span>Diproses</span>
+              </div>
+              <div className="text-base font-extrabold text-ink-primary tabular-nums mt-0.5">
+                {inProgressCount}
+                <span className="text-[10.5px] font-medium text-ink-muted ml-1">aktif</span>
+              </div>
+            </div>
+            <div className="px-2 py-1 border-l border-slate-200/70">
+              <div className="flex items-center gap-1.5 text-[10.5px] font-semibold text-ink-secondary">
+                <span className="w-2 h-2 rounded-full bg-[#02D0F8]" />
+                <span>Dipulihkan</span>
+              </div>
+              <div className="text-base font-extrabold text-[#0076F8] tabular-nums mt-0.5">
+                {resolvedCount}
+                <span className="text-[10.5px] font-bold text-[#0076F8]/80 ml-1">({resolutionRate}%)</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="h-[235px] w-full mt-auto">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={trendData} margin={{ top: 10, right: 10, left: -22, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="colorMasuk" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#0076F8" stopOpacity={0.25}/>
-                    <stop offset="95%" stopColor="#0076F8" stopOpacity={0}/>
-                  </linearGradient>
-                  <linearGradient id="colorSelesai" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#02D0F8" stopOpacity={0.25}/>
-                    <stop offset="95%" stopColor="#02D0F8" stopOpacity={0}/>
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5ECF5" />
-                <XAxis dataKey="name" tick={{ fontSize: 10, fill: '#64748B' }} tickLine={false} axisLine={{ stroke: '#E5ECF5' }} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: '#64748B' }} tickLine={false} axisLine={{ stroke: '#E5ECF5' }} />
-                <Tooltip 
-                  contentStyle={{ 
-                    backgroundColor: '#0F172A', 
-                    borderRadius: '8px', 
-                    border: 'none', 
-                    color: '#FFF', 
-                    fontSize: '11px' 
-                  }} 
-                />
-                <Area type="monotone" dataKey="masuk" name="Laporan Masuk" stroke="#0076F8" strokeWidth={2.5} fillOpacity={1} fill="url(#colorMasuk)" />
-                <Area type="monotone" dataKey="selesai" name="Dipulihkan" stroke="#02D0F8" strokeWidth={2.5} fillOpacity={1} fill="url(#colorSelesai)" />
-              </AreaChart>
+              {trendView === 'time' ? (
+                <AreaChart data={trendData} margin={{ top: 10, right: 12, left: -22, bottom: 2 }}>
+                  <defs>
+                    <linearGradient id="jgbGradMasuk" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#0076F8" stopOpacity={0.28} />
+                      <stop offset="85%" stopColor="#0076F8" stopOpacity={0.02} />
+                    </linearGradient>
+                    <linearGradient id="jgbGradSelesai" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#02D0F8" stopOpacity={0.30} />
+                      <stop offset="85%" stopColor="#02D0F8" stopOpacity={0.02} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="4 4" vertical={false} stroke="#EEF2F7" />
+                  <XAxis
+                    dataKey="name"
+                    tick={{ fontSize: 10.5, fill: '#64748B', fontWeight: 500 }}
+                    tickLine={false}
+                    axisLine={false}
+                    dy={6}
+                  />
+                  <YAxis
+                    allowDecimals={false}
+                    tick={{ fontSize: 10.5, fill: '#94A3B8', fontWeight: 500 }}
+                    tickLine={false}
+                    axisLine={false}
+                  />
+                  <Tooltip
+                    cursor={{ stroke: '#0076F8', strokeWidth: 1, strokeDasharray: '4 4' }}
+                    content={({ active, payload, label }) => {
+                      if (!active || !payload || !payload.length) return null;
+                      const masukVal = Number(payload.find((p) => p.dataKey === 'masuk')?.value || 0);
+                      const selesaiVal = Number(payload.find((p) => p.dataKey === 'selesai')?.value || 0);
+                      const rate = masukVal > 0 ? Math.round((selesaiVal / masukVal) * 100) : 0;
+                      return (
+                        <div className="bg-slate-900/95 backdrop-blur-md text-white px-3.5 py-2.5 rounded-xl shadow-xl text-xs min-w-[165px]">
+                          <div className="font-bold text-slate-200 mb-1.5 text-[11px] border-b border-slate-700/70 pb-1">
+                            Periode {label}
+                          </div>
+                          <div className="space-y-1">
+                            <div className="flex items-center justify-between gap-4">
+                              <span className="inline-flex items-center gap-1.5 text-slate-300">
+                                <span className="w-2 h-2 rounded-full bg-[#0076F8]" /> Laporan Masuk
+                              </span>
+                              <span className="font-extrabold tabular-nums">{masukVal}</span>
+                            </div>
+                            <div className="flex items-center justify-between gap-4">
+                              <span className="inline-flex items-center gap-1.5 text-slate-300">
+                                <span className="w-2 h-2 rounded-full bg-[#02D0F8]" /> Dipulihkan
+                              </span>
+                              <span className="font-extrabold text-[#38BDF8] tabular-nums">{selesaiVal}</span>
+                            </div>
+                            {masukVal > 0 && (
+                              <div className="pt-1 mt-1 border-t border-slate-700/70 flex items-center justify-between text-[10.5px] text-slate-400">
+                                <span>Rasio Pulih</span>
+                                <span className="font-bold text-white tabular-nums">{rate}%</span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    }}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="masuk"
+                    name="Laporan Masuk"
+                    stroke="#0076F8"
+                    strokeWidth={2.8}
+                    fillOpacity={1}
+                    fill="url(#jgbGradMasuk)"
+                    dot={{ r: 3.5, fill: '#FFFFFF', stroke: '#0076F8', strokeWidth: 2.2 }}
+                    activeDot={{ r: 5.5, fill: '#0076F8', stroke: '#FFFFFF', strokeWidth: 2 }}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="selesai"
+                    name="Dipulihkan"
+                    stroke="#02D0F8"
+                    strokeWidth={2.5}
+                    fillOpacity={1}
+                    fill="url(#jgbGradSelesai)"
+                    dot={{ r: 3, fill: '#FFFFFF', stroke: '#02D0F8', strokeWidth: 2 }}
+                    activeDot={{ r: 5, fill: '#02D0F8', stroke: '#FFFFFF', strokeWidth: 2 }}
+                  />
+                </AreaChart>
+              ) : (
+                <BarChart data={regionChartData} margin={{ top: 10, right: 8, left: -22, bottom: 2 }} barGap={4}>
+                  <defs>
+                    <linearGradient id="jgbBarMasuk" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#0076F8" />
+                      <stop offset="100%" stopColor="#3B82F6" />
+                    </linearGradient>
+                    <linearGradient id="jgbBarSelesai" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#02D0F8" />
+                      <stop offset="100%" stopColor="#38BDF8" />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="4 4" vertical={false} stroke="#EEF2F7" />
+                  <XAxis
+                    dataKey="name"
+                    tick={{ fontSize: 10.5, fill: '#64748B', fontWeight: 600 }}
+                    tickLine={false}
+                    axisLine={false}
+                    dy={6}
+                  />
+                  <YAxis
+                    allowDecimals={false}
+                    tick={{ fontSize: 10.5, fill: '#94A3B8', fontWeight: 500 }}
+                    tickLine={false}
+                    axisLine={false}
+                  />
+                  <Tooltip
+                    cursor={{ fill: '#F1F5F9', radius: 8 }}
+                    content={({ active, payload }) => {
+                      if (!active || !payload || !payload.length) return null;
+                      const row = payload[0]?.payload as { fullName: string; masuk: number; diproses: number; selesai: number };
+                      return (
+                        <div className="bg-slate-900/95 backdrop-blur-md text-white px-3.5 py-2.5 rounded-xl shadow-xl text-xs min-w-[175px]">
+                          <div className="font-bold text-slate-200 mb-1.5 text-[11px] border-b border-slate-700/70 pb-1">
+                            {row.fullName}
+                          </div>
+                          <div className="space-y-1">
+                            <div className="flex items-center justify-between gap-4">
+                              <span className="inline-flex items-center gap-1.5 text-slate-300">
+                                <span className="w-2 h-2 rounded-full bg-[#0076F8]" /> Masuk
+                              </span>
+                              <span className="font-extrabold tabular-nums">{row.masuk}</span>
+                            </div>
+                            <div className="flex items-center justify-between gap-4">
+                              <span className="inline-flex items-center gap-1.5 text-slate-300">
+                                <span className="w-2 h-2 rounded-full bg-[#0284C7]" /> Diproses
+                              </span>
+                              <span className="font-bold tabular-nums">{row.diproses}</span>
+                            </div>
+                            <div className="flex items-center justify-between gap-4">
+                              <span className="inline-flex items-center gap-1.5 text-slate-300">
+                                <span className="w-2 h-2 rounded-full bg-[#02D0F8]" /> Dipulihkan
+                              </span>
+                              <span className="font-extrabold text-[#38BDF8] tabular-nums">{row.selesai}</span>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    }}
+                  />
+                  <Bar dataKey="masuk" name="Masuk" fill="url(#jgbBarMasuk)" radius={[6, 6, 0, 0]} maxBarSize={20} />
+                  <Bar dataKey="selesai" name="Dipulihkan" fill="url(#jgbBarSelesai)" radius={[6, 6, 0, 0]} maxBarSize={20} />
+                </BarChart>
+              )}
             </ResponsiveContainer>
           </div>
         </div>
 
-        {/* Right: 9 Environmental Categories Distribution (Bar Chart) */}
-        <div className="card-civic p-4 sm:p-5 min-w-0">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+        {/* Right: Distribusi 9 Kategori Lingkungan (Modern Ranked Bars + Donut Toggle) */}
+        <div className="card-civic p-5 sm:p-6 min-w-0 flex flex-col">
+          <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
             <div className="min-w-0">
-              <h3 className="text-sm font-bold text-ink-primary">Distribusi 9 Kategori Lingkungan</h3>
-              <p className="text-xs text-ink-secondary">Sebaran volume pengaduan berdasarkan tipologi kerusakan</p>
+              <h3 className="text-[15px] font-bold text-ink-primary tracking-tight">
+                Distribusi 9 Kategori Lingkungan
+              </h3>
+              <p className="text-xs text-ink-secondary mt-0.5">
+                Sebaran volume pengaduan berdasarkan tipologi kerusakan baku
+              </p>
             </div>
-            <span className="text-[11px] font-bold text-primary bg-primary-soft px-2 py-0.5 rounded shrink-0">
-              9 Kategori Baku
-            </span>
+            <div className="inline-flex items-center p-1 rounded-xl bg-slate-100 shrink-0">
+              <button
+                type="button"
+                onClick={() => setCategoryView('ranked')}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${
+                  categoryView === 'ranked'
+                    ? 'bg-white text-[#0076F8] shadow-sm'
+                    : 'text-ink-secondary hover:text-ink-primary'
+                }`}
+              >
+                Peringkat
+              </button>
+              <button
+                type="button"
+                onClick={() => setCategoryView('donut')}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${
+                  categoryView === 'donut'
+                    ? 'bg-white text-[#0076F8] shadow-sm'
+                    : 'text-ink-secondary hover:text-ink-primary'
+                }`}
+              >
+                Donut
+              </button>
+            </div>
           </div>
 
-          <div className="h-60 sm:h-64 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={categoryData} layout="vertical" margin={{ top: 5, right: 16, left: 4, bottom: 5 }}>
-                <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#E5ECF5" />
-                <XAxis type="number" allowDecimals={false} tick={{ fontSize: 10, fill: '#64748B' }} tickLine={false} axisLine={{ stroke: '#E5ECF5' }} />
-                <YAxis type="category" dataKey="name" tick={{ fontSize: 10, fill: '#334155' }} tickLine={false} axisLine={{ stroke: '#E5ECF5' }} width={88} />
-                <Tooltip 
-                  contentStyle={{ 
-                    backgroundColor: '#0F172A', 
-                    borderRadius: '8px', 
-                    border: 'none', 
-                    color: '#FFF', 
-                    fontSize: '11px' 
-                  }} 
-                />
-                <Bar dataKey="count" name="Jumlah Laporan" radius={[0, 4, 4, 0]}>
-                  {categoryData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.color} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+          {activeCategoryData.length === 0 ? (
+            <div className="flex-1 min-h-[260px] flex flex-col items-center justify-center text-center text-xs text-ink-muted">
+              Belum ada laporan pada rentang filter ini.
+            </div>
+          ) : categoryView === 'ranked' ? (
+            <div className="flex-1 flex flex-col justify-between gap-3">
+              <div className="space-y-2.5">
+                {activeCategoryData.map((item) => {
+                  const barPct = Math.max(8, Math.round((item.count / maxCategoryCount) * 100));
+                  return (
+                    <Link
+                      key={item.key}
+                      href="/laporan"
+                      className="group block rounded-xl px-2 py-1.5 -mx-2 hover:bg-slate-50/90 transition-colors"
+                    >
+                      <div className="flex items-center gap-3">
+                        <span
+                          className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105"
+                          style={{ backgroundColor: item.bgSoft, color: item.color }}
+                        >
+                          {item.key === 'sampah' ? (
+                            <Trash2 size={15} />
+                          ) : (
+                            <MaterialIcon
+                              name={item.materialGlyph}
+                              size={16}
+                              filled={item.materialFilled}
+                            />
+                          )}
+                        </span>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between gap-2 mb-1">
+                            <span className="text-xs font-semibold text-ink-primary truncate group-hover:text-[#0076F8] transition-colors">
+                              {item.name}
+                            </span>
+                            <div className="flex items-center gap-1.5 shrink-0 tabular-nums">
+                              <span className="text-xs font-extrabold text-ink-primary">
+                                {item.count}
+                              </span>
+                              <span
+                                className="text-[10px] font-bold px-1.5 py-0.5 rounded-full"
+                                style={{ backgroundColor: item.bgSoft, color: item.color }}
+                              >
+                                {item.percent}%
+                              </span>
+                            </div>
+                          </div>
+                          <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+                            <div
+                              className="h-full rounded-full transition-all duration-500 ease-out"
+                              style={{
+                                width: `${barPct}%`,
+                                backgroundColor: item.color,
+                              }}
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+
+              {emptyCategoryNames.length > 0 && (
+                <div className="pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink-muted">
+                  <span className="truncate">
+                    0 laporan: <span className="font-medium text-ink-secondary">{emptyCategoryNames.join(' · ')}</span>
+                  </span>
+                  <span className="font-bold text-[#0076F8] bg-[#EAF4FF] px-2 py-0.5 rounded-full shrink-0">
+                    9 Kategori Baku
+                  </span>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="flex-1 flex flex-col sm:flex-row items-center gap-4 min-h-[275px]">
+              <div className="relative w-full sm:w-[215px] h-[215px] shrink-0">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={activeCategoryData}
+                      dataKey="count"
+                      nameKey="name"
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={58}
+                      outerRadius={86}
+                      paddingAngle={3}
+                      cornerRadius={6}
+                      stroke="none"
+                    >
+                      {activeCategoryData.map((entry) => (
+                        <Cell key={entry.key} fill={entry.color} />
+                      ))}
+                    </Pie>
+                    <Tooltip
+                      content={({ active, payload }) => {
+                        if (!active || !payload || !payload.length) return null;
+                        const row = payload[0].payload as { name: string; count: number; percent: number; color: string };
+                        return (
+                          <div className="bg-slate-900/95 text-white px-3 py-2 rounded-xl shadow-xl text-xs">
+                            <div className="flex items-center gap-2 font-bold">
+                              <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: row.color }} />
+                              <span>{row.name}</span>
+                            </div>
+                            <div className="text-slate-300 mt-0.5 tabular-nums">
+                              <strong className="text-white">{row.count}</strong> laporan ({row.percent}%)
+                            </div>
+                          </div>
+                        );
+                      }}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                  <span className="text-2xl font-extrabold text-ink-primary tabular-nums leading-none">
+                    {totalCount}
+                  </span>
+                  <span className="text-[10.5px] font-semibold text-ink-muted mt-1">
+                    Total Kasus
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex-1 w-full space-y-2 max-h-[250px] overflow-y-auto pr-1">
+                {activeCategoryData.map((item) => (
+                  <div
+                    key={item.key}
+                    className="flex items-center justify-between gap-2.5 px-2.5 py-1.5 rounded-xl bg-[#F8FAFC]"
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span
+                        className="w-2.5 h-2.5 rounded-full shrink-0"
+                        style={{ backgroundColor: item.color }}
+                      />
+                      <span className="text-xs font-semibold text-ink-primary truncate">
+                        {item.name}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0 tabular-nums">
+                      <span className="text-xs font-extrabold text-ink-primary">{item.count}</span>
+                      <span className="text-[10.5px] font-semibold text-ink-muted">({item.percent}%)</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
       </div>
