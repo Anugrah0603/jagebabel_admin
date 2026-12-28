@@ -19,7 +19,6 @@ function createMiniPin(category: string): HTMLDivElement {
   const el = document.createElement('div');
   el.style.width = '28px';
   el.style.height = '36px';
-  el.style.position = 'relative';
   el.style.cursor = 'pointer';
   el.style.filter = 'drop-shadow(0 2px 5px rgba(15,23,42,0.26))';
   const glyphFill = cfg.materialFilled ? 1 : 0;
@@ -28,12 +27,14 @@ function createMiniPin(category: string): HTMLDivElement {
       ? `<svg width="13" height="13" viewBox="0 0 24 24" fill="#FFFFFF" style="position:absolute;left:50%;top:6px;transform:translateX(-50%);pointer-events:none;"><path fill-rule="evenodd" clip-rule="evenodd" d="${CLEAN_TRASH_SVG_PATH}"/></svg>`
       : `<span class="material-symbols-rounded" style="position:absolute;left:50%;top:6px;transform:translateX(-50%);font-size:13px;width:13px;height:13px;color:#FFFFFF;pointer-events:none;font-variation-settings:'FILL' ${glyphFill},'wght' 400,'GRAD' 0,'opsz' 24;">${cfg.materialGlyph}</span>`;
   el.innerHTML = `
-    <svg width="28" height="36" viewBox="-2 -2 38 46" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;">
-      <path d="M17 42 C30.6 27.3 34 18.9 34 14.7 A17 17 0 1 0 0 14.7 C0 18.9 3.4 27.3 17 42 Z"
-            fill="${cfg.color}" stroke="#FFFFFF" stroke-width="2.0" stroke-linejoin="round"/>
-      <circle cx="17" cy="14.7" r="11.8" fill="rgba(255,255,255,0.22)"/>
-    </svg>
-    ${innerGlyphHtml}
+    <div style="position:relative;width:28px;height:36px;">
+      <svg width="28" height="36" viewBox="-2 -2 38 46" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;">
+        <path d="M17 42 C30.6 27.3 34 18.9 34 14.7 A17 17 0 1 0 0 14.7 C0 18.9 3.4 27.3 17 42 Z"
+              fill="${cfg.color}" stroke="#FFFFFF" stroke-width="2.0" stroke-linejoin="round"/>
+        <circle cx="17" cy="14.7" r="11.8" fill="rgba(255,255,255,0.22)"/>
+      </svg>
+      ${innerGlyphHtml}
+    </div>
   `;
   return el;
 }

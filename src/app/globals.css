@@ -173,3 +173,22 @@
   transform-origin: left;
   animation: notifProgress 5s linear forwards;
 }
+
+@keyframes jgbGpsPulse {
+  0% {
+    transform: scale(0.55);
+    opacity: 0.72;
+  }
+  70% {
+    transform: scale(1.18);
+    opacity: 0.16;
+  }
+  100% {
+    transform: scale(1.32);
+    opacity: 0;
+  }
+}
+
+.jgb-gps-pulse-ring {
+  animation: jgbGpsPulse 2.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}

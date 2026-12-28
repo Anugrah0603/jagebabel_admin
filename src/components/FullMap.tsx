@@ -49,8 +49,8 @@ function createPinElement(category: string, isSelected: boolean): HTMLDivElement
   const el = document.createElement('div');
   el.style.width = `${w}px`;
   el.style.height = `${h}px`;
-  el.style.position = 'relative';
   el.style.cursor = 'pointer';
+  el.style.zIndex = isSelected ? '12' : '5';
   el.style.filter = isSelected
     ? 'drop-shadow(0 6px 12px rgba(15,23,42,0.34))'
     : 'drop-shadow(0 3px 6px rgba(15,23,42,0.24))';
@@ -61,13 +61,16 @@ function createPinElement(category: string, isSelected: boolean): HTMLDivElement
       : `<span class="material-symbols-rounded" style="position:absolute;left:50%;top:${glyphTop}px;transform:translateX(-50%);font-size:${glyphSize}px;width:${glyphSize}px;height:${glyphSize}px;color:#FFFFFF;pointer-events:none;font-variation-settings:'FILL' ${glyphFill},'wght' 400,'GRAD' 0,'opsz' 24;">${cfg.materialGlyph}</span>`;
 
   // Geometri pin 1:1 sama dengan _PinPainter di APK (highlight dalam putih transparan 0.22 + border putih 2px)
+  // PENTING: Jangan beri position:relative pada root el agar .maplibregl-marker tetap position:absolute!
   el.innerHTML = `
-    <svg width="${w}" height="${h}" viewBox="-2 -2 38 46" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;">
-      <path d="M17 42 C30.6 27.3 34 18.9 34 14.7 A17 17 0 1 0 0 14.7 C0 18.9 3.4 27.3 17 42 Z"
-            fill="${cfg.color}" stroke="#FFFFFF" stroke-width="${isSelected ? '2.4' : '2.0'}" stroke-linejoin="round"/>
-      <circle cx="17" cy="14.7" r="11.8" fill="rgba(255,255,255,0.22)"/>
-    </svg>
-    ${innerGlyphHtml}
+    <div style="position:relative;width:${w}px;height:${h}px;">
+      <svg width="${w}" height="${h}" viewBox="-2 -2 38 46" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;">
+        <path d="M17 42 C30.6 27.3 34 18.9 34 14.7 A17 17 0 1 0 0 14.7 C0 18.9 3.4 27.3 17 42 Z"
+              fill="${cfg.color}" stroke="#FFFFFF" stroke-width="${isSelected ? '2.4' : '2.0'}" stroke-linejoin="round"/>
+        <circle cx="17" cy="14.7" r="11.8" fill="rgba(255,255,255,0.22)"/>
+      </svg>
+      ${innerGlyphHtml}
+    </div>
   `;
   return el;
 }
@@ -229,6 +232,7 @@ const FullMap = memo(function FullMap({
       markersRef.current.forEach((m) => m.remove());
       markersRef.current = [];
       userMarkerRef.current?.remove();
+      userMarkerRef.current = null;
       map.remove();
       mapRef.current = null;
     };
@@ -350,27 +354,42 @@ const FullMap = memo(function FullMap({
     }
   }, [searchPlace, mapStyleMode]);
 
-  // Render marker lokasi user (Dot Biru + Heading Cone arah perangkat)
+  // Render marker lokasi user (Radar GPS Puck kontras tinggi + pulsa aktif + tidak pernah hilang)
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
 
-    userMarkerRef.current?.remove();
+    if (userMarkerRef.current) {
+      userMarkerRef.current.setLngLat(userCoords);
+      return;
+    }
+
+    // PENTING: Jangan set position:relative pada root marker agar .maplibregl-marker tetap position:absolute
     const wrapper = document.createElement('div');
-    wrapper.style.position = 'relative';
-    wrapper.style.width = '52px';
-    wrapper.style.height = '52px';
-    wrapper.style.display = 'flex';
-    wrapper.style.alignItems = 'center';
-    wrapper.style.justifyContent = 'center';
+    wrapper.style.width = '58px';
+    wrapper.style.height = '58px';
+    wrapper.style.zIndex = '15';
+    wrapper.style.cursor = 'pointer';
     wrapper.innerHTML = `
-      <div style="position:absolute;inset:0;border-radius:9999px;background:conic-gradient(from -32deg, rgba(0,118,248,0.42) 0deg, rgba(2,208,248,0.18) 32deg, rgba(0,118,248,0.42) 64deg, transparent 65deg);pointer-events:none;"></div>
-      <div style="width:16px;height:16px;border-radius:9999px;background:#0076F8;border:3px solid #FFFFFF;box-shadow:0 0 0 6px rgba(0,118,248,0.22);position:relative;z-index:2;"></div>
+      <div style="position:relative;width:58px;height:58px;display:flex;align-items:center;justify-content:center;">
+        <div class="jgb-gps-pulse-ring" style="position:absolute;inset:2px;border-radius:9999px;background:radial-gradient(circle, rgba(2,208,248,0.42) 0%, rgba(0,118,248,0.18) 58%, rgba(0,118,248,0) 75%);border:1.5px solid rgba(2,208,248,0.55);pointer-events:none;"></div>
+        <div style="position:absolute;width:36px;height:36px;border-radius:9999px;background:rgba(0,118,248,0.20);border:1.5px solid rgba(255,255,255,0.65);pointer-events:none;"></div>
+        <div style="position:relative;z-index:2;width:22px;height:22px;border-radius:9999px;background:linear-gradient(135deg,#02D0F8 0%,#0076F8 100%);border:3.5px solid #FFFFFF;box-shadow:0 3px 10px rgba(0,118,248,0.58),0 1px 4px rgba(15,23,42,0.48);display:flex;align-items:center;justify-content:center;">
+          <div style="width:5.5px;height:5.5px;border-radius:9999px;background:#FFFFFF;opacity:0.95;"></div>
+        </div>
+      </div>
     `;
 
-    userMarkerRef.current = new maplibregl.Marker({ element: wrapper })
+    userMarkerRef.current = new maplibregl.Marker({
+      element: wrapper,
+      anchor: 'center',
+    })
       .setLngLat(userCoords)
-      .setPopup(new maplibregl.Popup({ offset: 14 }).setHTML('<div class="text-xs font-bold text-slate-900">Lokasi GPS Admin</div>'))
+      .setPopup(
+        new maplibregl.Popup({ offset: 18 }).setHTML(
+          '<div style="font-family:Poppins,sans-serif;font-size:11.5px;font-weight:700;color:#0F172A;">Lokasi GPS Anda</div>'
+        )
+      )
       .addTo(map);
   }, [userCoords]);
 
