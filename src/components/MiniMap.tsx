@@ -4,7 +4,7 @@ import React, { memo, useEffect, useRef } from 'react';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { Report } from '@/types';
-import { CATEGORY_CONFIG, STATUS_CONFIG, CATEGORY_ICON_PATHS } from '@/lib/constants';
+import { CATEGORY_CONFIG, STATUS_CONFIG } from '@/lib/constants';
 import { buildJageBabelMapStyle } from '@/lib/mapStyles';
 
 interface MiniMapProps {
@@ -16,21 +16,19 @@ const BABEL_CENTER: [number, number] = [106.65, -2.45]; // [lng, lat]
 function createMiniPin(category: string): HTMLDivElement {
   const normCat = category === 'lahan' ? 'hutan' : category;
   const cfg = CATEGORY_CONFIG[normCat as keyof typeof CATEGORY_CONFIG] || CATEGORY_CONFIG.lainnya;
-  const iconPath = CATEGORY_ICON_PATHS[normCat] || CATEGORY_ICON_PATHS.lainnya;
   const el = document.createElement('div');
   el.style.width = '28px';
   el.style.height = '36px';
+  el.style.position = 'relative';
   el.style.cursor = 'pointer';
   el.style.filter = 'drop-shadow(0 2px 5px rgba(0,0,0,0.32))';
   el.innerHTML = `
-    <svg width="28" height="36" viewBox="0 0 34 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <svg width="28" height="36" viewBox="0 0 34 44" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;">
       <path d="M17 43 C 17 43 32 26 32 16 C 32 7.7 25.3 1 17 1 C 8.7 1 2 7.7 2 16 C 2 26 17 43 17 43 Z"
             fill="${cfg.color}" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"/>
-      <circle cx="17" cy="16" r="10.5" fill="rgba(0,0,0,0.2)"/>
-      <g transform="translate(9, 8) scale(0.666)" stroke="#FFFFFF" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-        ${iconPath}
-      </g>
+      <circle cx="17" cy="16" r="10.5" fill="rgba(0,0,0,0.16)"/>
     </svg>
+    <span class="material-symbols-rounded" style="position:absolute;left:50%;top:6px;transform:translateX(-50%);font-size:13px;width:13px;height:13px;color:#FFFFFF;pointer-events:none;font-variation-settings:'FILL' 0,'wght' 500,'GRAD' 0,'opsz' 24;">${cfg.materialGlyph}</span>
   `;
   return el;
 }

@@ -5,27 +5,31 @@ export const CATEGORY_CONFIG: Record<CategoryKey, {
   color: string;
   bgSoft: string;
   iconName: string;
+  materialGlyph: string;
   desc: string;
 }> = {
   sampah: {
     label: 'Sampah',
-    color: '#EA8A24',
+    color: '#EA580C',
     bgSoft: '#FFF7ED',
     iconName: 'Trash2',
+    materialGlyph: 'delete',
     desc: 'Timbunan sampah liar, plastik pesisir, dan TPS tidak terkelola.'
   },
   limbah: {
     label: 'Limbah',
-    color: '#9A3412',
-    bgSoft: '#FFEDD5',
+    color: '#9333EA',
+    bgSoft: '#FAF5FF',
     iconName: 'FlaskConical',
-    desc: 'Pembuangan limbah B3 industri, tumpahan oli, dan zat berbahaya.'
+    materialGlyph: 'science',
+    desc: 'Pembuangan limbah B3 industri, tumpahan oli, dan limbah cair.'
   },
   air: {
     label: 'Pencemaran Air',
     color: '#0284C7',
     bgSoft: '#F0F9FF',
     iconName: 'Droplet',
+    materialGlyph: 'water_drop',
     desc: 'Limbah kolong tambang timah, pencemaran sungai, dan abrasi laut.'
   },
   udara: {
@@ -33,6 +37,7 @@ export const CATEGORY_CONFIG: Record<CategoryKey, {
     color: '#0D9488',
     bgSoft: '#F0FDFA',
     iconName: 'Wind',
+    materialGlyph: 'air',
     desc: 'Asap pembakaran gambut liar, debu cerobong peleburan, dan polusi udara.'
   },
   hutan: {
@@ -40,6 +45,7 @@ export const CATEGORY_CONFIG: Record<CategoryKey, {
     color: '#16A34A',
     bgSoft: '#DCFCE7',
     iconName: 'Trees',
+    materialGlyph: 'forest',
     desc: 'Pembalakan liar, perambahan hutan lindung, dan deforestasi.'
   },
   lahan: {
@@ -47,6 +53,7 @@ export const CATEGORY_CONFIG: Record<CategoryKey, {
     color: '#16A34A',
     bgSoft: '#DCFCE7',
     iconName: 'Trees',
+    materialGlyph: 'forest',
     desc: 'Pembalakan liar, perambahan hutan lindung, dan deforestasi.'
   },
   ekosistem: {
@@ -54,13 +61,15 @@ export const CATEGORY_CONFIG: Record<CategoryKey, {
     color: '#0891B2',
     bgSoft: '#CFFAFE',
     iconName: 'Leaf',
+    materialGlyph: 'eco',
     desc: 'Kerusakan terumbu karang, abrasi ekosistem mangrove, dan habitat pesisir.'
   },
   tambang: {
     label: 'Tambang & Pascatambang',
-    color: '#C2410C',
-    bgSoft: '#FFEDD5',
+    color: '#B45309',
+    bgSoft: '#FEF3C7',
     iconName: 'Mountain',
+    materialGlyph: 'terrain',
     desc: 'Galian tambang timah ilegal (TI sebar) dan kolong eks tambang terbengkalai.'
   },
   drainase: {
@@ -68,13 +77,15 @@ export const CATEGORY_CONFIG: Record<CategoryKey, {
     color: '#4F46E5',
     bgSoft: '#EEF2FF',
     iconName: 'Waves',
+    materialGlyph: 'waves',
     desc: 'Saluran air tersumbat, genangan banjir rob, dan luapan drainase pemukiman.'
   },
   lainnya: {
     label: 'Lainnya',
-    color: '#64748B',
+    color: '#475569',
     bgSoft: '#F1F5F9',
     iconName: 'AlertCircle',
+    materialGlyph: 'error',
     desc: 'Laporan kerusakan lingkungan lainnya yang memerlukan tinjauan verifikator.'
   }
 };
@@ -100,21 +111,21 @@ export const STATUS_CONFIG: Record<StatusKey, {
 }> = {
   belum_ditangani: {
     label: 'Menunggu',
-    textColor: '#DC2626',
-    bgColor: '#FEF2F2',
-    badgeBorder: '#FCA5A5'
+    textColor: '#1D4ED8',
+    bgColor: '#EEF4FF',
+    badgeBorder: '#BFDBFE'
   },
   sedang_ditangani: {
     label: 'Diproses',
-    textColor: '#0284C7',
-    bgColor: '#E0F2FE',
-    badgeBorder: '#BAE6FD'
+    textColor: '#9A5513',
+    bgColor: '#FFF4E0',
+    badgeBorder: '#FDE68A'
   },
   sudah_ditangani: {
     label: 'Selesai',
-    textColor: '#0076F8',
-    bgColor: '#E8F5FF',
-    badgeBorder: '#BFDBFE'
+    textColor: '#047857',
+    bgColor: '#E9F9F1',
+    badgeBorder: '#A7F3D0'
   }
 };
 

@@ -5,7 +5,7 @@ import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { Satellite, Map as MapIcon, LocateFixed, Compass } from '@/components/icons';
 import { Report } from '@/types';
-import { CATEGORY_CONFIG, STATUS_CONFIG, CATEGORY_ICON_PATHS } from '@/lib/constants';
+import { CATEGORY_CONFIG, STATUS_CONFIG } from '@/lib/constants';
 import { buildJageBabelMapStyle, JageBabelMapStyleKey } from '@/lib/mapStyles';
 
 const MAP_STYLE_STORAGE_KEY = 'jgb_admin_map_style';
@@ -41,26 +41,26 @@ const DEFAULT_CENTER: [number, number] = [106.115, -2.13]; // [lng, lat] Pangkal
 function createPinElement(category: string, isSelected: boolean): HTMLDivElement {
   const normCat = category === 'lahan' ? 'hutan' : category;
   const cfg = CATEGORY_CONFIG[normCat as keyof typeof CATEGORY_CONFIG] || CATEGORY_CONFIG.lainnya;
-  const iconPath = CATEGORY_ICON_PATHS[normCat] || CATEGORY_ICON_PATHS.lainnya;
-  const w = isSelected ? 40 : 32;
-  const h = isSelected ? 52 : 42;
+  const w = isSelected ? 40 : 34;
+  const h = isSelected ? 50 : 42;
+  const glyphSize = isSelected ? 18 : 15;
+  const glyphTop = isSelected ? 9 : 7.5;
 
   const el = document.createElement('div');
   el.style.width = `${w}px`;
   el.style.height = `${h}px`;
+  el.style.position = 'relative';
   el.style.cursor = 'pointer';
   el.style.filter = isSelected
-    ? 'drop-shadow(0 8px 16px rgba(0,0,0,0.45))'
-    : 'drop-shadow(0 3px 6px rgba(0,0,0,0.3))';
+    ? 'drop-shadow(0 8px 16px rgba(0,0,0,0.42))'
+    : 'drop-shadow(0 3px 6px rgba(0,0,0,0.28))';
   el.innerHTML = `
-    <svg width="${w}" height="${h}" viewBox="0 0 34 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <svg width="${w}" height="${h}" viewBox="0 0 34 44" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;">
       <path d="M17 43 C 17 43 32 26 32 16 C 32 7.7 25.3 1 17 1 C 8.7 1 2 7.7 2 16 C 2 26 17 43 17 43 Z"
-            fill="${cfg.color}" stroke="#FFFFFF" stroke-width="${isSelected ? '2.5' : '1.6'}" stroke-linejoin="round"/>
-      <circle cx="17" cy="16" r="10.5" fill="rgba(0,0,0,0.2)"/>
-      <g transform="translate(9, 8) scale(0.666)" stroke="#FFFFFF" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-        ${iconPath}
-      </g>
+            fill="${cfg.color}" stroke="#FFFFFF" stroke-width="${isSelected ? '2.4' : '1.8'}" stroke-linejoin="round"/>
+      <circle cx="17" cy="16" r="10.5" fill="rgba(0,0,0,0.16)"/>
     </svg>
+    <span class="material-symbols-rounded" style="position:absolute;left:50%;top:${glyphTop}px;transform:translateX(-50%);font-size:${glyphSize}px;width:${glyphSize}px;height:${glyphSize}px;color:#FFFFFF;pointer-events:none;font-variation-settings:'FILL' 0,'wght' 500,'GRAD' 0,'opsz' 24;">${cfg.materialGlyph}</span>
   `;
   return el;
 }

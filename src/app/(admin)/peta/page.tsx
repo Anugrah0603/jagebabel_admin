@@ -9,6 +9,7 @@ import {
   X, 
   ChevronRight, 
   Info,
+  Radio,
   Wrench,
   CheckCircle2,
   AlertCircle,
@@ -16,10 +17,11 @@ import {
   Car,
   Bike,
   ArrowLeft,
-  Map as MapIcon
+  Map as MapIcon,
+  MaterialIcon
 } from '@/components/icons';
 import { useAppStore } from '@/lib/store';
-import { REGIONS, CATEGORY_CONFIG, STATUS_CONFIG, CATEGORY_ICON_PATHS, matchRegion, getSafeImageUrl } from '@/lib/constants';
+import { REGIONS, CATEGORY_CONFIG, matchRegion, getSafeImageUrl } from '@/lib/constants';
 import { CategoryKey, Report } from '@/types';
 import { CategoryBadge } from '@/components/CategoryBadge';
 import { StatusBadge } from '@/components/StatusBadge';
@@ -34,108 +36,99 @@ const FullMap = dynamic(() => import('@/components/FullMap'), {
   )
 });
 
-// Official 9 Categories aligned with Mobile App _showMapLegendModal
+// Official 9 Categories aligned 1:1 with Mobile App _showMapLegendModal & _getCategoryColor/_getCategoryIcon
 const LEGEND_CATEGORIES = [
   {
     key: 'sampah',
-    title: 'Sampah (Orange)',
-    color: '#EA8A24',
-    bg: '#FFF7ED',
-    desc: 'Timbunan sampah liar, plastik pesisir, dan TPS tidak terkelola.',
-    iconPath: CATEGORY_ICON_PATHS.sampah
+    title: 'Sampah (Oranye)',
+    color: CATEGORY_CONFIG.sampah.color,
+    desc: CATEGORY_CONFIG.sampah.desc,
+    glyph: CATEGORY_CONFIG.sampah.materialGlyph,
   },
   {
     key: 'limbah',
-    title: 'Limbah (Amber)',
-    color: '#9A3412',
-    bg: '#FFEDD5',
-    desc: 'Pembuangan limbah B3 industri, tumpahan oli, dan zat berbahaya.',
-    iconPath: CATEGORY_ICON_PATHS.limbah
+    title: 'Limbah (Ungu)',
+    color: CATEGORY_CONFIG.limbah.color,
+    desc: CATEGORY_CONFIG.limbah.desc,
+    glyph: CATEGORY_CONFIG.limbah.materialGlyph,
   },
   {
     key: 'air',
     title: 'Pencemaran Air (Biru)',
-    color: '#0284C7',
-    bg: '#F0F9FF',
-    desc: 'Limbah kolong tambang timah, pencemaran sungai, dan abrasi laut.',
-    iconPath: CATEGORY_ICON_PATHS.air
+    color: CATEGORY_CONFIG.air.color,
+    desc: CATEGORY_CONFIG.air.desc,
+    glyph: CATEGORY_CONFIG.air.materialGlyph,
   },
   {
     key: 'udara',
     title: 'Pencemaran Udara (Teal)',
-    color: '#0D9488',
-    bg: '#F0FDFA',
-    desc: 'Asap pembakaran gambut liar, debu cerobong peleburan, dan polusi udara.',
-    iconPath: CATEGORY_ICON_PATHS.udara
+    color: CATEGORY_CONFIG.udara.color,
+    desc: CATEGORY_CONFIG.udara.desc,
+    glyph: CATEGORY_CONFIG.udara.materialGlyph,
   },
   {
     key: 'hutan',
     title: 'Kerusakan Hutan & Lahan (Hijau)',
-    color: '#16A34A',
-    bg: '#DCFCE7',
-    desc: 'Pembalakan liar, perambahan hutan lindung, dan deforestasi.',
-    iconPath: CATEGORY_ICON_PATHS.hutan
+    color: CATEGORY_CONFIG.hutan.color,
+    desc: CATEGORY_CONFIG.hutan.desc,
+    glyph: CATEGORY_CONFIG.hutan.materialGlyph,
   },
   {
     key: 'ekosistem',
     title: 'Kerusakan Ekosistem (Cyan)',
-    color: '#0891B2',
-    bg: '#CFFAFE',
-    desc: 'Kerusakan terumbu karang, abrasi ekosistem mangrove, dan habitat pesisir.',
-    iconPath: CATEGORY_ICON_PATHS.ekosistem
+    color: CATEGORY_CONFIG.ekosistem.color,
+    desc: CATEGORY_CONFIG.ekosistem.desc,
+    glyph: CATEGORY_CONFIG.ekosistem.materialGlyph,
   },
   {
     key: 'tambang',
-    title: 'Tambang & Pascatambang (Bronze)',
-    color: '#C2410C',
-    bg: '#FFEDD5',
-    desc: 'Galian tambang timah ilegal (TI sebar) dan kolong eks tambang terbengkalai.',
-    iconPath: CATEGORY_ICON_PATHS.tambang
+    title: 'Tambang & Pascatambang (Cokelat)',
+    color: CATEGORY_CONFIG.tambang.color,
+    desc: CATEGORY_CONFIG.tambang.desc,
+    glyph: CATEGORY_CONFIG.tambang.materialGlyph,
   },
   {
     key: 'drainase',
     title: 'Genangan & Drainase (Indigo)',
-    color: '#4F46E5',
-    bg: '#EEF2FF',
-    desc: 'Saluran air tersumbat, genangan banjir rob, dan luapan drainase pemukiman.',
-    iconPath: CATEGORY_ICON_PATHS.drainase
+    color: CATEGORY_CONFIG.drainase.color,
+    desc: CATEGORY_CONFIG.drainase.desc,
+    glyph: CATEGORY_CONFIG.drainase.materialGlyph,
   },
   {
     key: 'lainnya',
     title: 'Lainnya (Slate)',
-    color: '#64748B',
-    bg: '#F1F5F9',
-    desc: 'Laporan kerusakan lingkungan lainnya yang memerlukan tinjauan verifikator.',
-    iconPath: CATEGORY_ICON_PATHS.lainnya
-  }
+    color: CATEGORY_CONFIG.lainnya.color,
+    desc: CATEGORY_CONFIG.lainnya.desc,
+    glyph: CATEGORY_CONFIG.lainnya.materialGlyph,
+  },
 ];
 
-// Official 3 Statuses aligned with Mobile App _showMapLegendModal
+// Official 3 Statuses aligned 1:1 with Mobile App ReportStatusPill & _showMapLegendModal
 const LEGEND_STATUSES = [
   {
     title: 'Menunggu (Dalam Verifikasi)',
-    color: '#0369A1',
-    bg: '#E0F2FE',
-    border: '#BAE6FD',
+    color: '#1D4ED8',
+    bg: '#EEF4FF',
     desc: 'Tahap verifikasi awal citra satelit dan filter kecerdasan AI.',
-    Icon: Search
+    Icon: Radio,
+    filled: false,
   },
   {
     title: 'Diproses (Sedang Ditangani)',
-    color: '#B45309',
-    bg: '#FEF3C7',
-    border: '#FDE68A',
+    color: '#9A5513',
+    bg: '#FFF4E0',
     desc: 'Investigasi lapangan tim verifikator atau tindakan armada kebersihan.',
-    Icon: Wrench
+    Icon: Wrench,
+    filled: true,
   },
   {
-    title: 'Dipulihkan (Selesai Ditangani)',
-    color: '#15803D',
-    bg: '#DCFCE7',
-    border: '#BBF7D0',
-    desc: 'Kerusakan telah dituntaskan dengan dokumentasi After terbit.',
-    Icon: CheckCircle2
-  }
+    title: 'Selesai (Telah Dipulihkan)',
+    color: '#047857',
+    bg: '#E9F9F1',
+    desc: 'Kerusakan telah dituntaskan dengan dokumentasi sesudah perbaikan.',
+    Icon: CheckCircle2,
+    filled: true,
+  },
 ];
 
 export default function PetaPage() {
@@ -601,27 +594,24 @@ export default function PetaPage() {
                       key={cat.key}
                       className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-start gap-3.5 hover:bg-white hover:shadow-subtle transition-all"
                     >
-                      {/* Teardrop GPS Pin Preview */}
-                      <div className="w-8 h-10 shrink-0 flex items-center justify-center pt-0.5">
-                        <svg width="28" height="36" viewBox="0 0 34 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      {/* Teardrop GPS Pin Preview — 1:1 identik dengan Pin Peta & Aplikasi Mobile */}
+                      <div className="relative w-9 h-11 shrink-0 flex items-start justify-center">
+                        <svg width="34" height="42" viewBox="0 0 34 44" fill="none" xmlns="http://www.w3.org/2000/svg" className="block drop-shadow-sm">
                           <path 
                             d="M17 43 C 17 43 32 26 32 16 C 32 7.7 25.3 1 17 1 C 8.7 1 2 7.7 2 16 C 2 26 17 43 17 43 Z" 
                             fill={cat.color} 
                             stroke="#FFFFFF" 
-                            strokeWidth="1.8" 
+                            strokeWidth="2.0" 
                             strokeLinejoin="round"
                           />
-                          <circle cx="17" cy="16" r="10.5" fill="rgba(0,0,0,0.2)"/>
-                          <g 
-                            transform="translate(9, 8) scale(0.666)" 
-                            stroke="#FFFFFF" 
-                            fill="none" 
-                            strokeWidth="2.2" 
-                            strokeLinecap="round" 
-                            strokeLinejoin="round" 
-                            dangerouslySetInnerHTML={{ __html: cat.iconPath }}
-                          />
+                          <circle cx="17" cy="16" r="10.5" fill="rgba(0,0,0,0.16)"/>
                         </svg>
+                        <MaterialIcon
+                          name={cat.glyph}
+                          size={14}
+                          color="#FFFFFF"
+                          className="absolute top-[7.5px] left-1/2 -translate-x-1/2 pointer-events-none"
+                        />
                       </div>
 
                       {/* Info */}
@@ -654,10 +644,10 @@ export default function PetaPage() {
                       className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-start gap-3.5 hover:bg-white hover:shadow-subtle transition-all"
                     >
                       <div 
-                        className="w-9 h-9 rounded-xl shrink-0 flex items-center justify-center border"
-                        style={{ backgroundColor: st.bg, borderColor: st.border, color: st.color }}
+                        className="w-9 h-9 rounded-xl shrink-0 flex items-center justify-center"
+                        style={{ backgroundColor: st.bg, color: st.color }}
                       >
-                        <st.Icon size={18} />
+                        <st.Icon size={18} filled={st.filled} />
                       </div>
 
                       <div className="flex-1 min-w-0">
