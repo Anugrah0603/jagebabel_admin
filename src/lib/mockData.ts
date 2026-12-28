@@ -280,7 +280,7 @@ export const INITIAL_CAMPAIGNS: DonationCampaign[] = [
     status: 'active',
     region: 'Kota Pangkalpinang',
     location: 'Pesisir Pantai Pasir Padi, Kota Pangkalpinang',
-    cover_url: '/assets/donasi_foto_1.png',
+    cover_url: '/assets/placeholder.svg',
     report_id: 'rep-001',
     transparency_logs: [
       {
@@ -288,7 +288,7 @@ export const INITIAL_CAMPAIGNS: DonationCampaign[] = [
         date: '2026-11-10',
         description: 'Pembelian 2.000 bibit mangrove tahap awal dari kelompok tani hutan pesisir',
         amount: 10000000,
-        proof_url: '/assets/donasi_foto_1.png',
+        proof_url: '/assets/placeholder.svg',
         created_at: '2026-11-10T10:00:00Z'
       },
       {
@@ -360,7 +360,7 @@ export const INITIAL_NEWS: NewsArticle[] = [
     content: 'Pangkalpinang - Sebanyak 150 relawan dari berbagai komunitas peduli lingkungan di Kota Pangkalpinang bersama DLH Provinsi Kepulauan Bangka Belitung sukses melaksanakan aksi gotong royong pembersihan sampah pesisir Pantai Pasir Padi. Sampah yang terkumpul didominasi botol plastik dan kantong kresek sekali pakai yang terbawa arus laut.',
     category: 'Konservasi',
     status: 'published',
-    cover_url: '/assets/donasi_foto_1.png',
+    cover_url: '/assets/placeholder.svg',
     author_id: 'usr-admin-01',
     author_name: 'Tim Redaksi DLH Babel',
     views_count: 1420,
@@ -374,7 +374,7 @@ export const INITIAL_NEWS: NewsArticle[] = [
     content: 'Sungailiat - Tim gabungan penegakan hukum lingkungan hidup menindak tegas 4 unit ponton tambang timah inkonvensional yang nekat beroperasi di sempadan sungai Kurau. Tindakan tegas diambil menyusul laporan warga melalui platform pengaduan lingkungan JageBabel.',
     category: 'Penegakan Hukum',
     status: 'published',
-    cover_url: '/assets/laporan_foto_2.png',
+    cover_url: '/assets/placeholder.svg',
     author_id: 'usr-admin-01',
     author_name: 'Humas DLH Babel',
     views_count: 2890,

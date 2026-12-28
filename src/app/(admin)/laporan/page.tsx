@@ -408,10 +408,10 @@ export default function LaporanPage() {
                     <td className="py-3.5 px-4">
                       <div className="flex items-center gap-3 max-w-md">
                         <img 
-                          src={getSafeImageUrl(rep.photo_url, '/assets/laporan_foto_1.png')} 
+                          src={getSafeImageUrl(rep.photo_url, '/assets/placeholder.svg')} 
                           alt="" 
                           className="w-11 h-11 rounded-lg object-cover border border-surface-border shrink-0"
-                          onError={(e) => { (e.target as HTMLImageElement).src = '/assets/laporan_foto_1.png'; }}
+                          onError={(e) => { (e.target as HTMLImageElement).src = '/assets/placeholder.svg'; }}
                         />
                         <div className="truncate">
                           <span className="font-semibold text-ink-primary block truncate">{rep.title}</span>

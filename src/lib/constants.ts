@@ -161,7 +161,7 @@ export function matchRegion(itemRegion?: string, filterRegion?: string): boolean
 /**
  * Returns safe image url with leading slash and fallback
  */
-export function getSafeImageUrl(url?: string | null, fallback = '/assets/laporan_foto_1.png'): string {
+export function getSafeImageUrl(url?: string | null, fallback = '/assets/placeholder.svg'): string {
   if (!url || typeof url !== 'string' || !url.trim()) return fallback;
   let trimmed = url.trim();
 

@@ -65,7 +65,7 @@ export default function DonasiPage() {
   const [campLat, setCampLat] = useState(-2.1528);
   const [campLng, setCampLng] = useState(106.1685);
   const [campDesc, setCampDesc] = useState('');
-  const [campCover, setCampCover] = useState('/assets/donasi_foto_1.png');
+  const [campCover, setCampCover] = useState('/assets/placeholder.svg');
   const [campReportId, setCampReportId] = useState<string>('');
   const currentAdmin = useMemo(() => getCurrentAdminSession(), []);
 
@@ -84,7 +84,7 @@ export default function DonasiPage() {
         setCampDesc(`Program pemulihan lingkungan untuk menindaklanjuti laporan #${rep.report_code} di ${rep.location}. ${rep.description}`);
       }
       if (rep.photo_url) {
-        setCampCover(getSafeImageUrl(rep.photo_url, '/assets/donasi_foto_1.png'));
+        setCampCover(getSafeImageUrl(rep.photo_url, '/assets/placeholder.svg'));
       }
     }
   };
@@ -94,7 +94,7 @@ export default function DonasiPage() {
   const [logDate, setLogDate] = useState(new Date().toISOString().slice(0, 10));
   const [logDesc, setLogDesc] = useState('');
   const [logAmount, setLogAmount] = useState(5000000);
-  const [logProof, setLogProof] = useState('/assets/donasi_foto_1.png');
+  const [logProof, setLogProof] = useState('/assets/placeholder.svg');
 
   // Delete Campaign confirmation
   const [deleteTarget, setDeleteTarget] = useState<DonationCampaign | null>(null);
@@ -116,7 +116,7 @@ export default function DonasiPage() {
         if (Number.isFinite(Number(rep.longitude)) && Number(rep.longitude) !== 0) {
           setCampLng(Number(rep.longitude));
         }
-        setCampCover(rep.photo_url || '/assets/donasi_foto_1.png');
+        setCampCover(rep.photo_url || '/assets/placeholder.svg');
         setCampDesc(`Program restorasi dan aksi pemulihan lingkungan bersama warga dan relawan menindaklanjuti laporan #${rep.report_code}: "${rep.description}".`);
         setShowCreateModal(true);
       }
@@ -389,10 +389,10 @@ export default function DonasiPage() {
                   className="relative block w-full h-48 sm:h-52 bg-slate-900 overflow-hidden shrink-0 cursor-pointer"
                 >
                   <img 
-                    src={getSafeImageUrl(camp.cover_url, '/assets/donasi_foto_1.png')} 
+                    src={getSafeImageUrl(camp.cover_url, '/assets/placeholder.svg')} 
                     alt={camp.title} 
                     className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
-                    onError={(e) => { (e.target as HTMLImageElement).src = '/assets/donasi_foto_1.png'; }}
+                    onError={(e) => { (e.target as HTMLImageElement).src = '/assets/placeholder.svg'; }}
                   />
 
                   {/* Gradient Overlay halus untuk keterbacaan badge */}
@@ -697,7 +697,7 @@ export default function DonasiPage() {
                   bucket="campaign-covers"
                   folder="covers"
                   label="Foto Sampul Program Donasi"
-                  defaultFallback="/assets/donasi_foto_1.png"
+                  defaultFallback="/assets/placeholder.svg"
                   compact
                 />
               </div>
@@ -807,7 +807,7 @@ export default function DonasiPage() {
                     bucket="campaign-covers"
                     folder="transparency"
                     label="Unggah Bukti Nota / Foto Penyaluran"
-                    defaultFallback="/assets/donasi_foto_1.png"
+                    defaultFallback="/assets/placeholder.svg"
                     compact
                   />
                 </div>
@@ -833,17 +833,17 @@ export default function DonasiPage() {
                       <div key={log.id} className="p-3 rounded-lg border border-surface-border bg-white flex flex-wrap items-center justify-between gap-3 text-xs">
                         <div className="flex items-center gap-3 min-w-0 flex-1">
                           <a
-                            href={getSafeImageUrl(log.proof_url, '/assets/donasi_foto_1.png')}
+                            href={getSafeImageUrl(log.proof_url, '/assets/placeholder.svg')}
                             target="_blank"
                             rel="noreferrer"
                             title="Lihat bukti foto ukuran penuh"
                             className="shrink-0"
                           >
                             <img 
-                              src={getSafeImageUrl(log.proof_url, '/assets/donasi_foto_1.png')} 
+                              src={getSafeImageUrl(log.proof_url, '/assets/placeholder.svg')} 
                               alt="Bukti penyaluran" 
                               className="w-11 h-11 rounded-lg object-cover border border-surface-border hover:opacity-90 transition-opacity" 
-                              onError={(e) => { (e.target as HTMLImageElement).src = '/assets/donasi_foto_1.png'; }}
+                              onError={(e) => { (e.target as HTMLImageElement).src = '/assets/placeholder.svg'; }}
                             />
                           </a>
                           <div>

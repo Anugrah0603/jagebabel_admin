@@ -549,18 +549,18 @@ export default function LaporanDetailPage() {
             <div className="relative aspect-video w-full bg-slate-900 flex items-center justify-center overflow-hidden">
               {photoTab === 'before' ? (
                 <img 
-                  src={getSafeImageUrl(report.photo_url, '/assets/laporan_foto_1.png')} 
+                  src={getSafeImageUrl(report.photo_url, '/assets/placeholder.svg')} 
                   alt="Foto Kerusakan Awal" 
                   className="w-full h-full object-contain"
-                  onError={(e) => { (e.target as HTMLImageElement).src = '/assets/laporan_foto_1.png'; }}
+                  onError={(e) => { (e.target as HTMLImageElement).src = '/assets/placeholder.svg'; }}
                 />
               ) : photoTab === 'after1' ? (
                 afterPhotoUrl ? (
                   <img 
-                    src={getSafeImageUrl(afterPhotoUrl, '/assets/donasi_foto_1.png')} 
+                    src={getSafeImageUrl(afterPhotoUrl, '/assets/placeholder.svg')} 
                     alt="Foto Hasil Penanganan 1" 
                     className="w-full h-full object-contain"
-                    onError={(e) => { (e.target as HTMLImageElement).src = '/assets/donasi_foto_1.png'; }}
+                    onError={(e) => { (e.target as HTMLImageElement).src = '/assets/placeholder.svg'; }}
                   />
                 ) : (
                   <div className="p-8 text-center text-slate-400">
@@ -596,7 +596,7 @@ export default function LaporanDetailPage() {
                 }`}
               >
                 <img 
-                  src={getSafeImageUrl(report.photo_url, '/assets/laporan_foto_1.png')} 
+                  src={getSafeImageUrl(report.photo_url, '/assets/placeholder.svg')} 
                   alt="Before" 
                   className="w-full h-full object-cover" 
                 />
@@ -613,7 +613,7 @@ export default function LaporanDetailPage() {
               >
                 {afterPhotoUrl ? (
                   <img 
-                    src={getSafeImageUrl(afterPhotoUrl, '/assets/donasi_foto_1.png')} 
+                    src={getSafeImageUrl(afterPhotoUrl, '/assets/placeholder.svg')} 
                     alt="After 1" 
                     className="w-full h-full object-cover" 
                   />
@@ -913,7 +913,7 @@ export default function LaporanDetailPage() {
                     ) : afterPhotoUrl ? (
                       <div className="flex items-center gap-3 text-left">
                         <img
-                          src={getSafeImageUrl(afterPhotoUrl, '/assets/donasi_foto_1.png')}
+                          src={getSafeImageUrl(afterPhotoUrl, '/assets/placeholder.svg')}
                           alt="Preview After 1"
                           className="w-16 h-12 rounded-lg object-cover border border-slate-200 shrink-0"
                         />

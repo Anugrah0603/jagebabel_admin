@@ -82,7 +82,7 @@ class AppStore {
       ...raw,
       region: normalizeRegion(raw.region),
       category: (raw.category === 'lahan' ? 'hutan' : raw.category) as CategoryKey,
-      photo_url: getSafeImageUrl(raw.photo_url, '/assets/laporan_foto_1.png'),
+      photo_url: getSafeImageUrl(raw.photo_url, '/assets/placeholder.svg'),
       after_photo_url: raw.after_photo_url ? getSafeImageUrl(raw.after_photo_url) : null,
       after_photo_url_2: raw.after_photo_url_2 ? getSafeImageUrl(raw.after_photo_url_2) : null,
       current_stage: normalizeStageNumber(raw.current_stage, raw.status)
@@ -102,7 +102,7 @@ class AppStore {
         ? (agg?.donor_count ?? 0)
         : Number(c.donor_count || 0),
       region: normalizeRegion(c.region),
-      cover_url: getSafeImageUrl(c.cover_url, '/assets/donasi_foto_1.png'),
+      cover_url: getSafeImageUrl(c.cover_url, '/assets/placeholder.svg'),
       transparency_logs: Array.isArray(c.transparency_logs) ? c.transparency_logs : []
     } as DonationCampaign;
   }

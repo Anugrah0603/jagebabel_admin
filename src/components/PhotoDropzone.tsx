@@ -25,7 +25,7 @@ export const PhotoDropzone: React.FC<PhotoDropzoneProps> = ({
   folder = 'transparency',
   label,
   hint = 'Tarik & lepas foto ke sini, atau klik untuk pilih file (JPG, PNG, WEBP · maks. 5 MB)',
-  defaultFallback = '/assets/donasi_foto_1.png',
+  defaultFallback = '/assets/placeholder.svg',
   compact = false,
 }) => {
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -248,7 +248,7 @@ export const PhotoDropzone: React.FC<PhotoDropzoneProps> = ({
             setUploadedFileName('');
             onChange(e.target.value);
           }}
-          placeholder="https://... atau /assets/donasi_foto_1.png"
+          placeholder="https://... atau /assets/placeholder.svg"
           className="w-full h-8 px-2.5 rounded-btn border border-surface-border bg-white text-xs text-ink-primary focus:outline-none focus:ring-1 focus:ring-primary"
         />
       )}

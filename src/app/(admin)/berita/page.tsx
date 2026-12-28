@@ -58,7 +58,7 @@ export default function BeritaPage() {
         title: '',
         category: 'Berita',
         status: 'published',
-        cover_url: '/assets/donasi_foto_1.png',
+        cover_url: '/assets/placeholder.svg',
         content: ''
       });
     }
@@ -359,7 +359,7 @@ export default function BeritaPage() {
                 </label>
                 <div className="flex gap-2 items-center">
                   <img 
-                    src={editingArticle.cover_url || '/assets/donasi_foto_1.png'} 
+                    src={editingArticle.cover_url || '/assets/placeholder.svg'} 
                     alt="" 
                     className="w-12 h-9 rounded object-cover border border-surface-border shrink-0" 
                   />

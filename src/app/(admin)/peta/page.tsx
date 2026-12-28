@@ -528,10 +528,10 @@ export default function PetaPage() {
                 {/* Photo Thumbnail */}
                 <div className="relative aspect-video w-full rounded-lg overflow-hidden border border-surface-border mb-3 bg-slate-900">
                   <img 
-                    src={getSafeImageUrl(selectedReport.photo_url, '/assets/laporan_foto_1.png')} 
+                    src={getSafeImageUrl(selectedReport.photo_url, '/assets/placeholder.svg')} 
                     alt="" 
                     className="w-full h-full object-cover"
-                    onError={(e) => { (e.target as HTMLImageElement).src = '/assets/laporan_foto_1.png'; }}
+                    onError={(e) => { (e.target as HTMLImageElement).src = '/assets/placeholder.svg'; }}
                   />
                 </div>
 

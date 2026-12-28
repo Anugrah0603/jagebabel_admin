@@ -629,12 +629,12 @@ export default function DashboardPage() {
                     <td className="py-3 px-4">
                       <div className="flex items-center gap-3 max-w-sm">
                         <img 
-                          src={getSafeImageUrl(rep.photo_url, '/assets/laporan_foto_1.png')} 
+                          src={getSafeImageUrl(rep.photo_url, '/assets/placeholder.svg')} 
                           alt="" 
                           loading="lazy"
                           decoding="async"
                           className="w-10 h-10 rounded-lg object-cover border border-surface-border shrink-0"
-                          onError={(e) => { (e.target as HTMLImageElement).src = '/assets/laporan_foto_1.png'; }}
+                          onError={(e) => { (e.target as HTMLImageElement).src = '/assets/placeholder.svg'; }}
                         />
                         <div className="truncate">
                           <span className="font-semibold text-ink-primary block truncate">{rep.title}</span>

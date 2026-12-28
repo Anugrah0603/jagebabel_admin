@@ -311,11 +311,11 @@ export default function DonasiDetailPage() {
           <div className="card-civic overflow-hidden">
             <div className="relative w-full h-64 sm:h-80 bg-slate-900 overflow-hidden">
               <img
-                src={getSafeImageUrl(campaign.cover_url, '/assets/donasi_foto_1.png')}
+                src={getSafeImageUrl(campaign.cover_url, '/assets/placeholder.svg')}
                 alt={campaign.title}
                 className="w-full h-full object-cover object-center"
                 onError={(e) => {
-                  (e.target as HTMLImageElement).src = '/assets/donasi_foto_1.png';
+                  (e.target as HTMLImageElement).src = '/assets/placeholder.svg';
                 }}
               />
               <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-transparent" />
@@ -564,7 +564,7 @@ export default function DonasiDetailPage() {
                   bucket="campaign-covers"
                   folder="transparency"
                   label="Unggah Bukti Nota / Foto Penyaluran"
-                  defaultFallback={campaign.cover_url || '/assets/donasi_foto_1.png'}
+                  defaultFallback={campaign.cover_url || '/assets/placeholder.svg'}
                   compact
                 />
                 <div className="flex justify-end gap-2">
@@ -655,18 +655,18 @@ export default function DonasiDetailPage() {
                       <div className="flex items-start gap-3 min-w-0">
                         {log.proof_url ? (
                           <a
-                            href={getSafeImageUrl(log.proof_url, '/assets/donasi_foto_1.png')}
+                            href={getSafeImageUrl(log.proof_url, '/assets/placeholder.svg')}
                             target="_blank"
                             rel="noreferrer"
                             title="Lihat bukti foto"
                             className="shrink-0"
                           >
                             <img
-                              src={getSafeImageUrl(log.proof_url, '/assets/donasi_foto_1.png')}
+                              src={getSafeImageUrl(log.proof_url, '/assets/placeholder.svg')}
                               alt="Bukti penyaluran"
                               className="w-10 h-10 rounded-lg object-cover border border-surface-border"
                               onError={(e) => {
-                                (e.target as HTMLImageElement).src = '/assets/donasi_foto_1.png';
+                                (e.target as HTMLImageElement).src = '/assets/placeholder.svg';
                               }}
                             />
                           </a>
