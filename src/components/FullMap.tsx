@@ -44,7 +44,7 @@ function createPinElement(category: string, isSelected: boolean): HTMLDivElement
   const w = isSelected ? 40 : 34;
   const h = isSelected ? 50 : 42;
   const glyphSize = isSelected ? 18 : 15;
-  const glyphTop = isSelected ? 9 : 7.5;
+  const glyphTop = isSelected ? 8.5 : 7.5;
 
   const el = document.createElement('div');
   el.style.width = `${w}px`;
@@ -52,15 +52,16 @@ function createPinElement(category: string, isSelected: boolean): HTMLDivElement
   el.style.position = 'relative';
   el.style.cursor = 'pointer';
   el.style.filter = isSelected
-    ? 'drop-shadow(0 8px 16px rgba(0,0,0,0.42))'
-    : 'drop-shadow(0 3px 6px rgba(0,0,0,0.28))';
+    ? 'drop-shadow(0 6px 12px rgba(15,23,42,0.34))'
+    : 'drop-shadow(0 3px 6px rgba(15,23,42,0.24))';
+  // Geometri pin 1:1 sama dengan _PinPainter di APK (highlight dalam putih transparan 0.22 + border putih 2px)
   el.innerHTML = `
-    <svg width="${w}" height="${h}" viewBox="0 0 34 44" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;">
-      <path d="M17 43 C 17 43 32 26 32 16 C 32 7.7 25.3 1 17 1 C 8.7 1 2 7.7 2 16 C 2 26 17 43 17 43 Z"
-            fill="${cfg.color}" stroke="#FFFFFF" stroke-width="${isSelected ? '2.4' : '1.8'}" stroke-linejoin="round"/>
-      <circle cx="17" cy="16" r="10.5" fill="rgba(0,0,0,0.16)"/>
+    <svg width="${w}" height="${h}" viewBox="-2 -2 38 46" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;">
+      <path d="M17 42 C30.6 27.3 34 18.9 34 14.7 A17 17 0 1 0 0 14.7 C0 18.9 3.4 27.3 17 42 Z"
+            fill="${cfg.color}" stroke="#FFFFFF" stroke-width="${isSelected ? '2.4' : '2.0'}" stroke-linejoin="round"/>
+      <circle cx="17" cy="14.7" r="11.8" fill="rgba(255,255,255,0.22)"/>
     </svg>
-    <span class="material-symbols-rounded" style="position:absolute;left:50%;top:${glyphTop}px;transform:translateX(-50%);font-size:${glyphSize}px;width:${glyphSize}px;height:${glyphSize}px;color:#FFFFFF;pointer-events:none;font-variation-settings:'FILL' 0,'wght' 500,'GRAD' 0,'opsz' 24;">${cfg.materialGlyph}</span>
+    <span class="material-symbols-rounded" style="position:absolute;left:50%;top:${glyphTop}px;transform:translateX(-50%);font-size:${glyphSize}px;width:${glyphSize}px;height:${glyphSize}px;color:#FFFFFF;pointer-events:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24;">${cfg.materialGlyph}</span>
   `;
   return el;
 }

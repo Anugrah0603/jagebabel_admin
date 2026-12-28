@@ -21,14 +21,14 @@ function createMiniPin(category: string): HTMLDivElement {
   el.style.height = '36px';
   el.style.position = 'relative';
   el.style.cursor = 'pointer';
-  el.style.filter = 'drop-shadow(0 2px 5px rgba(0,0,0,0.32))';
+  el.style.filter = 'drop-shadow(0 2px 5px rgba(15,23,42,0.26))';
   el.innerHTML = `
-    <svg width="28" height="36" viewBox="0 0 34 44" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;">
-      <path d="M17 43 C 17 43 32 26 32 16 C 32 7.7 25.3 1 17 1 C 8.7 1 2 7.7 2 16 C 2 26 17 43 17 43 Z"
-            fill="${cfg.color}" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"/>
-      <circle cx="17" cy="16" r="10.5" fill="rgba(0,0,0,0.16)"/>
+    <svg width="28" height="36" viewBox="-2 -2 38 46" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;">
+      <path d="M17 42 C30.6 27.3 34 18.9 34 14.7 A17 17 0 1 0 0 14.7 C0 18.9 3.4 27.3 17 42 Z"
+            fill="${cfg.color}" stroke="#FFFFFF" stroke-width="2.0" stroke-linejoin="round"/>
+      <circle cx="17" cy="14.7" r="11.8" fill="rgba(255,255,255,0.22)"/>
     </svg>
-    <span class="material-symbols-rounded" style="position:absolute;left:50%;top:6px;transform:translateX(-50%);font-size:13px;width:13px;height:13px;color:#FFFFFF;pointer-events:none;font-variation-settings:'FILL' 0,'wght' 500,'GRAD' 0,'opsz' 24;">${cfg.materialGlyph}</span>
+    <span class="material-symbols-rounded" style="position:absolute;left:50%;top:6px;transform:translateX(-50%);font-size:13px;width:13px;height:13px;color:#FFFFFF;pointer-events:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24;">${cfg.materialGlyph}</span>
   `;
   return el;
 }

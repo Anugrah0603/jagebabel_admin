@@ -571,7 +571,7 @@ export default function PetaPage() {
                 <button
                   type="button"
                   onClick={() => setShowLegendModal(false)}
-                  className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-ink-secondary transition-colors"
+                  className="w-8 h-8 rounded-full bg-[#EAF4FF] hover:bg-blue-100 flex items-center justify-center text-[#0076F8] transition-colors"
                 >
                   <X size={17} />
                 </button>
@@ -588,29 +588,30 @@ export default function PetaPage() {
                   <span className="h-px flex-1 bg-slate-200" />
                 </h4>
 
-                <div className="space-y-2">
+                <div className="space-y-2.5">
                   {LEGEND_CATEGORIES.map(cat => (
                     <div 
                       key={cat.key}
-                      className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-start gap-3.5 hover:bg-white hover:shadow-subtle transition-all"
+                      className="p-3 rounded-2xl bg-[#F8FAFC] flex items-center gap-3.5"
                     >
-                      {/* Teardrop GPS Pin Preview — 1:1 identik dengan Pin Peta & Aplikasi Mobile */}
-                      <div className="relative w-9 h-11 shrink-0 flex items-start justify-center">
-                        <svg width="34" height="42" viewBox="0 0 34 44" fill="none" xmlns="http://www.w3.org/2000/svg" className="block drop-shadow-sm">
+                      {/* Teardrop GPS Pin Preview — 1:1 identik dengan _PinPainter di APK (highlight dalam putih 0.22) */}
+                      <div className="relative w-9 h-11 shrink-0 flex items-center justify-center">
+                        <svg width="36" height="44" viewBox="-2 -2 38 46" fill="none" xmlns="http://www.w3.org/2000/svg" className="block drop-shadow-sm">
                           <path 
-                            d="M17 43 C 17 43 32 26 32 16 C 32 7.7 25.3 1 17 1 C 8.7 1 2 7.7 2 16 C 2 26 17 43 17 43 Z" 
+                            d="M17 42 C30.6 27.3 34 18.9 34 14.7 A17 17 0 1 0 0 14.7 C0 18.9 3.4 27.3 17 42 Z" 
                             fill={cat.color} 
                             stroke="#FFFFFF" 
                             strokeWidth="2.0" 
                             strokeLinejoin="round"
                           />
-                          <circle cx="17" cy="16" r="10.5" fill="rgba(0,0,0,0.16)"/>
+                          <circle cx="17" cy="14.7" r="11.8" fill="rgba(255,255,255,0.22)"/>
                         </svg>
                         <MaterialIcon
                           name={cat.glyph}
-                          size={14}
+                          size={15}
                           color="#FFFFFF"
-                          className="absolute top-[7.5px] left-1/2 -translate-x-1/2 pointer-events-none"
+                          style={{ fontVariationSettings: "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}
+                          className="absolute top-[8px] left-1/2 -translate-x-1/2 pointer-events-none"
                         />
                       </div>
 
@@ -637,17 +638,17 @@ export default function PetaPage() {
                   <span className="h-px flex-1 bg-slate-200" />
                 </h4>
 
-                <div className="space-y-2">
+                <div className="space-y-2.5">
                   {LEGEND_STATUSES.map(st => (
                     <div 
                       key={st.title}
-                      className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-start gap-3.5 hover:bg-white hover:shadow-subtle transition-all"
+                      className="p-3 rounded-2xl bg-[#F8FAFC] flex items-center gap-3.5"
                     >
                       <div 
-                        className="w-9 h-9 rounded-xl shrink-0 flex items-center justify-center"
+                        className="w-10 h-10 rounded-xl shrink-0 flex items-center justify-center"
                         style={{ backgroundColor: st.bg, color: st.color }}
                       >
-                        <st.Icon size={18} filled={st.filled} />
+                        <st.Icon size={19} filled={st.filled} />
                       </div>
 
                       <div className="flex-1 min-w-0">
