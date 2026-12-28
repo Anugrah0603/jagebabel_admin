@@ -35,6 +35,7 @@ import { OFFICIAL_DLH_ACCOUNTS, getCurrentAdminSession } from '@/lib/donationUti
 import { StatusKey } from '@/types';
 import { CategoryBadge } from '@/components/CategoryBadge';
 import { StatusBadge } from '@/components/StatusBadge';
+import { GeoAuditPanel } from '@/components/GeoAuditPanel';
 import dynamic from 'next/dynamic';
 
 const MiniMap = dynamic(() => import('@/components/MiniMap'), { ssr: false });
@@ -686,6 +687,9 @@ export default function LaporanDetailPage() {
               </div>
             </div>
           </div>
+
+          {/* Audit Konsistensi Spasial & AI (Anti-Hoaks: Lahan OSM, Patokan Jalan, Kedekatan 1km) */}
+          <GeoAuditPanel report={report} />
 
           {/* Reporter Identity */}
           <div className="card-civic p-5">

@@ -79,6 +79,7 @@ export interface Report {
   assigned_to?: string | null;
   assigned_admin_id?: string | null;
   disposition_note?: string | null;
+  ai_analysis?: Record<string, any> | null;
   is_archived: boolean;
   created_at: string;
   updated_at: string;
