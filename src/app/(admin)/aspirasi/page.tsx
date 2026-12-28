@@ -255,7 +255,7 @@ export default function AspirasiAdminPage() {
               <select
                 value={nextStatus}
                 onChange={(e) => setNextStatus(e.target.value as AspirationStatus)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-medium"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-medium focus:bg-white focus:outline-none focus:border-[#0076F8]"
               >
                 <option value="diajukan">Diajukan</option>
                 <option value="ditinjau">Ditinjau DLH</option>

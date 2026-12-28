@@ -315,7 +315,7 @@ export default function DashboardPage() {
             <select
               value={selectedRegion}
               onChange={(e) => setSelectedRegion(e.target.value)}
-              className="h-9 w-full sm:w-auto px-3 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent cursor-pointer"
+              className="h-9 w-full sm:w-auto px-3 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:border-[#0076F8] cursor-pointer"
             >
               <option value="all">Seluruh Bangka Belitung</option>
               {REGIONS.map(reg => (

@@ -158,7 +158,7 @@ export default function LoginPage() {
                 id="dlh-select"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full h-11 pl-10 pr-3 rounded-btn border border-surface-border bg-blue-50/40 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer"
+                className="w-full h-11 pl-10 pr-3 rounded-btn border border-surface-border bg-blue-50/40 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:border-[#0076F8] cursor-pointer"
               >
                 <option value="">-- Pilih Akun Instansi DLH --</option>
                 {OFFICIAL_DLH_ACCOUNTS.map((acc) => (
@@ -184,7 +184,7 @@ export default function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="nama@babelprov.go.id"
-                className="w-full h-11 pl-10 pr-3 rounded-btn border border-surface-border bg-slate-50 text-xs text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                className="w-full h-11 pl-10 pr-3 rounded-btn border border-surface-border bg-slate-50 text-xs text-ink-primary focus:bg-white focus:outline-none focus:border-[#0076F8] transition-all"
               />
             </div>
           </div>
@@ -202,7 +202,7 @@ export default function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••••••"
-                className="w-full h-11 pl-10 pr-3 rounded-btn border border-surface-border bg-slate-50 text-xs text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                className="w-full h-11 pl-10 pr-3 rounded-btn border border-surface-border bg-slate-50 text-xs text-ink-primary focus:bg-white focus:outline-none focus:border-[#0076F8] transition-all"
               />
             </div>
           </div>

@@ -141,7 +141,7 @@ export default function PenggunaPage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Cari nama warga, email, atau kontak..."
-              className="w-full h-9 pl-9 pr-3 rounded-btn border border-surface-border bg-slate-50 text-xs text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+              className="w-full h-9 pl-9 pr-3 rounded-btn border border-surface-border bg-slate-50 text-xs text-ink-primary focus:bg-white focus:outline-none focus:border-[#0076F8]"
             />
           </div>
         </div>
@@ -150,7 +150,7 @@ export default function PenggunaPage() {
           <select
             value={selectedRole}
             onChange={(e) => setSelectedRole(e.target.value)}
-            className="h-9 w-full sm:w-auto px-3 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent cursor-pointer"
+            className="h-9 w-full sm:w-auto px-3 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:border-[#0076F8] cursor-pointer"
           >
             <option value="all">Semua Peran ({profiles.length})</option>
             <option value="admin">Administrator DLH</option>
@@ -205,7 +205,7 @@ export default function PenggunaPage() {
                       <select
                         value={p.role}
                         onChange={(e) => handleRoleChange(p.id, e.target.value as any)}
-                        className={`px-2.5 py-1 rounded text-xs font-bold border cursor-pointer ${
+                        className={`px-2.5 py-1 rounded text-xs font-bold border cursor-pointer focus:outline-none focus:border-[#0076F8] ${
                           p.role === 'admin' 
                             ? 'bg-blue-50 text-primary border-blue-200' 
                             : 'bg-slate-100 text-ink-secondary border-surface-border'

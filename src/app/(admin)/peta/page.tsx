@@ -274,7 +274,7 @@ export default function PetaPage() {
               if (!e.target.value.trim()) setActiveSearchPlace(null);
             }}
             placeholder="Cari wilayah, jalan, atau kode JGB-..."
-            className="w-full h-9 pl-9 pr-8 rounded-btn border border-surface-border bg-slate-50 text-xs text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+            className="w-full h-9 pl-9 pr-8 rounded-btn border border-surface-border bg-slate-50 text-xs text-ink-primary focus:bg-white focus:outline-none focus:border-[#0076F8]"
           />
           {(searchQuery || activeSearchPlace) && (
             <button
@@ -320,12 +320,12 @@ export default function PetaPage() {
         </div>
 
         {/* Filters (Kategori disembunyikan saat mode Rute aktif agar fokus ke rute) */}
-        <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto max-w-full pb-0.5 sm:pb-0 sm:flex-wrap">
+        <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto max-w-full py-0.5 sm:py-0 sm:flex-wrap">
           {!isRouteMode && (
             <select
               value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value)}
-              className="h-9 px-2.5 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent cursor-pointer shrink-0"
+              className="h-9 px-2.5 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:border-[#0076F8] cursor-pointer shrink-0"
             >
               <option value="all">Semua Kategori</option>
               {Object.entries(CATEGORY_CONFIG)
@@ -339,7 +339,7 @@ export default function PetaPage() {
           <select
             value={selectedStatus}
             onChange={(e) => setSelectedStatus(e.target.value)}
-            className="h-9 px-2.5 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent cursor-pointer shrink-0"
+            className="h-9 px-2.5 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:border-[#0076F8] cursor-pointer shrink-0"
           >
             <option value="all">Semua Status</option>
             <option value="belum_ditangani">Menunggu</option>
@@ -350,7 +350,7 @@ export default function PetaPage() {
           <select
             value={selectedRegion}
             onChange={(e) => setSelectedRegion(e.target.value)}
-            className="h-9 px-2.5 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent cursor-pointer shrink-0"
+            className="h-9 px-2.5 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:border-[#0076F8] cursor-pointer shrink-0"
           >
             <option value="all">7 Wilayah Babel</option>
             {REGIONS.map(r => (
@@ -362,7 +362,7 @@ export default function PetaPage() {
             <button
               type="button"
               onClick={resetFilters}
-              className="p-2 rounded-btn bg-slate-100 hover:bg-slate-200 text-ink-secondary shrink-0"
+              className="p-2 rounded-btn bg-[#EAF4FF] hover:bg-blue-100 text-[#0076F8] shrink-0 transition-colors"
               title="Reset Filter"
             >
               <RotateCcw size={14} />

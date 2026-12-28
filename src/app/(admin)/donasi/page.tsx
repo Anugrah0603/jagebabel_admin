@@ -319,7 +319,7 @@ export default function DonasiPage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Cari program donasi, lokasi, atau restorasi..."
-              className="w-full h-9 pl-9 pr-3 rounded-btn border border-surface-border bg-slate-50 text-xs text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+              className="w-full h-9 pl-9 pr-3 rounded-btn border border-surface-border bg-slate-50 text-xs text-ink-primary focus:bg-white focus:outline-none focus:border-[#0076F8]"
             />
           </div>
         </div>
@@ -328,7 +328,7 @@ export default function DonasiPage() {
           <select
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
-            className="h-9 flex-1 sm:flex-none px-3 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent cursor-pointer"
+            className="h-9 flex-1 sm:flex-none px-3 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:border-[#0076F8] cursor-pointer"
           >
             <option value="all">Semua Kategori</option>
             <option value="Mangrove">Mangrove</option>
@@ -341,7 +341,7 @@ export default function DonasiPage() {
           <select
             value={selectedRegion}
             onChange={(e) => setSelectedRegion(e.target.value)}
-            className="h-9 flex-1 sm:flex-none px-3 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent cursor-pointer"
+            className="h-9 flex-1 sm:flex-none px-3 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:border-[#0076F8] cursor-pointer"
           >
             <option value="all">Semua Wilayah ({campaigns.length})</option>
             {REGIONS.map(r => (
@@ -558,7 +558,7 @@ export default function DonasiPage() {
                   required
                   value={campReportId}
                   onChange={(e) => handleSelectTargetReport(e.target.value)}
-                  className="w-full h-9 px-3 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent cursor-pointer"
+                  className="w-full h-9 px-3 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:border-[#0076F8] cursor-pointer"
                 >
                   <option value="">-- Pilih kejadian laporan warga yang menjadi sasaran --</option>
                   {allReports.map(rep => (
@@ -606,7 +606,7 @@ export default function DonasiPage() {
                   value={campTitle}
                   onChange={(e) => setCampTitle(e.target.value)}
                   placeholder="Contoh: Rehabilitasi 5.000 Bibit Mangrove Pasir Padi"
-                  className="w-full h-9 px-3 rounded-btn border border-surface-border bg-slate-50 text-xs text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                  className="w-full h-9 px-3 rounded-btn border border-surface-border bg-slate-50 text-xs text-ink-primary focus:bg-white focus:outline-none focus:border-[#0076F8]"
                 />
               </div>
 
@@ -618,7 +618,7 @@ export default function DonasiPage() {
                   <select
                     value={campCategory}
                     onChange={(e) => setCampCategory(e.target.value)}
-                    className="w-full h-9 px-2.5 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer"
+                    className="w-full h-9 px-2.5 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:border-[#0076F8] cursor-pointer"
                   >
                     <option value="Mangrove">Mangrove</option>
                     <option value="Pesisir">Pesisir</option>
@@ -639,7 +639,7 @@ export default function DonasiPage() {
                     min="500000"
                     value={campTarget}
                     onChange={(e) => setCampTarget(Number(e.target.value))}
-                    className="w-full h-9 px-3 rounded-btn border border-surface-border bg-slate-50 text-xs text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary"
+                    className="w-full h-9 px-3 rounded-btn border border-surface-border bg-slate-50 text-xs text-ink-primary focus:bg-white focus:outline-none focus:border-[#0076F8]"
                   />
                 </div>
 
@@ -654,7 +654,7 @@ export default function DonasiPage() {
                     max="365"
                     value={campDays}
                     onChange={(e) => setCampDays(Number(e.target.value))}
-                    className="w-full h-9 px-3 rounded-btn border border-surface-border bg-slate-50 text-xs text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary"
+                    className="w-full h-9 px-3 rounded-btn border border-surface-border bg-slate-50 text-xs text-ink-primary focus:bg-white focus:outline-none focus:border-[#0076F8]"
                   />
                 </div>
               </div>
@@ -667,7 +667,7 @@ export default function DonasiPage() {
                   <select
                     value={campRegion}
                     onChange={(e) => setCampRegion(e.target.value as RegionKey)}
-                    className="w-full h-9 px-3 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer"
+                    className="w-full h-9 px-3 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:border-[#0076F8] cursor-pointer"
                   >
                     {REGIONS.map(r => (
                       <option key={r} value={r}>{r}</option>
@@ -685,7 +685,7 @@ export default function DonasiPage() {
                     value={campLocation}
                     onChange={(e) => setCampLocation(e.target.value)}
                     placeholder="Otomatis dari laporan sasaran"
-                    className="w-full h-9 px-3 rounded-btn border border-surface-border bg-slate-50 text-xs text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary"
+                    className="w-full h-9 px-3 rounded-btn border border-surface-border bg-slate-50 text-xs text-ink-primary focus:bg-white focus:outline-none focus:border-[#0076F8]"
                   />
                 </div>
               </div>
@@ -712,7 +712,7 @@ export default function DonasiPage() {
                   value={campDesc}
                   onChange={(e) => setCampDesc(e.target.value)}
                   placeholder="Jelaskan kebutuhan penggalangan dana, pembelian bibit, logistik satgas relawan..."
-                  className="w-full p-3 rounded-btn border border-surface-border bg-slate-50 text-xs text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                  className="w-full p-3 rounded-btn border border-surface-border bg-slate-50 text-xs text-ink-primary focus:bg-white focus:outline-none focus:border-[#0076F8]"
                 />
               </div>
 
@@ -772,7 +772,7 @@ export default function DonasiPage() {
                       required
                       value={logDate}
                       onChange={(e) => setLogDate(e.target.value)}
-                      className="w-full h-8 px-2.5 rounded-btn border border-surface-border bg-white text-xs text-ink-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                      className="w-full h-8 px-2.5 rounded-btn border border-surface-border bg-white text-xs text-ink-primary focus:outline-none focus:border-[#0076F8]"
                     />
                   </div>
                   <div>
@@ -783,7 +783,7 @@ export default function DonasiPage() {
                       step="500000"
                       value={logAmount}
                       onChange={(e) => setLogAmount(Number(e.target.value))}
-                      className="w-full h-8 px-2.5 rounded-btn border border-surface-border bg-white text-xs text-ink-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                      className="w-full h-8 px-2.5 rounded-btn border border-surface-border bg-white text-xs text-ink-primary focus:outline-none focus:border-[#0076F8]"
                     />
                   </div>
                 </div>
@@ -796,7 +796,7 @@ export default function DonasiPage() {
                     value={logDesc}
                     onChange={(e) => setLogDesc(e.target.value)}
                     placeholder="Contoh: Pembelian 1.500 bibit mangrove dan ajir bambu penopang"
-                    className="w-full h-8 px-2.5 rounded-btn border border-surface-border bg-white text-xs text-ink-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                    className="w-full h-8 px-2.5 rounded-btn border border-surface-border bg-white text-xs text-ink-primary focus:outline-none focus:border-[#0076F8]"
                   />
                 </div>
 

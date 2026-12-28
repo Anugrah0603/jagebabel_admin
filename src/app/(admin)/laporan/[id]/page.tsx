@@ -572,7 +572,7 @@ export default function LaporanDetailPage() {
               ) : (
                 afterPhotoUrl2 ? (
                   <img 
-                    src={getSafeImageUrl(afterPhotoUrl2, '/assets/donasi_foto_2.png')} 
+                    src={getSafeImageUrl(afterPhotoUrl2, '/assets/placeholder.svg')} 
                     alt="Foto Hasil Penanganan 2" 
                     className="w-full h-full object-contain"
                     onError={(e) => { (e.target as HTMLImageElement).src = '/assets/donasi_foto_2.png'; }}
@@ -635,7 +635,7 @@ export default function LaporanDetailPage() {
               >
                 {afterPhotoUrl2 ? (
                   <img 
-                    src={getSafeImageUrl(afterPhotoUrl2, '/assets/donasi_foto_2.png')} 
+                    src={getSafeImageUrl(afterPhotoUrl2, '/assets/placeholder.svg')} 
                     alt="After 2" 
                     className="w-full h-full object-cover" 
                   />
@@ -764,7 +764,7 @@ export default function LaporanDetailPage() {
                 <select
                   value={currentStatus}
                   onChange={(e) => handleSelectStatus(e.target.value as StatusKey)}
-                  className="w-full h-10 px-3 rounded-btn border border-surface-border bg-slate-50 text-xs font-bold text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent cursor-pointer"
+                  className="w-full h-10 px-3 rounded-btn border border-surface-border bg-slate-50 text-xs font-bold text-ink-primary focus:bg-white focus:outline-none focus:border-[#0076F8] cursor-pointer"
                 >
                   <option value="belum_ditangani">Menunggu (Belum Ditangani)</option>
                   <option value="sedang_ditangani">Diproses / Berlangsung (Sedang Ditangani)</option>
@@ -780,7 +780,7 @@ export default function LaporanDetailPage() {
                 <select
                   value={currentStage}
                   onChange={(e) => handleSelectStage(Number(e.target.value))}
-                  className="w-full h-10 px-3 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent cursor-pointer"
+                  className="w-full h-10 px-3 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:border-[#0076F8] cursor-pointer"
                 >
                   {REPORT_STAGES.map(s => (
                     <option key={s.number} value={s.number}>
@@ -814,7 +814,7 @@ export default function LaporanDetailPage() {
                     const unit = adminUnitOptions.find((u) => u.id === selectedId);
                     setAssignedTo(unit ? unit.name : '');
                   }}
-                  className="w-full h-10 px-3 rounded-btn border border-surface-border bg-white text-xs font-semibold text-ink-primary focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer"
+                  className="w-full h-10 px-3 rounded-btn border border-surface-border bg-white text-xs font-semibold text-ink-primary focus:outline-none focus:border-[#0076F8] cursor-pointer"
                 >
                   <option value="">-- Pilih Instansi / Admin DLH Pelaksana --</option>
                   {adminUnitOptions.map((unit) => (
@@ -834,7 +834,7 @@ export default function LaporanDetailPage() {
                       value={dispositionNote}
                       onChange={(e) => setDispositionNote(e.target.value)}
                       placeholder={`Contoh: Mohon ${assignedTo} segera lakukan verifikasi lapangan dan penanganan di ${report.location}.`}
-                      className="w-full p-2.5 rounded-btn border border-indigo-200 bg-white text-xs text-ink-primary focus:outline-none focus:ring-2 focus:ring-primary"
+                      className="w-full p-2.5 rounded-btn border border-indigo-200 bg-white text-xs text-ink-primary focus:outline-none focus:border-[#0076F8]"
                     />
                     <span className="text-[10.5px] text-indigo-700 mt-1 flex items-center gap-1">
                       <Send size={11} />
@@ -969,7 +969,7 @@ export default function LaporanDetailPage() {
                     ) : afterPhotoUrl2 ? (
                       <div className="flex items-center gap-3 text-left">
                         <img
-                          src={getSafeImageUrl(afterPhotoUrl2, '/assets/donasi_foto_2.png')}
+                          src={getSafeImageUrl(afterPhotoUrl2, '/assets/placeholder.svg')}
                           alt="Preview After 2"
                           className="w-16 h-12 rounded-lg object-cover border border-slate-200 shrink-0"
                         />

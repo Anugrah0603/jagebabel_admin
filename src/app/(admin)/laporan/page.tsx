@@ -259,7 +259,7 @@ export default function LaporanPage() {
               value={searchQuery}
               onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
               placeholder="Cari kode JGB, judul, atau lokasi..."
-              className="w-full h-9 pl-9 pr-3 rounded-btn border border-surface-border bg-slate-50 text-xs text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+              className="w-full h-9 pl-9 pr-3 rounded-btn border border-surface-border bg-slate-50 text-xs text-ink-primary focus:bg-white focus:outline-none focus:border-[#0076F8] transition-all"
             />
           </div>
 
@@ -268,7 +268,7 @@ export default function LaporanPage() {
             <select
               value={selectedCategory}
               onChange={(e) => { setSelectedCategory(e.target.value); setCurrentPage(1); }}
-              className="w-full h-9 px-3 rounded-btn border border-surface-border bg-slate-50 text-xs font-medium text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent cursor-pointer"
+              className="w-full h-9 px-3 rounded-btn border border-surface-border bg-slate-50 text-xs font-medium text-ink-primary focus:bg-white focus:outline-none focus:border-[#0076F8] cursor-pointer"
             >
               <option value="all">Semua Kategori (9)</option>
               {Object.entries(CATEGORY_CONFIG)
@@ -284,7 +284,7 @@ export default function LaporanPage() {
             <select
               value={selectedStatus}
               onChange={(e) => { setSelectedStatus(e.target.value); setCurrentPage(1); }}
-              className="w-full h-9 px-3 rounded-btn border border-surface-border bg-slate-50 text-xs font-medium text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent cursor-pointer"
+              className="w-full h-9 px-3 rounded-btn border border-surface-border bg-slate-50 text-xs font-medium text-ink-primary focus:bg-white focus:outline-none focus:border-[#0076F8] cursor-pointer"
             >
               <option value="all">Semua Status</option>
               <option value="belum_ditangani">Menunggu</option>
@@ -298,7 +298,7 @@ export default function LaporanPage() {
             <select
               value={selectedRegion}
               onChange={(e) => { setSelectedRegion(e.target.value); setCurrentPage(1); }}
-              className="w-full h-9 px-3 rounded-btn border border-surface-border bg-slate-50 text-xs font-medium text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent cursor-pointer"
+              className="w-full h-9 px-3 rounded-btn border border-surface-border bg-slate-50 text-xs font-medium text-ink-primary focus:bg-white focus:outline-none focus:border-[#0076F8] cursor-pointer"
             >
               <option value="all">Semua Wilayah</option>
               {REGIONS.map(reg => (
@@ -311,7 +311,7 @@ export default function LaporanPage() {
 
         {/* Status Count Chips */}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-surface-border/60">
-          <div className="flex items-center gap-1.5 overflow-x-auto max-w-full pb-0.5 text-xs">
+          <div className="flex items-center gap-1.5 overflow-x-auto max-w-full py-0.5 text-xs">
             <span className="text-ink-secondary text-[11px] font-semibold mr-1 whitespace-nowrap shrink-0">Status Cepat:</span>
             <button
               type="button"

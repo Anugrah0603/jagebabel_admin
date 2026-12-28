@@ -249,7 +249,7 @@ export const PhotoDropzone: React.FC<PhotoDropzoneProps> = ({
             onChange(e.target.value);
           }}
           placeholder="https://... atau /assets/placeholder.svg"
-          className="w-full h-8 px-2.5 rounded-btn border border-surface-border bg-white text-xs text-ink-primary focus:outline-none focus:ring-1 focus:ring-primary"
+          className="w-full h-8 px-2.5 rounded-btn border border-surface-border bg-white text-xs text-ink-primary focus:outline-none focus:border-[#0076F8]"
         />
       )}
 

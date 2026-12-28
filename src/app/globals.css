@@ -26,10 +26,26 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* Focus ring konsisten & terlihat (aksesibilitas) */
-  :focus-visible {
-    outline: 2px solid #0076F8;
-    outline-offset: 2px;
+  /* Focus ring bersih di dalam batas elemen — tidak pernah bocor/terpotong container overflow */
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :focus {
+    outline: none;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  [role="button"]:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 2px #0076F8;
+  }
+
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: none;
   }
 
   /* Hormati preferensi reduced-motion */

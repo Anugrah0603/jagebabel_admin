@@ -135,7 +135,7 @@ export default function BeritaPage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Cari judul atau isi artikel..."
-              className="w-full h-9 pl-9 pr-3 rounded-btn border border-surface-border bg-slate-50 text-xs text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+              className="w-full h-9 pl-9 pr-3 rounded-btn border border-surface-border bg-slate-50 text-xs text-ink-primary focus:bg-white focus:outline-none focus:border-[#0076F8]"
             />
           </div>
         </div>
@@ -144,7 +144,7 @@ export default function BeritaPage() {
           <select
             value={selectedCat}
             onChange={(e) => setSelectedCat(e.target.value)}
-            className="h-9 flex-1 sm:flex-none px-3 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent cursor-pointer"
+            className="h-9 flex-1 sm:flex-none px-3 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:border-[#0076F8] cursor-pointer"
           >
             <option value="all">Semua Kategori</option>
             <option value="Berita">Berita</option>
@@ -156,7 +156,7 @@ export default function BeritaPage() {
           <select
             value={selectedStatus}
             onChange={(e) => setSelectedStatus(e.target.value)}
-            className="h-9 flex-1 sm:flex-none px-3 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent cursor-pointer"
+            className="h-9 flex-1 sm:flex-none px-3 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:border-[#0076F8] cursor-pointer"
           >
             <option value="all">Semua Status</option>
             <option value="published">Terbit (Published)</option>
@@ -317,7 +317,7 @@ export default function BeritaPage() {
                   value={editingArticle.title || ''}
                   onChange={(e) => setEditingArticle({ ...editingArticle, title: e.target.value })}
                   placeholder="Contoh: Aksi Bersih Pantai Pasir Padi Kumpulkan Sampah..."
-                  className="w-full h-9 px-3 rounded-btn border border-surface-border bg-slate-50 text-xs text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                  className="w-full h-9 px-3 rounded-btn border border-surface-border bg-slate-50 text-xs text-ink-primary focus:bg-white focus:outline-none focus:border-[#0076F8]"
                 />
               </div>
 
@@ -329,7 +329,7 @@ export default function BeritaPage() {
                   <select
                     value={editingArticle.category || 'Berita'}
                     onChange={(e) => setEditingArticle({ ...editingArticle, category: e.target.value as any })}
-                    className="w-full h-9 px-3 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent cursor-pointer"
+                    className="w-full h-9 px-3 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:border-[#0076F8] cursor-pointer"
                   >
                     <option value="Berita">Berita</option>
                     <option value="Edukasi">Edukasi</option>
@@ -345,7 +345,7 @@ export default function BeritaPage() {
                   <select
                     value={editingArticle.status || 'published'}
                     onChange={(e) => setEditingArticle({ ...editingArticle, status: e.target.value as any })}
-                    className="w-full h-9 px-3 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent cursor-pointer"
+                    className="w-full h-9 px-3 rounded-btn border border-surface-border bg-slate-50 text-xs font-semibold text-ink-primary focus:bg-white focus:outline-none focus:border-[#0076F8] cursor-pointer"
                   >
                     <option value="published">Terbitkan Langsung (Published)</option>
                     <option value="draft">Simpan Sebagai Draf</option>
@@ -368,7 +368,7 @@ export default function BeritaPage() {
                     required
                     value={editingArticle.cover_url || ''}
                     onChange={(e) => setEditingArticle({ ...editingArticle, cover_url: e.target.value })}
-                    className="flex-1 h-9 px-3 rounded-btn border border-surface-border bg-slate-50 text-xs text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                    className="flex-1 h-9 px-3 rounded-btn border border-surface-border bg-slate-50 text-xs text-ink-primary focus:bg-white focus:outline-none focus:border-[#0076F8]"
                   />
                 </div>
               </div>
@@ -383,7 +383,7 @@ export default function BeritaPage() {
                   value={editingArticle.content || ''}
                   onChange={(e) => setEditingArticle({ ...editingArticle, content: e.target.value })}
                   placeholder="Tuliskan berita lengkap, kutipan pejabat DLH, atau panduan edukasi kelestarian lingkungan..."
-                  className="w-full p-3 rounded-btn border border-surface-border bg-slate-50 text-xs text-ink-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                  className="w-full p-3 rounded-btn border border-surface-border bg-slate-50 text-xs text-ink-primary focus:bg-white focus:outline-none focus:border-[#0076F8]"
                 />
               </div>
 
