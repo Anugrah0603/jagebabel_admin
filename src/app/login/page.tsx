@@ -68,6 +68,20 @@ export default function LoginPage() {
         (email.toLowerCase().includes('provinsi') ? 'provinsi' : 'kota');
 
       const now = Date.now();
+      // Pasang HttpOnly + Secure Cookie sesi admin di server (anti-XSS)
+      if (data.session?.access_token) {
+        try {
+          await fetch('/api/auth/session', {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${data.session.access_token}`,
+            },
+          });
+        } catch {
+          // Lanjut dengan guard sesi lokal bila jaringan melambat
+        }
+      }
+
       localStorage.setItem('jgb_admin_session', JSON.stringify({
         id: data.user.id,
         role: 'admin',

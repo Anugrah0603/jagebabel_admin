@@ -44,11 +44,31 @@ export default function AdminLayout({
       if (typeof parsed.expiresAt === 'number' && now > parsed.expiresAt) {
         localStorage.removeItem('jgb_admin_session');
         try {
+          await fetch('/api/auth/session', { method: 'DELETE' });
           const supabase = createClient();
           await supabase.auth.signOut();
         } catch {}
         router.replace('/login?expired=1');
         return;
+      }
+
+      // Sinkronkan HttpOnly cookie jika belum terbentuk (untuk sesi lama yg masih aktif di Supabase)
+      if (isInitial) {
+        try {
+          const cookieRes = await fetch('/api/auth/session', { method: 'GET' });
+          if (cookieRes.status === 401) {
+            const supabase = createClient();
+            const { data: sessData } = await supabase.auth.getSession();
+            if (sessData.session?.access_token) {
+              await fetch('/api/auth/session', {
+                method: 'POST',
+                headers: {
+                  Authorization: `Bearer ${sessData.session.access_token}`,
+                },
+              });
+            }
+          }
+        } catch {}
       }
 
       // Migrasi sesi lama yang belum memiliki expiresAt -> beri batas 12 jam
@@ -66,6 +86,9 @@ export default function AdminLayout({
     if (isInitial) {
       setIsAuthChecking(false);
       void syncAdminWebPush(false);
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/jgb-cache-sw.js').catch(() => undefined);
+      }
     }
   }, [router]);
 

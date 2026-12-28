@@ -22,6 +22,7 @@ import { REGIONS, CATEGORY_CONFIG, matchRegion, getSafeImageUrl } from '@/lib/co
 import { CategoryKey, RegionKey } from '@/types';
 import { CategoryBadge } from '@/components/CategoryBadge';
 import { StatusBadge } from '@/components/StatusBadge';
+import { PredictiveHotspotCard } from '@/components/PredictiveHotspotCard';
 import { 
   AreaChart, 
   Area, 
@@ -630,6 +631,8 @@ export default function DashboardPage() {
                         <img 
                           src={getSafeImageUrl(rep.photo_url, '/assets/laporan_foto_1.png')} 
                           alt="" 
+                          loading="lazy"
+                          decoding="async"
                           className="w-10 h-10 rounded-lg object-cover border border-surface-border shrink-0"
                           onError={(e) => { (e.target as HTMLImageElement).src = '/assets/laporan_foto_1.png'; }}
                         />
@@ -668,6 +671,9 @@ export default function DashboardPage() {
           )}
         </div>
       </div>
+
+      {/* Analitik Prediktif Titik Rawan (AI Spasial) */}
+      <PredictiveHotspotCard reports={allReports} />
 
     </div>
   );

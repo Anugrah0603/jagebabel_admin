@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { createClient } from '@supabase/supabase-js';
+import { verifySupabaseBearerToken } from '@/lib/apiAuth';
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -33,7 +34,8 @@ export async function POST(req: NextRequest) {
     const campaignId = String(body?.campaignId ?? '').trim();
     const campaignTitle = String(body?.campaignTitle ?? 'Donasi JageBabel').trim();
     const amount = Math.round(Number(body?.amount ?? 0));
-    const userId = String(body?.userId ?? '').trim() || null;
+    const verifiedUser = await verifySupabaseBearerToken(req);
+    const userId = verifiedUser?.id || String(body?.userId ?? '').trim() || null;
     const isAnonymous = Boolean(body?.isAnonymous);
     const donorName = isAnonymous
       ? 'Warga Babel (Anonim)'

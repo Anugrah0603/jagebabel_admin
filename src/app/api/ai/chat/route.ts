@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { verifySupabaseBearerToken } from '@/lib/apiAuth';
 
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX_REQ = 20;
@@ -30,7 +31,8 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const prompt = String(body?.prompt ?? '').trim();
-    const userId = String(body?.userId ?? '').trim();
+    const verifiedUser = await verifySupabaseBearerToken(req);
+    const userId = verifiedUser?.id || String(body?.userId ?? '').trim();
     const systemContext = String(body?.systemContext ?? '').trim();
 
     if (!prompt) {
