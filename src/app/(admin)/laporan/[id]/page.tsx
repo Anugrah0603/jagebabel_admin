@@ -332,27 +332,28 @@ export default function LaporanDetailPage() {
       
       {/* Navigation Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
+        <div className="flex items-start gap-2.5 min-w-0">
           <Link
             href="/laporan"
             prefetch={true}
-            className="p-2 rounded-btn bg-white border border-surface-border text-ink-secondary hover:text-primary transition-colors shadow-subtle"
+            className="w-9 h-9 mt-0.5 rounded-xl inline-flex items-center justify-center text-[#0076F8] hover:bg-[#EAF4FF] transition-colors shrink-0"
             title="Kembali ke Daftar Laporan"
+            aria-label="Kembali ke Daftar Laporan"
           >
-            <ArrowLeft size={16} />
+            <ArrowLeft size={18} />
           </Link>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-xs font-bold text-primary bg-primary-soft px-2 py-0.5 rounded border border-blue-200 tabular-nums">
+              <span className="font-mono text-xs font-bold text-[#0076F8] bg-[#EAF4FF] px-2.5 py-0.5 rounded-lg tabular-nums">
                 {report.report_code}
               </span>
               <StatusBadge status={report.status} />
               <CategoryBadge category={report.category} size="sm" />
-              <span className="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+              <span className="px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-slate-100 text-slate-700">
                 Tahap {currentStage}/4
               </span>
             </div>
-            <h2 className="text-base font-bold text-ink-primary mt-1">{report.title}</h2>
+            <h2 className="text-base font-bold text-ink-primary mt-1.5 leading-snug">{report.title}</h2>
           </div>
         </div>
 
@@ -499,8 +500,8 @@ export default function LaporanDetailPage() {
         </div>
       </div>
 
-      {/* Main Grid: 2 Columns */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      {/* Main Grid: 2 Balanced Columns */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         
         {/* Left Column (7 cols): Photos, Details, Location */}
         <div className="lg:col-span-7 space-y-6">
@@ -687,9 +688,6 @@ export default function LaporanDetailPage() {
               </div>
             </div>
           </div>
-
-          {/* Audit Konsistensi Spasial & AI (Anti-Hoaks: Lahan OSM, Patokan Jalan, Kedekatan 1km) */}
-          <GeoAuditPanel report={report} />
 
           {/* Reporter Identity */}
           <div className="card-civic p-5">
@@ -1010,6 +1008,9 @@ export default function LaporanDetailPage() {
 
             </form>
           </div>
+
+          {/* Audit Konsistensi Spasial & AI (sejajar rapi di kolom kanan) */}
+          <GeoAuditPanel report={report} />
 
           {/* Quick Info Box */}
           <div className="card-civic p-4 bg-slate-50 border border-surface-border">

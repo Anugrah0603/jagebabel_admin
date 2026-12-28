@@ -82,10 +82,10 @@ export default function BeritaDetailPage() {
         <div className="flex items-center gap-3 min-w-0 flex-1">
           <Link
             href="/berita"
-            className="w-9 h-9 rounded-xl bg-white border border-surface-border flex items-center justify-center text-ink-secondary hover:text-primary hover:border-blue-200 transition-colors shrink-0"
+            className="w-9 h-9 rounded-xl inline-flex items-center justify-center text-[#0076F8] hover:bg-[#EAF4FF] transition-colors shrink-0"
             title="Kembali ke Daftar Berita"
           >
-            <ArrowLeft size={16} />
+            <ArrowLeft size={18} />
           </Link>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">

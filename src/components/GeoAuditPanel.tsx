@@ -163,17 +163,17 @@ export const GeoAuditPanel: React.FC<{ report: Report }> = ({ report }) => {
 
   return (
     <div className="card-civic p-5 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="w-8 h-8 rounded-xl bg-[#EAF4FF] text-[#0076F8] flex items-center justify-center shrink-0">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-start gap-2.5 min-w-0">
+          <span className="w-8 h-8 rounded-xl bg-[#EAF4FF] text-[#0076F8] flex items-center justify-center shrink-0 mt-0.5">
             <Sparkles size={16} />
           </span>
-          <div>
-            <h3 className="text-xs font-bold text-ink-primary uppercase tracking-wider">
-              Audit Konsistensi Spasial &amp; AI (Khusus Admin)
+          <div className="min-w-0">
+            <h3 className="text-xs font-bold text-ink-primary uppercase tracking-wider leading-snug">
+              Audit Konsistensi Spasial &amp; AI
             </h3>
-            <p className="text-[11px] text-ink-secondary">
-              Cocokkan foto, tipe lahan OSM koordinat GPS, patokan jalan, dan laporan berdekatan
+            <p className="text-[11px] text-ink-secondary leading-snug mt-0.5">
+              Cek foto, lahan OSM, patokan jalan &amp; radius 1 km
             </p>
           </div>
         </div>
@@ -182,17 +182,17 @@ export const GeoAuditPanel: React.FC<{ report: Report }> = ({ report }) => {
           type="button"
           onClick={runGeoAudit}
           disabled={isAuditing}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0076F8] hover:bg-[#005EC4] disabled:opacity-60 text-white text-[11px] font-bold transition-colors shrink-0"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0076F8] hover:bg-[#005EC4] disabled:opacity-60 text-white text-[11px] font-bold transition-colors shrink-0 whitespace-nowrap"
         >
           {isAuditing ? (
             <>
               <Loader2 size={13} className="animate-spin" />
-              <span>Menganalisis...</span>
+              <span>Audit...</span>
             </>
           ) : (
             <>
               <RefreshCw size={13} />
-              <span>{audit ? 'Audit Ulang AI' : 'Jalankan Audit AI'}</span>
+              <span>{audit ? 'Audit Ulang' : 'Jalankan Audit'}</span>
             </>
           )}
         </button>
