@@ -18,10 +18,22 @@ import {
   Bike,
   ArrowLeft,
   Map as MapIcon,
-  MaterialIcon
+  MaterialIcon,
+  Clock,
+  Sparkles,
+  FileText
 } from '@/components/icons';
 import { useAppStore } from '@/lib/store';
 import { REGIONS, CATEGORY_CONFIG, matchRegion, getSafeImageUrl } from '@/lib/constants';
+import {
+  fuzzyMatchFields,
+  getDidYouMean,
+  splitHighlightSegments,
+  getRecentSearches,
+  addRecentSearch,
+  removeRecentSearch,
+  POPULAR_SEARCHES_BY_SCOPE,
+} from '@/lib/smartSearch';
 import { CategoryKey, Report } from '@/types';
 import { CategoryBadge } from '@/components/CategoryBadge';
 import { StatusBadge } from '@/components/StatusBadge';
@@ -150,15 +162,18 @@ export default function PetaPage() {
   // Modal Legenda Peta state
   const [showLegendModal, setShowLegendModal] = useState(false);
 
-  // Filter logic
+  // Filter logic (toleran typo + multi-kata)
   const filteredReports = useMemo(() => {
     return allReports.filter(rep => {
       if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        const matchCode = rep.report_code.toLowerCase().includes(q);
-        const matchTitle = rep.title.toLowerCase().includes(q);
-        const matchLoc = rep.location.toLowerCase().includes(q);
-        if (!matchCode && !matchTitle && !matchLoc) return false;
+        const res = fuzzyMatchFields(searchQuery, [
+          rep.report_code,
+          rep.title,
+          rep.location,
+          rep.region,
+          rep.category,
+        ]);
+        if (!res.matched) return false;
       }
       if (selectedCategory !== 'all') {
         const catA = (rep.category === 'lahan' ? 'hutan' : rep.category);
@@ -174,6 +189,17 @@ export default function PetaPage() {
   const [placeSuggestions, setPlaceSuggestions] = useState<MapSearchPlace[]>([]);
   const [activeSearchPlace, setActiveSearchPlace] = useState<MapSearchPlace | null>(null);
   const [showPlaceDropdown, setShowPlaceDropdown] = useState(false);
+  const [recentMapSearches, setRecentMapSearches] = useState<string[]>([]);
+
+  useEffect(() => {
+    setRecentMapSearches(getRecentSearches('peta'));
+  }, []);
+
+  const mapDidYouMean = useMemo(() => {
+    const q = searchQuery.trim();
+    if (q.length < 4) return null;
+    return getDidYouMean(q, allReports.map((r) => r.region));
+  }, [searchQuery, allReports]);
 
   useEffect(() => {
     const q = searchQuery.trim();
@@ -247,6 +273,13 @@ export default function PetaPage() {
             type="text"
             value={searchQuery}
             onFocus={() => setShowPlaceDropdown(true)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') setShowPlaceDropdown(false);
+              if (e.key === 'Enter' && searchQuery.trim().length >= 2) {
+                setRecentMapSearches(addRecentSearch('peta', searchQuery.trim()));
+                setShowPlaceDropdown(false);
+              }
+            }}
             onChange={(e) => {
               setSearchQuery(e.target.value);
               setShowPlaceDropdown(true);
@@ -264,36 +297,200 @@ export default function PetaPage() {
                 setPlaceSuggestions([]);
                 setShowPlaceDropdown(false);
               }}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#0076F8] hover:opacity-75 cursor-pointer"
             >
               <X size={14} />
             </button>
           )}
-          {showPlaceDropdown && placeSuggestions.length > 0 && (
-            <div className="absolute left-0 right-0 top-11 z-40 bg-white rounded-xl shadow-dropdown border border-surface-border overflow-hidden max-h-64 overflow-y-auto">
-              {placeSuggestions.map((p, idx) => (
-                <button
-                  key={`${p.name}-${idx}`}
-                  type="button"
-                  onClick={() => {
-                    setActiveSearchPlace(p);
-                    setSearchQuery(p.name);
-                    setShowPlaceDropdown(false);
-                    setSelectedReport(null);
-                  }}
-                  className="w-full text-left px-3 py-2.5 hover:bg-blue-50/70 flex items-center gap-2.5 border-b border-slate-100 last:border-b-0 cursor-pointer"
-                >
-                  <span className="w-7 h-7 rounded-lg bg-[#EAF4FF] text-[#0076F8] flex items-center justify-center shrink-0">
-                    {p.isArea ? <MapIcon size={14} /> : <MapPin size={14} />}
-                  </span>
-                  <div className="min-w-0">
-                    <div className="text-xs font-bold text-ink-primary truncate">{p.name}</div>
-                    <div className="text-[10.5px] text-ink-secondary truncate">
-                      {p.isArea ? 'Batas Wilayah' : 'Titik Lokasi'} • {p.displayName}
+          {showPlaceDropdown && (
+            <div className="absolute left-0 right-0 top-11 z-40 bg-white rounded-2xl shadow-dropdown border border-surface-border overflow-hidden max-h-80 overflow-y-auto">
+              {/* Kosong tetap berguna: Terakhir Dicari + Wilayah Populer */}
+              {searchQuery.trim().length < 2 ? (
+                <div className="p-2.5 space-y-2.5">
+                  {recentMapSearches.length > 0 && (
+                    <div>
+                      <div className="px-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-ink-muted">
+                        Terakhir Dicari
+                      </div>
+                      {recentMapSearches.map((term) => (
+                        <div
+                          key={term}
+                          onClick={() => {
+                            setSearchQuery(term);
+                            setShowPlaceDropdown(true);
+                          }}
+                          className="flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-slate-50 cursor-pointer text-xs text-ink-primary"
+                        >
+                          <span className="flex items-center gap-2 font-medium truncate">
+                            <Clock size={13} className="text-[#0076F8] shrink-0" />
+                            <span className="truncate">{term}</span>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setRecentMapSearches(removeRecentSearch('peta', term));
+                            }}
+                            className="p-0.5 text-slate-400 hover:text-[#0076F8]"
+                          >
+                            <X size={12} />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <div>
+                    <div className="px-1.5 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-ink-muted">
+                      Wilayah &amp; Topik Populer
+                    </div>
+                    <div className="flex flex-wrap gap-1.5 px-1">
+                      {POPULAR_SEARCHES_BY_SCOPE.peta.map((chip) => (
+                        <button
+                          key={chip}
+                          type="button"
+                          onClick={() => {
+                            setSearchQuery(chip);
+                            setRecentMapSearches(addRecentSearch('peta', chip));
+                            setShowPlaceDropdown(true);
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#EAF4FF] hover:bg-blue-100 text-[#0076F8] text-[11px] font-semibold"
+                        >
+                          <Search size={11} />
+                          <span>{chip}</span>
+                        </button>
+                      ))}
                     </div>
                   </div>
-                </button>
-              ))}
+                </div>
+              ) : (
+                <>
+                  {mapDidYouMean && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearchQuery(mapDidYouMean);
+                        setRecentMapSearches(addRecentSearch('peta', mapDidYouMean));
+                      }}
+                      className="w-full px-3 py-2 bg-[#EAF4FF]/70 hover:bg-[#EAF4FF] border-b border-blue-100 flex items-center gap-2 text-left text-xs"
+                    >
+                      <Sparkles size={13} className="text-[#0076F8] shrink-0" />
+                      <span className="text-ink-secondary">
+                        Maksud kamu:{' '}
+                        <strong className="text-[#0076F8] font-bold underline decoration-blue-300">
+                          {mapDidYouMean}
+                        </strong>
+                        ?
+                      </span>
+                    </button>
+                  )}
+
+                  {/* Grup 1: Wilayah & Lokasi */}
+                  {placeSuggestions.length > 0 && (
+                    <div>
+                      <div className="px-3 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-ink-muted bg-slate-50/70">
+                        Wilayah &amp; Lokasi
+                      </div>
+                      {placeSuggestions.map((p, idx) => (
+                        <button
+                          key={`${p.name}-${idx}`}
+                          type="button"
+                          onClick={() => {
+                            setActiveSearchPlace(p);
+                            setSearchQuery(p.name);
+                            setRecentMapSearches(addRecentSearch('peta', p.name));
+                            setShowPlaceDropdown(false);
+                            setSelectedReport(null);
+                          }}
+                          className="w-full text-left px-3 py-2 hover:bg-blue-50/70 flex items-center gap-2.5 border-b border-slate-100 cursor-pointer"
+                        >
+                          <span className="w-7 h-7 rounded-lg bg-[#EAF4FF] text-[#0076F8] flex items-center justify-center shrink-0">
+                            {p.isArea ? <MapIcon size={14} /> : <MapPin size={14} />}
+                          </span>
+                          <div className="min-w-0">
+                            <div className="text-xs font-semibold text-ink-primary truncate">
+                              {splitHighlightSegments(p.name, searchQuery).map((s, si) =>
+                                s.match ? (
+                                  <strong key={si} className="font-extrabold text-[#0076F8]">{s.text}</strong>
+                                ) : (
+                                  <span key={si}>{s.text}</span>
+                                )
+                              )}
+                            </div>
+                            <div className="text-[10.5px] text-ink-secondary truncate">
+                              {p.isArea ? 'Batas Wilayah' : 'Titik Lokasi'} • {p.displayName}
+                            </div>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Grup 2: Laporan Warga */}
+                  {filteredReports.length > 0 && (
+                    <div>
+                      <div className="px-3 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-ink-muted bg-slate-50/70">
+                        Laporan Warga ({filteredReports.length})
+                      </div>
+                      {filteredReports.slice(0, 4).map((rep) => (
+                        <button
+                          key={rep.id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedReport(rep);
+                            setActiveSearchPlace(null);
+                            setRecentMapSearches(addRecentSearch('peta', rep.report_code));
+                            setShowPlaceDropdown(false);
+                          }}
+                          className="w-full text-left px-3 py-2 hover:bg-blue-50/70 flex items-center gap-2.5 border-b border-slate-100 last:border-b-0 cursor-pointer"
+                        >
+                          <span className="w-7 h-7 rounded-lg bg-[#EAF4FF] text-[#0076F8] flex items-center justify-center shrink-0">
+                            <FileText size={14} />
+                          </span>
+                          <div className="min-w-0">
+                            <div className="text-xs font-semibold text-ink-primary truncate">
+                              {splitHighlightSegments(rep.title, searchQuery).map((s, si) =>
+                                s.match ? (
+                                  <strong key={si} className="font-extrabold text-[#0076F8]">{s.text}</strong>
+                                ) : (
+                                  <span key={si}>{s.text}</span>
+                                )
+                              )}
+                            </div>
+                            <div className="text-[10.5px] text-ink-secondary truncate">
+                              {rep.report_code} • {rep.location}
+                            </div>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Zero Result Helpful Fallback */}
+                  {placeSuggestions.length === 0 && filteredReports.length === 0 && (
+                    <div className="p-3.5 text-center space-y-2">
+                      <p className="text-xs text-ink-secondary">
+                        Belum ada lokasi/laporan cocok. Coba wilayah ini:
+                      </p>
+                      <div className="flex flex-wrap justify-center gap-1.5">
+                        {POPULAR_SEARCHES_BY_SCOPE.peta.slice(0, 4).map((alt) => (
+                          <button
+                            key={alt}
+                            type="button"
+                            onClick={() => {
+                              setSearchQuery(alt);
+                              setRecentMapSearches(addRecentSearch('peta', alt));
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#EAF4FF] text-[#0076F8] text-[11px] font-semibold"
+                          >
+                            <Search size={11} />
+                            <span>{alt}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
             </div>
           )}
         </div>

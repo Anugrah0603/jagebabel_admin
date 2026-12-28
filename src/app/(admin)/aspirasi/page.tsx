@@ -11,6 +11,8 @@ import {
   RefreshCw,
 } from '@/components/icons';
 import { createClient } from '@/lib/supabase/client';
+import { SmartSearchInput } from '@/components/SmartSearchInput';
+import { fuzzyMatchFields } from '@/lib/smartSearch';
 
 type AspirationStatus = 'diajukan' | 'ditinjau' | 'dijadwalkan' | 'direalisasikan';
 
@@ -65,16 +67,17 @@ export default function AspirasiAdminPage() {
   }, []);
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = search.trim();
     return items.filter((item) => {
       if (statusFilter !== 'all' && item.status !== statusFilter) return false;
       if (!q) return true;
-      return (
-        item.title.toLowerCase().includes(q) ||
-        item.description.toLowerCase().includes(q) ||
-        item.region.toLowerCase().includes(q) ||
-        item.author_name.toLowerCase().includes(q)
-      );
+      return fuzzyMatchFields(q, [
+        item.title,
+        item.description,
+        item.category,
+        item.region,
+        item.author_name,
+      ]).matched;
     });
   }, [items, search, statusFilter]);
 
@@ -142,15 +145,21 @@ export default function AspirasiAdminPage() {
 
       {/* Filter & Search */}
       <div className="bg-white rounded-2xl border border-surface-border p-4 flex flex-col md:flex-row gap-2.5 md:items-center">
-        <div className="relative flex-1 min-w-0">
-          <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#0076F8]" />
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari judul aspirasi, wilayah, atau pengusul..."
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:outline-none focus:border-[#0076F8]"
-          />
-        </div>
+        <SmartSearchInput
+          value={search}
+          onChange={setSearch}
+          placeholder="Cari judul aspirasi, wilayah, atau pengusul..."
+          scope="aspirasi"
+          className="relative flex-1 min-w-0"
+          inputClassName="w-full pl-9 pr-8 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:outline-none focus:border-[#0076F8]"
+          totalMatches={filtered.length}
+          corpusTerms={items.map((i) => i.region)}
+          suggestions={filtered.slice(0, 6).map((item) => ({
+            label: item.title,
+            sublabel: `${item.category} · ${item.region}`,
+            value: item.title,
+          }))}
+        />
         <div className="flex flex-wrap gap-2 shrink-0">
           {(['all', 'diajukan', 'ditinjau', 'dijadwalkan', 'direalisasikan'] as const).map((st) => (
             <button

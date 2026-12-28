@@ -30,6 +30,8 @@ import { getCampaignTimeState, getCurrentAdminSession, canManageCampaign } from 
 import { DonationCampaign, RegionKey, TransparencyLog } from '@/types';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { PhotoDropzone } from '@/components/PhotoDropzone';
+import { SmartSearchInput } from '@/components/SmartSearchInput';
+import { fuzzyMatchFields } from '@/lib/smartSearch';
 
 const CampaignLocationMap = dynamic(
   () => import('@/components/CampaignLocationMap'),
@@ -140,13 +142,15 @@ export default function DonasiPage() {
   const filteredCampaigns = useMemo(() => {
     return campaigns.filter(c => {
       if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        const matchTitle = c.title.toLowerCase().includes(q);
-        const matchLoc = c.location ? c.location.toLowerCase().includes(q) : false;
-        const matchRegion = c.region ? c.region.toLowerCase().includes(q) : false;
-        const matchDesc = c.description ? c.description.toLowerCase().includes(q) : false;
-        const matchOrg = c.organizer ? c.organizer.toLowerCase().includes(q) : false;
-        if (!matchTitle && !matchLoc && !matchRegion && !matchDesc && !matchOrg) return false;
+        const res = fuzzyMatchFields(searchQuery, [
+          c.title,
+          c.location,
+          c.region,
+          c.category,
+          c.description,
+          c.organizer,
+        ]);
+        if (!res.matched) return false;
       }
       if (selectedCategory !== 'all') {
         if (!c.category || c.category.toLowerCase() !== selectedCategory.toLowerCase()) return false;
@@ -311,16 +315,19 @@ export default function DonasiPage() {
 
       {/* Filter & Search Toolbar */}
       <div className="card-civic p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center gap-2.5">
-        <div className="relative flex-1 min-w-0 w-full">
-          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#0076F8]" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Cari program donasi, lokasi, atau restorasi..."
-            className="w-full h-9 pl-9 pr-3 rounded-btn border border-surface-border bg-slate-50 text-xs text-ink-primary focus:bg-white focus:outline-none focus:border-[#0076F8]"
-          />
-        </div>
+        <SmartSearchInput
+          value={searchQuery}
+          onChange={setSearchQuery}
+          placeholder="Cari program donasi, lokasi, atau restorasi..."
+          scope="donasi"
+          totalMatches={filteredCampaigns.length}
+          corpusTerms={campaigns.map((c) => c.category || '')}
+          suggestions={filteredCampaigns.slice(0, 6).map((c) => ({
+            label: c.title,
+            sublabel: `${c.category || 'Restorasi'} · ${c.location || c.region || 'Babel'}`,
+            value: c.title,
+          }))}
+        />
 
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto shrink-0">
           <select

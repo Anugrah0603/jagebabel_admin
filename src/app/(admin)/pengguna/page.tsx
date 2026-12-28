@@ -18,7 +18,9 @@ import {
 import { useAppStore } from '@/lib/store';
 import { Profile } from '@/types';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { SmartSearchInput } from '@/components/SmartSearchInput';
 import { getSafeImageUrl } from '@/lib/constants';
+import { fuzzyMatchFields } from '@/lib/smartSearch';
 
 function UserAvatar({ 
   url, 
@@ -80,12 +82,8 @@ export default function PenggunaPage() {
   const filteredProfiles = useMemo(() => {
     return profiles.filter(p => {
       if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        const matchName = p.full_name.toLowerCase().includes(q);
-        const matchEmail = p.email.toLowerCase().includes(q);
-        const matchPhone = p.phone ? p.phone.toLowerCase().includes(q) : false;
-        const matchDom = p.domicile ? p.domicile.toLowerCase().includes(q) : false;
-        if (!matchName && !matchEmail && !matchPhone && !matchDom) return false;
+        const res = fuzzyMatchFields(searchQuery, [p.full_name, p.email, p.phone, p.domicile, p.role]);
+        if (!res.matched) return false;
       }
       if (selectedRole !== 'all' && p.role !== selectedRole) return false;
       return true;
@@ -133,16 +131,19 @@ export default function PenggunaPage() {
 
       {/* Filter Toolbar */}
       <div className="card-civic p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center gap-2.5">
-        <div className="relative flex-1 min-w-0 w-full">
-          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#0076F8]" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Cari nama warga, email, atau kontak..."
-            className="w-full h-9 pl-9 pr-3 rounded-btn border border-surface-border bg-slate-50 text-xs text-ink-primary focus:bg-white focus:outline-none focus:border-[#0076F8]"
-          />
-        </div>
+        <SmartSearchInput
+          value={searchQuery}
+          onChange={setSearchQuery}
+          placeholder="Cari nama warga, email, atau kontak..."
+          scope="pengguna"
+          totalMatches={filteredProfiles.length}
+          corpusTerms={profiles.map((p) => p.domicile || '')}
+          suggestions={filteredProfiles.slice(0, 6).map((p) => ({
+            label: p.full_name || p.email,
+            sublabel: `${p.email} · ${p.domicile || 'Babel'}`,
+            value: p.full_name || p.email,
+          }))}
+        />
 
         <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
           <select

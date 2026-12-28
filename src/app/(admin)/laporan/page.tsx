@@ -28,6 +28,8 @@ import { CategoryKey, StatusKey, RegionKey, Report } from '@/types';
 import { CategoryBadge } from '@/components/CategoryBadge';
 import { StatusBadge } from '@/components/StatusBadge';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { SmartSearchInput } from '@/components/SmartSearchInput';
+import { fuzzyMatchFields } from '@/lib/smartSearch';
 
 export default function LaporanPage() {
   const store = useAppStore();
@@ -70,17 +72,20 @@ export default function LaporanPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 8;
 
-  // Filtered reports
+  // Filtered reports (toleran typo + multi-kata)
   const filteredReports = useMemo(() => {
     return reports.filter(r => {
-      // Search
+      // Search (fuzzy typo-tolerant)
       if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        const matchCode = r.report_code.toLowerCase().includes(q);
-        const matchTitle = r.title.toLowerCase().includes(q);
-        const matchLoc = r.location.toLowerCase().includes(q);
-        const matchDesc = r.description.toLowerCase().includes(q);
-        if (!matchCode && !matchTitle && !matchLoc && !matchDesc) return false;
+        const res = fuzzyMatchFields(searchQuery, [
+          r.report_code,
+          r.title,
+          r.location,
+          r.region,
+          r.category,
+          r.description,
+        ]);
+        if (!res.matched) return false;
       }
 
       // Category
@@ -251,17 +256,21 @@ export default function LaporanPage() {
       <div className="card-civic p-4 space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           
-          {/* Search Input */}
-          <div className="lg:col-span-2 relative">
-            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#0076F8]" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
-              placeholder="Cari kode JGB, judul, atau lokasi..."
-              className="w-full h-9 pl-9 pr-3 rounded-btn border border-surface-border bg-slate-50 text-xs text-ink-primary focus:bg-white focus:outline-none focus:border-[#0076F8] transition-all"
-            />
-          </div>
+          {/* Search Input Pintar (Live suggestion, typo-tolerant, history & populer) */}
+          <SmartSearchInput
+            value={searchQuery}
+            onChange={(v) => { setSearchQuery(v); setCurrentPage(1); }}
+            placeholder="Cari kode JGB, judul, atau lokasi..."
+            scope="laporan"
+            className="lg:col-span-2 relative"
+            totalMatches={filteredReports.length}
+            corpusTerms={reports.map((r) => r.region)}
+            suggestions={filteredReports.slice(0, 6).map((r) => ({
+              label: r.title,
+              sublabel: `${r.report_code} · ${r.location}`,
+              value: r.report_code,
+            }))}
+          />
 
           {/* Category Filter */}
           <div>

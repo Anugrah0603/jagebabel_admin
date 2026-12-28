@@ -5,6 +5,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import { Sidebar } from '@/components/Sidebar';
 import { TopHeader } from '@/components/TopHeader';
 import { AdminNotificationToast } from '@/components/AdminNotificationToast';
+import { CommandPalette } from '@/components/CommandPalette';
 import { syncAdminWebPush } from '@/lib/webPush';
 import { createClient } from '@/lib/supabase/client';
 
@@ -152,6 +153,9 @@ export default function AdminLayout({
 
         {/* Live Floating Notification Window */}
         <AdminNotificationToast />
+
+        {/* Global Command Palette (Ctrl+K / Cmd+K) */}
+        <CommandPalette />
 
         {/* Content Workspace */}
         <main className="flex-1 min-w-0 mt-16 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto">

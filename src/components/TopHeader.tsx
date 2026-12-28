@@ -17,6 +17,7 @@ import {
   Send,
   Menu,
   CheckCircle2,
+  Search,
 } from '@/components/icons';
 import { useAppStore } from '@/lib/store';
 import { getCurrentAdminSession } from '@/lib/donationUtils';
@@ -203,8 +204,22 @@ export const TopHeader: React.FC<TopHeaderProps> = ({ isSidebarCollapsed, onOpen
           </span>
         </div>
 
-        {/* Right Section: Notifications & Profile */}
+        {/* Right Section: Quick Search (Ctrl+K), Notifications & Profile */}
         <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          {/* Command Palette Trigger */}
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new Event('jgb:open-command-palette'))}
+            title="Pencarian Cepat & Navigasi (Ctrl+K)"
+            className="hidden md:inline-flex items-center gap-2 h-9 px-3 rounded-xl bg-slate-50 hover:bg-[#EAF4FF] border border-surface-border text-xs text-ink-secondary hover:text-[#0076F8] transition-colors cursor-pointer"
+          >
+            <Search size={14} className="text-[#0076F8]" />
+            <span className="font-medium">Cari cepat...</span>
+            <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-bold text-slate-500">
+              Ctrl K
+            </kbd>
+          </button>
+
           {/* Notification Bell */}
           <div className="relative" ref={notifRef}>
             <button
