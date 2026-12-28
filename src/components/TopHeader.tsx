@@ -17,7 +17,7 @@ import {
   Send,
   Menu,
   CheckCircle2,
-} from 'lucide-react';
+} from '@/components/icons';
 import { useAppStore } from '@/lib/store';
 import { getCurrentAdminSession } from '@/lib/donationUtils';
 import { createClient } from '@/lib/supabase/client';
@@ -158,7 +158,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({ isSidebarCollapsed, onOpen
         );
       default:
         return (
-          <div className="w-8 h-8 rounded-xl bg-slate-100 border border-slate-200 text-slate-600 flex items-center justify-center shrink-0">
+          <div className="w-8 h-8 rounded-xl bg-[#EAF4FF] text-[#0076F8] flex items-center justify-center shrink-0">
             <Bell size={14} />
           </div>
         );
@@ -178,7 +178,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({ isSidebarCollapsed, onOpen
             type="button"
             onClick={onOpenMobileMenu}
             aria-label="Buka navigasi menu"
-            className="lg:hidden w-10 h-10 -ml-1 rounded-xl flex items-center justify-center text-ink-secondary hover:text-primary hover:bg-slate-100 transition-colors shrink-0"
+            className="lg:hidden w-10 h-10 -ml-1 rounded-xl flex items-center justify-center text-[#0076F8] hover:bg-blue-50 transition-colors shrink-0"
           >
             <Menu size={20} />
           </button>
@@ -213,11 +213,11 @@ export const TopHeader: React.FC<TopHeaderProps> = ({ isSidebarCollapsed, onOpen
                 setShowNotifMenu(!showNotifMenu);
                 setShowProfileMenu(false);
               }}
-              className="relative w-10 h-10 rounded-xl flex items-center justify-center text-ink-secondary hover:text-primary hover:bg-slate-50 transition-colors"
+              className="relative w-10 h-10 rounded-xl flex items-center justify-center text-[#0076F8] hover:bg-blue-50 transition-colors"
               title="Notifikasi Laporan, Dukungan & Donasi"
               aria-label="Buka pusat notifikasi"
             >
-              {unreadCount > 0 ? <BellRing size={19} className="text-primary" /> : <Bell size={19} />}
+              {unreadCount > 0 ? <BellRing size={19} className="text-[#0076F8]" /> : <Bell size={19} className="text-[#0076F8]" />}
               {unreadCount > 0 && (
                 <span className="absolute top-1 right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-red-600 text-white text-[9.5px] font-bold flex items-center justify-center ring-2 ring-white tabular-nums">
                   {unreadCount > 99 ? '99+' : unreadCount}
@@ -304,7 +304,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({ isSidebarCollapsed, onOpen
                 <div className="max-h-[60vh] sm:max-h-80 overflow-y-auto divide-y divide-slate-100">
                   {filteredNotifs.length === 0 ? (
                     <div className="py-10 px-4 text-center">
-                      <Bell size={20} className="mx-auto text-slate-300 mb-2" />
+                      <Bell size={20} className="mx-auto text-[#0076F8] mb-2" />
                       <p className="text-xs font-semibold text-ink-secondary">Tidak ada notifikasi</p>
                       <p className="text-[11px] text-ink-muted mt-0.5">
                         Pembaruan real-time untuk akun Anda muncul di sini.
@@ -378,7 +378,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({ isSidebarCollapsed, onOpen
                   {adminSession.adminLevel === 'provinsi' ? 'Super Admin Provinsi' : 'Admin DLH Kab/Kota'}
                 </span>
               </div>
-              <ChevronDown size={14} className="text-ink-muted hidden sm:block" />
+              <ChevronDown size={14} className="text-[#0076F8] hidden sm:block" />
             </button>
 
             {/* Profile Dropdown Menu */}

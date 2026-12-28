@@ -9,7 +9,7 @@ import {
   Bell,
   X,
   Send,
-} from 'lucide-react';
+} from '@/components/icons';
 import { store } from '@/lib/store';
 import { NotificationItem } from '@/types';
 import {

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Lock, Mail, AlertCircle, ShieldCheck, Building2 } from 'lucide-react';
+import { Lock, Mail, AlertCircle, ShieldCheck, Building2 } from '@/components/icons';
 import { createClient } from '@/lib/supabase/client';
 import { OFFICIAL_DLH_ACCOUNTS, findOfficialAccountByEmail } from '@/lib/donationUtils';
 
@@ -176,7 +176,7 @@ export default function LoginPage() {
               Email Administrator
             </label>
             <div className="relative">
-              <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+              <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#0076F8]" />
               <input
                 id="email"
                 type="email"
@@ -194,7 +194,7 @@ export default function LoginPage() {
               Kata Sandi
             </label>
             <div className="relative">
-              <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+              <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#0076F8]" />
               <input
                 id="password"
                 type="password"

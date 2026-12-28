@@ -11,7 +11,7 @@ import {
   Save,
   Building2,
   Users,
-} from 'lucide-react';
+} from '@/components/icons';
 import { useAppStore } from '@/lib/store';
 import { createClient } from '@/lib/supabase/client';
 import { getCurrentAdminSession, findOfficialAccountByEmail } from '@/lib/donationUtils';

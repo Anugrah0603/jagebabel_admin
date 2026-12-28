@@ -23,7 +23,7 @@ import {
   TimerOff,
   Building2,
   Clock
-} from 'lucide-react';
+} from '@/components/icons';
 import { useAppStore } from '@/lib/store';
 import { REGIONS, getSafeImageUrl, normalizeRegion, matchRegion } from '@/lib/constants';
 import { getCampaignTimeState, getCurrentAdminSession, canManageCampaign } from '@/lib/donationUtils';
@@ -313,7 +313,7 @@ export default function DonasiPage() {
       <div className="card-civic p-3.5 sm:p-4 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3 flex-1 min-w-0 sm:min-w-[240px] sm:max-w-md w-full">
           <div className="relative w-full">
-            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#0076F8]" />
             <input
               type="text"
               value={searchQuery}

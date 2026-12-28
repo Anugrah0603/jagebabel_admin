@@ -18,7 +18,7 @@ import {
   Bike,
   ArrowLeft,
   Map as MapIcon
-} from 'lucide-react';
+} from '@/components/icons';
 import { useAppStore } from '@/lib/store';
 import { REGIONS, CATEGORY_CONFIG, STATUS_CONFIG, CATEGORY_ICON_PATHS, matchRegion, getSafeImageUrl } from '@/lib/constants';
 import { CategoryKey, Report } from '@/types';
@@ -263,7 +263,7 @@ export default function PetaPage() {
         
         {/* Search Wilayah (Polygon) & Alamat/Tiket */}
         <div className="relative flex-1 min-w-[160px] sm:min-w-[210px] max-w-sm">
-          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#0076F8]" />
           <input
             type="text"
             value={searchQuery}

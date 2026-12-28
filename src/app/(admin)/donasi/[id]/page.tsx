@@ -24,7 +24,7 @@ import {
   Trash2,
   Check,
   X,
-} from 'lucide-react';
+} from '@/components/icons';
 import { useAppStore } from '@/lib/store';
 import { createClient } from '@/lib/supabase/client';
 import { getSafeImageUrl } from '@/lib/constants';
@@ -746,7 +746,7 @@ export default function DonasiDetailPage() {
               </div>
             ) : completedTx.length === 0 ? (
               <div className="py-8 px-4 text-center bg-slate-50 rounded-xl border border-dashed border-slate-200">
-                <HeartHandshake size={22} className="mx-auto text-slate-300 mb-1.5" />
+                <HeartHandshake size={22} className="mx-auto text-[#0076F8] mb-1.5" />
                 <p className="text-xs font-semibold text-ink-secondary">
                   Belum ada transaksi masuk
                 </p>

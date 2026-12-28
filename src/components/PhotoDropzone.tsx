@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
-import { Upload, Image as ImageIcon, Loader2, X, CheckCircle2, Link2 } from 'lucide-react';
+import { Upload, Image as ImageIcon, Loader2, X, CheckCircle2, Link2 } from '@/components/icons';
 import { createClient } from '@/lib/supabase/client';
 import { getSafeImageUrl } from '@/lib/constants';
 
@@ -194,7 +194,7 @@ export const PhotoDropzone: React.FC<PhotoDropzoneProps> = ({
                   }}
                 />
               ) : (
-                <ImageIcon size={20} className="text-slate-400" />
+                <ImageIcon size={20} className="text-[#0076F8]" />
               )}
             </div>
 

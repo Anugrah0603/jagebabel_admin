@@ -1,17 +1,17 @@
 import React from 'react';
 import { CategoryKey } from '@/types';
 import { CATEGORY_CONFIG } from '@/lib/constants';
-import { 
-  Trash2, 
-  FlaskConical, 
-  Droplet, 
-  Wind, 
-  Trees, 
-  Leaf, 
-  Mountain, 
-  Waves, 
-  AlertCircle 
-} from 'lucide-react';
+import {
+  Trash2,
+  FlaskConical,
+  Droplet,
+  Wind,
+  Trees,
+  Leaf,
+  Mountain,
+  Waves,
+  AlertCircle,
+} from '@/components/icons';
 
 interface CategoryBadgeProps {
   category: CategoryKey;

@@ -15,7 +15,7 @@ import {
   Newspaper,
   Globe,
   FileEdit,
-} from 'lucide-react';
+} from '@/components/icons';
 import { useAppStore } from '@/lib/store';
 import { getSafeImageUrl } from '@/lib/constants';
 import { canManageArticle } from '@/lib/donationUtils';
@@ -179,7 +179,7 @@ export default function BeritaDetailPage() {
                 {article.author_name}
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <Calendar size={13} className="text-slate-400" />
+                <Calendar size={13} className="text-[#0076F8]" />
                 {article.published_at
                   ? new Date(article.published_at).toLocaleDateString('id-ID', {
                       day: 'numeric',
@@ -189,11 +189,11 @@ export default function BeritaDetailPage() {
                   : 'Belum diterbitkan'}
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <Clock size={13} className="text-slate-400" />
+                <Clock size={13} className="text-[#0076F8]" />
                 {readMinutes} mnt baca
               </span>
               <span className="inline-flex items-center gap-1.5 tabular-nums">
-                <Eye size={13} className="text-slate-400" />
+                <Eye size={13} className="text-[#0076F8]" />
                 {(article.views_count || 0).toLocaleString('id-ID')} pembaca
               </span>
             </div>

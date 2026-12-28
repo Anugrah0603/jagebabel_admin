@@ -16,7 +16,7 @@ import {
   Activity,
   Calendar,
   Layers
-} from 'lucide-react';
+} from '@/components/icons';
 import { useAppStore } from '@/lib/store';
 import { REGIONS, CATEGORY_CONFIG, matchRegion, getSafeImageUrl } from '@/lib/constants';
 import { CategoryKey, RegionKey } from '@/types';
@@ -311,7 +311,7 @@ export default function DashboardPage() {
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           {/* Region Filter */}
           <div className="flex items-center gap-2 flex-1 sm:flex-none min-w-0">
-            <Layers size={15} className="text-ink-muted shrink-0" />
+            <Layers size={15} className="text-[#0076F8] shrink-0" />
             <select
               value={selectedRegion}
               onChange={(e) => setSelectedRegion(e.target.value)}

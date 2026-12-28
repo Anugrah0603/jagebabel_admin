@@ -9,7 +9,7 @@ import {
   CheckCircle2,
   Send,
   RefreshCw,
-} from 'lucide-react';
+} from '@/components/icons';
 import { createClient } from '@/lib/supabase/client';
 
 type AspirationStatus = 'diajukan' | 'ditinjau' | 'dijadwalkan' | 'direalisasikan';
@@ -143,7 +143,7 @@ export default function AspirasiAdminPage() {
       {/* Filter & Search */}
       <div className="bg-white rounded-2xl border border-surface-border p-4 flex flex-col md:flex-row gap-3 md:items-center justify-between">
         <div className="relative flex-1 max-w-md">
-          <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+          <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#0076F8]" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}

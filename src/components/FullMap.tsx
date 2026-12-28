@@ -3,7 +3,7 @@
 import React, { memo, useEffect, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { Satellite, Map as MapIcon, LocateFixed, Compass } from 'lucide-react';
+import { Satellite, Map as MapIcon, LocateFixed, Compass } from '@/components/icons';
 import { Report } from '@/types';
 import { CATEGORY_CONFIG, STATUS_CONFIG, CATEGORY_ICON_PATHS } from '@/lib/constants';
 import { buildJageBabelMapStyle, JageBabelMapStyleKey } from '@/lib/mapStyles';
@@ -560,7 +560,7 @@ const FullMap = memo(function FullMap({
           [
             { key: 'satelit', label: 'Satelit HD', Icon: Satellite },
             { key: 'jalan2d', label: 'Jalan 2D', Icon: MapIcon },
-          ] as { key: JageBabelMapStyleKey; label: string; Icon: React.ComponentType<{ size?: number }> }[]
+          ] as { key: JageBabelMapStyleKey; label: string; Icon: React.ComponentType<{ size?: number; className?: string }> }[]
         ).map(({ key, label, Icon }) => {
           const active = mapStyleMode === key;
           return (
@@ -574,7 +574,7 @@ const FullMap = memo(function FullMap({
                   : 'text-slate-700 hover:bg-slate-100'
               }`}
             >
-              <Icon size={13} />
+              <Icon size={13} className={active ? 'text-white' : 'text-[#0076F8]'} />
               <span>{label}</span>
             </button>
           );

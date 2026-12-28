@@ -9,7 +9,7 @@ import {
   User,
   Bot,
   ShieldCheck,
-} from 'lucide-react';
+} from '@/components/icons';
 import { createClient } from '@/lib/supabase/client';
 
 interface ChatSession {

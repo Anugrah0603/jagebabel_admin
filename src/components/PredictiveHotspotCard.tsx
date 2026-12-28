@@ -2,7 +2,7 @@
 
 import React, { useMemo } from 'react';
 import Link from 'next/link';
-import { Sparkles, AlertTriangle, TrendingUp, MapPin, ArrowUpRight } from 'lucide-react';
+import { Sparkles, AlertTriangle, TrendingUp, MapPin, ArrowUpRight } from '@/components/icons';
 import { Report, CategoryKey } from '@/types';
 import { CATEGORY_CONFIG, REGIONS, matchRegion } from '@/lib/constants';
 

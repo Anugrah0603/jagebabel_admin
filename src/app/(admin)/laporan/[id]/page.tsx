@@ -27,7 +27,7 @@ import {
   ExternalLink,
   Send,
   Building2
-} from 'lucide-react';
+} from '@/components/icons';
 import { useAppStore } from '@/lib/store';
 import { createClient } from '@/lib/supabase/client';
 import { CATEGORY_CONFIG, STATUS_CONFIG, REPORT_STAGES, normalizeStageNumber, getSafeImageUrl } from '@/lib/constants';
@@ -490,7 +490,7 @@ export default function LaporanDetailPage() {
                   }`}>
                     {isActive ? '● Sedang Aktif' : 'Klik untuk Pilih'}
                   </span>
-                  <ChevronRight size={13} className={isActive ? 'text-primary' : 'text-slate-400'} />
+                  <ChevronRight size={13} className={isActive ? 'text-primary' : 'text-[#0076F8]'} />
                 </div>
               </button>
             );
@@ -508,7 +508,7 @@ export default function LaporanDetailPage() {
           <div className="card-civic overflow-hidden">
             <div className="p-3 bg-slate-50 border-b border-surface-border flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <ImageIcon size={15} className="text-ink-secondary" />
+                <ImageIcon size={15} className="text-[#0076F8]" />
                 <span className="text-xs font-bold text-ink-primary">Dokumentasi Bukti Lapangan</span>
               </div>
 
@@ -564,7 +564,7 @@ export default function LaporanDetailPage() {
                   />
                 ) : (
                   <div className="p-8 text-center text-slate-400">
-                    <Upload size={28} className="mx-auto mb-2 text-slate-500" />
+                    <Upload size={28} className="mx-auto mb-2 text-[#0076F8]" />
                     <p className="text-xs">Belum ada Foto Bukti After 1.</p>
                     <p className="text-[11px] text-slate-500 mt-1">Unggah berkas foto di panel kanan.</p>
                   </div>
@@ -579,7 +579,7 @@ export default function LaporanDetailPage() {
                   />
                 ) : (
                   <div className="p-8 text-center text-slate-400">
-                    <Upload size={28} className="mx-auto mb-2 text-slate-500" />
+                    <Upload size={28} className="mx-auto mb-2 text-[#0076F8]" />
                     <p className="text-xs">Belum ada Foto Bukti After 2 (Opsional).</p>
                     <p className="text-[11px] text-slate-500 mt-1">Unggah berkas foto kedua di panel kanan.</p>
                   </div>
@@ -980,7 +980,7 @@ export default function LaporanDetailPage() {
                       </div>
                     ) : (
                       <div className="py-2 flex flex-col items-center gap-1 text-slate-600">
-                        <Upload size={18} className="text-slate-500" />
+                        <Upload size={18} className="text-[#0076F8]" />
                         <span className="text-[11px] font-semibold text-ink-primary">
                           Tarik &amp; lepas foto kedua di sini, atau klik untuk memilih
                         </span>

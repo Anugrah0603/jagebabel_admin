@@ -19,7 +19,7 @@ import {
   MapPin,
   ArrowRight,
   FileText
-} from 'lucide-react';
+} from '@/components/icons';
 import { useAppStore } from '@/lib/store';
 import { REGIONS, CATEGORY_CONFIG, STATUS_CONFIG, matchRegion, getSafeImageUrl } from '@/lib/constants';
 import { getCurrentAdminSession } from '@/lib/donationUtils';
@@ -253,7 +253,7 @@ export default function LaporanPage() {
           
           {/* Search Input */}
           <div className="lg:col-span-2 relative">
-            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#0076F8]" />
             <input
               type="text"
               value={searchQuery}
@@ -369,7 +369,7 @@ export default function LaporanPage() {
         <div className="overflow-x-auto">
           {paginatedReports.length === 0 ? (
             <div className="p-12 text-center">
-              <ShieldAlert size={32} className="mx-auto text-slate-300 mb-2" />
+              <ShieldAlert size={32} className="mx-auto text-[#0076F8] mb-2" />
               <h4 className="text-sm font-bold text-ink-primary">Tidak Ada Laporan Ditemukan</h4>
               <p className="text-xs text-ink-secondary mt-1 mb-4">
                 Coba sesuaikan kata kunci pencarian atau ubah kriteria filter kategori dan status.

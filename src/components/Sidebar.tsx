@@ -16,7 +16,7 @@ import {
   LogOut,
   PanelLeftClose,
   X,
-} from 'lucide-react';
+} from '@/components/icons';
 import { ConfirmDialog } from './ConfirmDialog';
 import { BrandLogo } from './BrandLogo';
 import { createClient } from '@/lib/supabase/client';
@@ -138,7 +138,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <button
                 type="button"
                 onClick={onToggle}
-                className="hidden lg:inline-flex p-1.5 rounded-lg text-ink-secondary hover:text-primary hover:bg-surface-bg transition-colors shrink-0 cursor-pointer"
+                className="hidden lg:inline-flex p-1.5 rounded-lg text-[#0076F8] hover:bg-blue-50 transition-colors shrink-0 cursor-pointer"
                 title="Sembunyikan Menu"
                 aria-label="Sembunyikan Menu"
               >
@@ -147,7 +147,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <button
                 type="button"
                 onClick={onCloseMobile}
-                className="lg:hidden w-9 h-9 rounded-lg flex items-center justify-center text-ink-secondary hover:text-ink-primary hover:bg-slate-100 transition-colors shrink-0"
+                className="lg:hidden w-9 h-9 rounded-lg flex items-center justify-center text-[#0076F8] hover:bg-blue-50 transition-colors shrink-0"
                 aria-label="Tutup Menu"
               >
                 <X size={18} />
@@ -208,7 +208,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 {isActive && (
                   <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-gradient-to-b from-[#02D0F8] to-[#0076F8]" />
                 )}
-                <Icon size={19} className={`shrink-0 ${isActive ? 'text-primary' : 'text-slate-400 group-hover:text-ink-primary'}`} />
+                <Icon size={19} filled={isActive} className="shrink-0 text-[#0076F8]" />
 
                 {!effectiveCollapsed && (
                   <div className="flex items-center justify-between flex-1 truncate">
