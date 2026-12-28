@@ -35,7 +35,8 @@ import {
   removeRecentSearch,
   POPULAR_SEARCHES_BY_SCOPE,
 } from '@/lib/smartSearch';
-import { CategoryKey, Report } from '@/types';
+import { CategoryKey, Report, SatelliteAlert } from '@/types';
+import { BABEL_ZONE_STYLES } from '@/lib/babelZones';
 import { CategoryBadge } from '@/components/CategoryBadge';
 import { StatusBadge } from '@/components/StatusBadge';
 import type { RouteMetrics, MapSearchPlace } from '@/components/FullMap';
@@ -163,6 +164,40 @@ export default function PetaPage() {
 
   // Modal Legenda Peta state
   const [showLegendModal, setShowLegendModal] = useState(false);
+
+  // Fase 1 & 2: Alert Satelit Live (NASA FIRMS / EONET / GFW RADD)
+  const [satelliteAlerts, setSatelliteAlerts] = useState<SatelliteAlert[]>([]);
+  const [isSyncingSatellite, setIsSyncingSatellite] = useState(false);
+
+  const loadSatelliteAlerts = useCallback(async () => {
+    try {
+      const resp = await fetch('/api/satellite/alerts?limit=60', { cache: 'no-store' });
+      if (!resp.ok) return;
+      const data = await resp.json();
+      if (Array.isArray(data?.alerts)) {
+        setSatelliteAlerts(data.alerts);
+      }
+    } catch {
+      // Ignore network errors
+    }
+  }, []);
+
+  const handleSyncSatellite = useCallback(async () => {
+    if (isSyncingSatellite) return;
+    setIsSyncingSatellite(true);
+    try {
+      await fetch('/api/satellite/alerts', { method: 'POST' });
+      await loadSatelliteAlerts();
+    } catch {
+      // Ignore
+    } finally {
+      setIsSyncingSatellite(false);
+    }
+  }, [isSyncingSatellite, loadSatelliteAlerts]);
+
+  useEffect(() => {
+    loadSatelliteAlerts();
+  }, [loadSatelliteAlerts]);
 
   // Filter logic (toleran typo + multi-kata)
   const filteredReports = useMemo(() => {
@@ -587,6 +622,9 @@ export default function PetaPage() {
           onRouteMetricsChange={setRouteMetrics}
           onSelectReport={handleSelectReport}
           searchPlace={activeSearchPlace}
+          satelliteAlerts={satelliteAlerts}
+          isSyncingSatellite={isSyncingSatellite}
+          onSyncSatellite={handleSyncSatellite}
         />
       </div>
 
@@ -896,6 +934,58 @@ export default function PetaPage() {
                       </div>
                     </div>
                   ))}
+                </div>
+              </div>
+
+              {/* Bagian 3: Zonasi Kawasan Resmi KLHK & Sensor Satelit */}
+              <div>
+                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3 flex items-center gap-2">
+                  <span>Zonasi Kawasan Resmi (KLHK) &amp; Sensor Satelit</span>
+                  <span className="h-px flex-1 bg-slate-200" />
+                </h4>
+
+                <div className="space-y-2.5">
+                  {Object.entries(BABEL_ZONE_STYLES).map(([key, st]) => (
+                    <div
+                      key={key}
+                      className="p-3 rounded-2xl bg-[#F8FAFC] flex items-center gap-3.5"
+                    >
+                      <div
+                        className="w-10 h-10 rounded-xl shrink-0 border-2 border-dashed flex items-center justify-center"
+                        style={{
+                          backgroundColor: `${st.color}28`,
+                          borderColor: st.color,
+                        }}
+                      >
+                        <span
+                          className="w-3.5 h-3.5 rounded-full"
+                          style={{ backgroundColor: st.color }}
+                        />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="text-xs font-bold text-ink-primary mb-0.5">
+                          {st.label}
+                        </div>
+                        <p className="text-[11px] text-ink-secondary leading-relaxed">
+                          {st.description} <span className="text-ink-muted">({st.legalBasis})</span>
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+
+                  <div className="p-3 rounded-2xl bg-[#FFF7ED] flex items-center gap-3.5">
+                    <div className="w-10 h-10 rounded-xl shrink-0 bg-gradient-to-br from-[#F97316] to-[#DC2626] text-white flex items-center justify-center font-bold text-xs shadow-sm">
+                      SAT
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="text-xs font-bold text-ink-primary mb-0.5">
+                        Sensor Satelit Live (NASA FIRMS/EONET, GFW RADD &amp; MODIS NDVI)
+                      </div>
+                      <p className="text-[11px] text-ink-secondary leading-relaxed">
+                        Overlay radar deforestasi ESA Sentinel-1 (pink), indeks vegetasi hijau NASA MODIS NDVI, serta titik panas/anomali otomatis yang langsung mengirim notifikasi ke Admin DLH.
+                      </p>
+                    </div>
+                  </div>
                 </div>
               </div>
 

@@ -3,15 +3,15 @@
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
-import { 
-  FileText, 
-  Clock, 
-  RefreshCw, 
-  CheckCircle2, 
-  MapPin, 
-  ExternalLink, 
-  ChevronRight, 
-  ArrowUpRight, 
+import {
+  FileText,
+  Clock,
+  RefreshCw,
+  CheckCircle2,
+  MapPin,
+  ExternalLink,
+  ChevronRight,
+  ArrowUpRight,
   RotateCcw,
   Activity,
   Calendar,
@@ -25,19 +25,19 @@ import { CategoryKey } from '@/types';
 import { CategoryBadge } from '@/components/CategoryBadge';
 import { StatusBadge } from '@/components/StatusBadge';
 import { PredictiveHotspotCard } from '@/components/PredictiveHotspotCard';
-import { 
-  AreaChart, 
-  Area, 
-  BarChart, 
-  Bar, 
+import {
+  AreaChart,
+  Area,
+  BarChart,
+  Bar,
   PieChart,
   Pie,
-  XAxis, 
-  YAxis, 
-  CartesianGrid, 
-  Tooltip, 
-  ResponsiveContainer, 
-  Cell 
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  Cell
 } from 'recharts';
 
 // Client-only mini map
@@ -261,7 +261,7 @@ export default function DashboardPage() {
       drainase: 0,
       lainnya: 0
     };
-    
+
     filteredReports.forEach(r => {
       let cat = (r.category || 'lainnya').toLowerCase();
       if (cat === 'lahan') cat = 'hutan';
@@ -375,7 +375,7 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-5 sm:space-y-6">
-      
+
       {/* Top Filter Bar */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4 bg-white p-3.5 sm:p-4 rounded-card border border-surface-border shadow-subtle">
         <div className="flex flex-wrap items-center gap-2">
@@ -383,7 +383,7 @@ export default function DashboardPage() {
             <Calendar size={16} className="text-primary shrink-0" />
             <span className="text-xs font-bold text-ink-primary">Filter Analitik:</span>
           </div>
-          
+
           {/* Time range chips */}
           <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg overflow-x-auto max-w-full">
             {(['all', '7', '30', '365'] as const).map((r) => (
@@ -391,11 +391,10 @@ export default function DashboardPage() {
                 key={r}
                 type="button"
                 onClick={() => setTimeRange(r)}
-                className={`px-2.5 sm:px-3 py-1 rounded-md text-xs font-semibold whitespace-nowrap transition-all ${
-                  timeRange === r 
-                    ? 'bg-white text-primary shadow-sm' 
-                    : 'text-ink-secondary hover:text-ink-primary'
-                }`}
+                className={`px-2.5 sm:px-3 py-1 rounded-md text-xs font-semibold whitespace-nowrap transition-all ${timeRange === r
+                  ? 'bg-white text-primary shadow-sm'
+                  : 'text-ink-secondary hover:text-ink-primary'
+                  }`}
               >
                 {r === 'all' ? 'Semua' : r === '7' ? '7 Hari' : r === '30' ? '30 Hari' : 'Tahun Ini'}
               </button>
@@ -435,7 +434,7 @@ export default function DashboardPage() {
 
       {/* 4 KPI Cards (Zero-Green Policy Strictly Applied!) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        
+
         {/* KPI 1: Total Laporan */}
         <div className="card-civic p-4 sm:p-5 hover:shadow-card transition-shadow">
           <div className="flex items-start justify-between gap-3">
@@ -521,7 +520,7 @@ export default function DashboardPage() {
 
       {/* 2 Modern Analytics Cards */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
-        
+
         {/* Left: Tren Laporan & Penanganan (Dual Mode: Tren Waktu + Per 7 Wilayah Babel) */}
         <div className="card-civic p-5 sm:p-6 min-w-0 flex flex-col">
           <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
@@ -539,22 +538,20 @@ export default function DashboardPage() {
               <button
                 type="button"
                 onClick={() => setTrendView('time')}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${
-                  trendView === 'time'
-                    ? 'bg-white text-[#0076F8] shadow-sm'
-                    : 'text-ink-secondary hover:text-ink-primary'
-                }`}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${trendView === 'time'
+                  ? 'bg-white text-[#0076F8] shadow-sm'
+                  : 'text-ink-secondary hover:text-ink-primary'
+                  }`}
               >
                 Tren Waktu
               </button>
               <button
                 type="button"
                 onClick={() => setTrendView('region')}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${
-                  trendView === 'region'
-                    ? 'bg-white text-[#0076F8] shadow-sm'
-                    : 'text-ink-secondary hover:text-ink-primary'
-                }`}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${trendView === 'region'
+                  ? 'bg-white text-[#0076F8] shadow-sm'
+                  : 'text-ink-secondary hover:text-ink-primary'
+                  }`}
               >
                 Per Wilayah
               </button>
@@ -765,22 +762,20 @@ export default function DashboardPage() {
               <button
                 type="button"
                 onClick={() => setCategoryView('ranked')}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${
-                  categoryView === 'ranked'
-                    ? 'bg-white text-[#0076F8] shadow-sm'
-                    : 'text-ink-secondary hover:text-ink-primary'
-                }`}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${categoryView === 'ranked'
+                  ? 'bg-white text-[#0076F8] shadow-sm'
+                  : 'text-ink-secondary hover:text-ink-primary'
+                  }`}
               >
                 Peringkat
               </button>
               <button
                 type="button"
                 onClick={() => setCategoryView('donut')}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${
-                  categoryView === 'donut'
-                    ? 'bg-white text-[#0076F8] shadow-sm'
-                    : 'text-ink-secondary hover:text-ink-primary'
-                }`}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${categoryView === 'donut'
+                  ? 'bg-white text-[#0076F8] shadow-sm'
+                  : 'text-ink-secondary hover:text-ink-primary'
+                  }`}
               >
                 Donut
               </button>
@@ -941,7 +936,7 @@ export default function DashboardPage() {
 
       {/* 2 Bottom Panels: Mini Map & Recent Activity */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
-        
+
         {/* Left: Mini Map */}
         <div className="card-civic p-4 sm:p-5 flex flex-col min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -1052,9 +1047,9 @@ export default function DashboardPage() {
                     </td>
                     <td className="py-3 px-4">
                       <div className="flex items-center gap-3 max-w-sm">
-                        <img 
-                          src={getSafeImageUrl(rep.photo_url, '/assets/placeholder.svg')} 
-                          alt="" 
+                        <img
+                          src={getSafeImageUrl(rep.photo_url, '/assets/placeholder.svg')}
+                          alt=""
                           loading="lazy"
                           decoding="async"
                           className="w-10 h-10 rounded-lg object-cover border border-surface-border shrink-0"

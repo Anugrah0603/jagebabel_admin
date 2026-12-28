@@ -12,6 +12,7 @@ import {
   Navigation,
 } from '@/components/icons';
 import { Report } from '@/types';
+import { detectBabelZone } from '@/lib/babelZones';
 
 interface GeoAuditResult {
   overall_validity: number;
@@ -60,6 +61,7 @@ export const GeoAuditPanel: React.FC<{ report: Report }> = ({ report }) => {
   const [audit, setAudit] = useState<GeoAuditResult | null>(initialAudit);
   const [isAuditing, setIsAuditing] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const matchedZone = detectBabelZone(Number(report.latitude), Number(report.longitude));
 
   useEffect(() => {
     setAudit((report.ai_analysis?.geo_audit as GeoAuditResult) || null);
@@ -197,6 +199,30 @@ export const GeoAuditPanel: React.FC<{ report: Report }> = ({ report }) => {
           )}
         </button>
       </div>
+
+      {/* Deteksi Otomatis Irisan Kawasan Resmi KLHK (Point-in-Polygon) */}
+      {matchedZone && (
+        <div
+          className="p-3 rounded-xl text-xs flex items-start gap-2.5 border"
+          style={{
+            backgroundColor: `${matchedZone.color}14`,
+            borderColor: `${matchedZone.color}40`,
+          }}
+        >
+          <span
+            className="w-2.5 h-2.5 rounded-full mt-1 shrink-0"
+            style={{ backgroundColor: matchedZone.color }}
+          />
+          <div className="min-w-0">
+            <div className="font-extrabold text-ink-primary">
+              Berada di dalam {matchedZone.name}
+            </div>
+            <div className="text-[11px] text-ink-secondary mt-0.5 leading-snug">
+              {matchedZone.label} · Prioritas <strong className="uppercase">{matchedZone.priority}</strong> · {matchedZone.legalBasis}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Ringkasan Telemetri GPS & Patokan Pelapor */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">

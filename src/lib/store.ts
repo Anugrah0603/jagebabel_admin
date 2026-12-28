@@ -292,7 +292,8 @@ class AppStore {
       row.type === 'new_report' ||
       row.type === 'new_donation' ||
       row.type === 'report_support' ||
-      row.type === 'report_disposition';
+      row.type === 'report_disposition' ||
+      row.type === 'satellite_alert';
     if (!isAdminTarget) return false;
 
     // DLH Provinsi melihat semua notifikasi admin se-Provinsi
@@ -350,9 +351,9 @@ class AppStore {
       const { data, error } = await this.supabase
         .from('notifications')
         .select('*')
-        .or('target_role.eq.admin,type.in.(new_report,new_donation,report_support,report_disposition)')
+        .or('target_role.eq.admin,type.in.(new_report,new_donation,report_support,report_disposition,satellite_alert)')
         .order('created_at', { ascending: false })
-        .limit(50);
+        .limit(80);
 
       if (!error && Array.isArray(data)) {
         const mapped: NotificationItem[] = data

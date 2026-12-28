@@ -137,7 +137,15 @@ export interface NotificationItem {
   id: string;
   title: string;
   message: string;
-  type: 'report_update' | 'new_report' | 'new_donation' | 'report_support' | 'news' | 'donasi' | 'report_disposition';
+  type:
+    | 'report_update'
+    | 'new_report'
+    | 'new_donation'
+    | 'report_support'
+    | 'news'
+    | 'donasi'
+    | 'report_disposition'
+    | 'satellite_alert';
   target_role?: 'admin' | 'citizen' | 'all';
   user_id?: string | null;
   report_id?: string | null;
@@ -145,5 +153,27 @@ export interface NotificationItem {
   news_id?: string | null;
   metadata?: Record<string, any> | null;
   is_read: boolean;
+  created_at: string;
+}
+
+export interface SatelliteAlert {
+  id: string;
+  external_key: string;
+  source: 'nasa_firms' | 'nasa_eonet' | 'gfw_radd' | 'sentinel_ndvi';
+  alert_type: 'hotspot' | 'deforestation' | 'vegetation_loss' | 'natural_event';
+  title: string;
+  description: string;
+  region: string;
+  zone_name?: string | null;
+  zone_type?: string | null;
+  latitude: number;
+  longitude: number;
+  confidence: 'low' | 'nominal' | 'high';
+  frp_mw?: number | null;
+  area_ha?: number | null;
+  satellite_name: string;
+  detected_at: string;
+  status: 'active' | 'verified' | 'dismissed';
+  metadata?: Record<string, any> | null;
   created_at: string;
 }

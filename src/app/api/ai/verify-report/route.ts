@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import dns from 'dns';
+import { detectBabelZone } from '@/lib/babelZones';
 
 dns.setDefaultResultOrder('ipv4first');
 
@@ -350,6 +351,10 @@ export async function POST(req: NextRequest) {
 
     const numLat = typeof latitude === 'number' ? latitude : Number(latitude);
     const numLng = typeof longitude === 'number' ? longitude : Number(longitude);
+    const protectedZone =
+      Number.isFinite(numLat) && Number.isFinite(numLng)
+        ? detectBabelZone(numLat, numLng)
+        : null;
 
     // Jalankan lookup OSM Land-Use & cek laporan berdekatan (<1km) secara paralel
     const [osmContext, nearbyReports] = await Promise.all([
@@ -369,6 +374,11 @@ export async function POST(req: NextRequest) {
       gpsPinDistanceMeters != null
         ? `Jarak GPS Perangkat Asli ke Pin Peta: ${Math.round(Number(gpsPinDistanceMeters))} meter`
         : 'Jarak GPS Perangkat Asli ke Pin Peta: tidak tercatat (laporan lama)',
+      '',
+      '=== ZONASI KAWASAN RESMI KLHK / RTRW BABEL (POINT-IN-POLYGON) ===',
+      protectedZone
+        ? `PRIORITAS ${protectedZone.priority.toUpperCase()}: Titik koordinat BERADA DI DALAM ${protectedZone.name} (${protectedZone.label}, luas ~${protectedZone.areaHa} ha, dasar hukum: ${protectedZone.legalBasis}).`
+        : 'Di luar poligon inti Hutan Lindung / Konservasi / Mangrove utama (area pemukiman atau APL).',
       '',
       '=== KONTEKS LAHAN NYATA (OSM REVERSE GEOCODE ZOOM 18) ===',
       osmContext
@@ -468,6 +478,7 @@ export async function POST(req: NextRequest) {
       ...parsed,
       overall_validity: overallValidity,
       osm_context: osmContext,
+      protected_zone: protectedZone,
       nearby_reports: nearbyReports,
       gps_pin_distance_m: gpsPinDistanceMeters != null ? Math.round(Number(gpsPinDistanceMeters)) : null,
       landmark_checked: landmark || null,

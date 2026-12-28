@@ -48,6 +48,7 @@ export function resolveNotifHref(item: NotificationItem): string {
   if (text.includes('aspirasi')) {
     return '/aspirasi';
   }
+  if (item.type === 'satellite_alert') return '/peta';
   if (item.report_id) return `/laporan/${item.report_id}`;
   if (item.campaign_id) return `/donasi/${item.campaign_id}`;
   if (item.type === 'new_donation' || item.type === 'donasi') return '/donasi';
@@ -67,6 +68,8 @@ export function getNotifBadgeLabel(type: NotificationItem['type']): string {
     case 'new_donation':
     case 'donasi':
       return 'Donasi';
+    case 'satellite_alert':
+      return 'Satelit';
     case 'news':
       return 'Warta';
     default:

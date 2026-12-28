@@ -97,6 +97,7 @@ export const Leaf = makeMaterialIcon('eco');
 export const Mountain = makeMaterialIcon('terrain', true);
 export const Waves = makeMaterialIcon('waves');
 export const AlertCircle = makeMaterialIcon('error');
+export const Flame = makeMaterialIcon('local_fire_department', true);
 
 // Status Laporan (identik 1:1 dengan ReportStatusPill di APK)
 export const Radio = makeMaterialIcon('radar');

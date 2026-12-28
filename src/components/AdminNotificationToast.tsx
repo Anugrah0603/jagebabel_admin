@@ -9,6 +9,7 @@ import {
   Bell,
   X,
   Send,
+  Satellite,
 } from '@/components/icons';
 import { store } from '@/lib/store';
 import { NotificationItem } from '@/types';
@@ -21,6 +22,14 @@ import {
 
 function getVisualStyle(type: NotificationItem['type']) {
   switch (type) {
+    case 'satellite_alert':
+      return {
+        bg: 'bg-orange-50',
+        border: 'border-orange-200/90',
+        iconColor: 'text-orange-600',
+        bar: 'bg-orange-500',
+        Icon: Satellite,
+      };
     case 'report_disposition':
       return {
         bg: 'bg-indigo-50',

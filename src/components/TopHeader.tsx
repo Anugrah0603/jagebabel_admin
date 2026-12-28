@@ -18,6 +18,7 @@ import {
   Menu,
   CheckCircle2,
   Search,
+  Satellite,
 } from '@/components/icons';
 import { useAppStore } from '@/lib/store';
 import { getCurrentAdminSession } from '@/lib/donationUtils';
@@ -38,7 +39,7 @@ interface TopHeaderProps {
   onOpenMobileMenu: () => void;
 }
 
-type NotifFilter = 'all' | 'report_disposition' | 'new_report' | 'report_support' | 'new_donation';
+type NotifFilter = 'all' | 'satellite_alert' | 'report_disposition' | 'new_report' | 'report_support' | 'new_donation';
 
 export const TopHeader: React.FC<TopHeaderProps> = ({ isSidebarCollapsed, onOpenMobileMenu }) => {
   const pathname = usePathname();
@@ -132,6 +133,12 @@ export const TopHeader: React.FC<TopHeaderProps> = ({ isSidebarCollapsed, onOpen
 
   const renderNotifIcon = (type: NotificationItem['type']) => {
     switch (type) {
+      case 'satellite_alert':
+        return (
+          <div className="w-8 h-8 rounded-xl bg-orange-50 border border-orange-200 text-orange-600 flex items-center justify-center shrink-0">
+            <Satellite size={14} />
+          </div>
+        );
       case 'report_disposition':
         return (
           <div className="w-8 h-8 rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
@@ -291,6 +298,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({ isSidebarCollapsed, onOpen
                   {(
                     [
                       { id: 'all', label: 'Semua' },
+                      { id: 'satellite_alert', label: 'Satelit' },
                       { id: 'report_disposition', label: 'Disposisi' },
                       { id: 'new_report', label: 'Laporan' },
                       { id: 'report_support', label: 'Dukungan' },
